@@ -34,8 +34,8 @@ export function GateCarregando({ children }: { children: ReactNode }) {
           />
         ) : (
           <Image
-            src="/marca/escudo-azul.png"
-            alt="Prefeitura de Lavras"
+            src="/marca/frota-simbolo.png"
+            alt="Frota PML"
             width={72}
             height={72}
             priority

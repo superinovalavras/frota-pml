@@ -55,11 +55,11 @@ export default function LoginPage() {
               />
             ) : (
               <Image
-                src="/marca/pml-branca.png"
-                alt="Governo de Lavras — Trabalho e amor por Lavras"
-                width={280}
-                height={340}
-                className="mx-auto h-40 w-auto"
+                src="/marca/frota-logo.png"
+                alt="Frota PML"
+                width={644}
+                height={900}
+                className="mx-auto h-44 w-auto rounded-2xl bg-white p-3 shadow-lg"
                 priority
               />
             )}

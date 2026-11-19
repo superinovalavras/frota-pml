@@ -63,11 +63,11 @@ function Conteudo() {
               />
             ) : (
               <Image
-                src="/marca/pml-branca.png"
-                alt="Governo de Lavras"
-                width={280}
-                height={340}
-                className="mx-auto h-28 w-auto"
+                src="/marca/frota-logo.png"
+                alt="Frota PML"
+                width={644}
+                height={900}
+                className="mx-auto h-28 w-auto rounded-2xl bg-white p-2 shadow-lg"
                 priority
               />
             )}

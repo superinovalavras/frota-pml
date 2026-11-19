@@ -110,8 +110,8 @@ export function MarcaTab() {
                 ) : (
                   /* eslint-disable-next-line @next/next/no-img-element */
                   <img
-                    src="/marca/escudo-azul.png"
-                    alt="Escudo da Prefeitura de Lavras (padrão)"
+                    src="/marca/frota-simbolo.png"
+                    alt="Logo da Frota PML (padrão)"
                     className="w-full h-full object-contain"
                   />
                 )}

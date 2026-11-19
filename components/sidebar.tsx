@@ -100,7 +100,7 @@ function ConteudoSidebar({
               // todo o espaço (a logo é recortada em moldura redonda).
               logoUrl
                 ? "rounded-full bg-white ring-border"
-                : "rounded-2xl p-1.5 bg-pml-blue ring-pml-blue/20",
+                : "rounded-2xl p-1 bg-white ring-border",
             )}
           >
             {logoUrl ? (
@@ -112,8 +112,8 @@ function ConteudoSidebar({
               />
             ) : (
               <Image
-                src="/marca/escudo-branco.png"
-                alt="Prefeitura de Lavras"
+                src="/marca/frota-simbolo.png"
+                alt="Frota PML"
                 width={48}
                 height={48}
                 className="w-full h-full object-contain"
