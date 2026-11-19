@@ -60,6 +60,10 @@ export function RecortadorFoto({
   const [zoom, setZoom] = useState(1);
   const [areaPixels, setAreaPixels] = useState<Area | null>(null);
   const [processando, setProcessando] = useState(false);
+  // Logo (saída PNG): pode afastar além da moldura para caber inteira, sobrando
+  // fundo transparente. Foto (JPEG): continua preenchendo a moldura toda.
+  const livre = saida === "png";
+  const zoomMin = livre ? 0.3 : 1;
 
   // Reset quando uma imagem nova entra
   useEffect(() => {
@@ -108,7 +112,7 @@ export function RecortadorFoto({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="relative w-full h-80 bg-zinc-900 rounded-md overflow-hidden">
+        <div className={`relative w-full h-80 rounded-md overflow-hidden ${livre ? "bg-white" : "bg-zinc-900"}`}>
           {imagemSrc && (
             <Cropper
               image={imagemSrc}
@@ -116,9 +120,10 @@ export function RecortadorFoto({
               zoom={zoom}
               aspect={aspecto}
               cropShape={formato === "round" ? "round" : "rect"}
-              objectFit="cover"
+              objectFit={livre ? "contain" : "cover"}
               showGrid={false}
-              restrictPosition
+              minZoom={zoomMin}
+              restrictPosition={!livre}
               onCropChange={setCrop}
               onZoomChange={setZoom}
               onCropComplete={onCropComplete}
@@ -130,7 +135,7 @@ export function RecortadorFoto({
           <ZoomOut className="size-4 text-muted-foreground shrink-0" />
           <input
             type="range"
-            min={1}
+            min={zoomMin}
             max={8}
             step={0.02}
             value={zoom}

@@ -123,7 +123,7 @@ export function MarcaTab() {
                   </span>
                 ) : (
                   <span className="text-muted-foreground">
-                    Usando a logo padrão (escudo da Prefeitura)
+                    Usando a logo padrão (Frota PML)
                   </span>
                 )}
                 <p className="text-xs text-muted-foreground mt-1">

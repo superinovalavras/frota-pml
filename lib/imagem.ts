@@ -83,16 +83,20 @@ export async function recortarImagem(
   const ctx = canvas.getContext("2d");
   if (!ctx) return imagemSrc;
   ctx.imageSmoothingQuality = "high";
+  // A região pode passar das bordas da imagem (logo afastada para caber na
+  // moldura). Desenha a imagem inteira deslocada: o que sobra fica
+  // transparente (PNG) ou branco (JPEG).
+  if (formatoSaida === "jpeg") {
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, outW, outH);
+  }
+  const escala = outW / regiao.width;
   ctx.drawImage(
     img,
-    regiao.x,
-    regiao.y,
-    regiao.width,
-    regiao.height,
-    0,
-    0,
-    outW,
-    outH,
+    -regiao.x * escala,
+    -regiao.y * escala,
+    img.naturalWidth * escala,
+    img.naturalHeight * escala,
   );
   return formatoSaida === "png"
     ? canvas.toDataURL("image/png")
