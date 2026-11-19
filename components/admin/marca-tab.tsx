@@ -69,7 +69,7 @@ export function MarcaTab() {
   async function aoRestaurar() {
     const ok = await confirmar({
       titulo: "Restaurar a logo padrão?",
-      mensagem: "A logo personalizada será removida e o sistema voltará a usar o escudo da Prefeitura de Lavras.",
+      mensagem: "A logo personalizada será removida e o sistema voltará a usar a logo padrão da Frota PML.",
       rotuloOk: "Restaurar",
     });
     if (ok) setLogo(null);
