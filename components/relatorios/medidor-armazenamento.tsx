@@ -7,12 +7,16 @@ import {
   Image as ImageIcon,
   RefreshCw,
   AlertTriangle,
+  Trash2,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
+  analisarFotosOrfas,
+  apagarFotosOrfas,
   usoArmazenamento,
+  type ResumoFotosOrfas,
   type UsoArmazenamento,
 } from "@/app/(dashboard)/relatorios/actions";
 
@@ -103,6 +107,38 @@ export function MedidorArmazenamento() {
     carregar();
   }, [carregar]);
 
+  const [orfas, setOrfas] = useState<ResumoFotosOrfas | null>(null);
+  const [trabalhando, setTrabalhando] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
+
+  async function verificarOrfas() {
+    setTrabalhando(true);
+    setAviso(null);
+    const r = await analisarFotosOrfas();
+    setTrabalhando(false);
+    if (r.ok) setOrfas(r);
+    else setAviso(r.erro);
+  }
+
+  async function apagarOrfas() {
+    if (!orfas || orfas.orfas === 0) return;
+    const ok = window.confirm(
+      `Apagar ${orfas.orfas} foto(s) sem uso? Isso não pode ser desfeito.`,
+    );
+    if (!ok) return;
+    setTrabalhando(true);
+    setAviso(null);
+    const r = await apagarFotosOrfas();
+    setTrabalhando(false);
+    if (r.ok) {
+      setAviso(`${r.apagadas} foto(s) apagada(s), ${formatar(paraMb(r.bytes))} liberados.`);
+      setOrfas(null);
+      carregar();
+    } else {
+      setAviso(r.erro);
+    }
+  }
+
   const bancoMb = dados ? paraMb(dados.bancoBytes) : 0;
   const fotosMb = dados ? paraMb(dados.fotosBytes) : 0;
   const pctBanco = (bancoMb / LIMITE_BANCO_MB) * 100;
@@ -161,6 +197,44 @@ export function MedidorArmazenamento() {
                 ? " ⚠️ Banco acima de 80% — use “Exportar e limpar” para arquivar e apagar reservas antigas."
                 : " Há bastante folga; limpar reservas antigas raramente é necessário."}
             </p>
+
+            <div className="border-t pt-4 space-y-2">
+              <p className="text-sm font-medium">Fotos sem uso</p>
+              <p className="text-[11px] text-muted-foreground">
+                Fotos antigas de perfil, veículo ou logo que não estão mais em nenhum
+                cadastro. Fotos enviadas nas últimas 24 horas são ignoradas.
+              </p>
+              {orfas && (
+                <p className="text-sm tabular-nums">
+                  {orfas.orfas === 0
+                    ? "Nenhuma foto sem uso."
+                    : `${orfas.orfas} foto(s) sem uso, ${formatar(paraMb(orfas.bytesOrfas))}.`}
+                </p>
+              )}
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={verificarOrfas}
+                  disabled={trabalhando}
+                >
+                  Verificar
+                </Button>
+                {orfas && orfas.orfas > 0 && (
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={apagarOrfas}
+                    disabled={trabalhando}
+                    className="gap-1.5"
+                  >
+                    <Trash2 className="size-4" />
+                    Apagar {orfas.orfas} foto(s)
+                  </Button>
+                )}
+              </div>
+              {aviso && <p className="text-sm text-muted-foreground">{aviso}</p>}
+            </div>
           </>
         ) : null}
       </CardContent>
