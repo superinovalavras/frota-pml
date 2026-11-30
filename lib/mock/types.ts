@@ -30,11 +30,35 @@ export interface Secretaria {
   sigla: string;
 }
 
+export type TipoSubdivisao =
+  | "subsecretaria"
+  | "superintendencia"
+  | "diretoria"
+  | "setor"
+  | "outro";
+
+/**
+ * Subdivisão de uma secretaria, em qualquer nível da árvore (subsecretaria,
+ * superintendência, diretoria, setor...). O nome do tipo ficou por histórico.
+ */
 export interface Superintendencia {
   id: string;
   nome: string;
   sigla: string;
   secretariaId: string;
+  /** Subdivisão de cima; null = direto abaixo do secretário. */
+  parentId: string | null;
+  tipo: TipoSubdivisao;
+}
+
+/** Gestor de uma unidade. Gere a unidade e tudo abaixo dela. */
+export interface UnidadeResponsavel {
+  id: string;
+  secretariaId: string;
+  /** null = responsável pela secretaria inteira. */
+  superintendenciaId: string | null;
+  profileId: string;
+  nomeadoPor: string | null;
 }
 
 /**

@@ -22,6 +22,8 @@ import type {
   StatusAgendamento,
   StatusVeiculo,
   Superintendencia,
+  TipoSubdivisao,
+  UnidadeResponsavel,
   Usuario,
   Veiculo,
 } from "@/lib/mock/types";
@@ -77,12 +79,33 @@ export function superintendenciaFromRow(
     nome: r.nome,
     sigla: r.sigla,
     secretariaId: r.secretaria_id,
+    parentId: r.parent_id ?? null,
+    tipo: (r.tipo ?? "superintendencia") as TipoSubdivisao,
   };
 }
 export function superintendenciaToRow(
   s: Superintendencia,
 ): Tables["superintendencias"]["Insert"] {
-  return { id: s.id, nome: s.nome, sigla: s.sigla, secretaria_id: s.secretariaId };
+  return {
+    id: s.id,
+    nome: s.nome,
+    sigla: s.sigla,
+    secretaria_id: s.secretariaId,
+    parent_id: s.parentId,
+    tipo: s.tipo,
+  };
+}
+
+export function unidadeResponsavelFromRow(
+  r: Tables["unidade_responsaveis"]["Row"],
+): UnidadeResponsavel {
+  return {
+    id: r.id,
+    secretariaId: r.secretaria_id,
+    superintendenciaId: r.superintendencia_id,
+    profileId: r.profile_id,
+    nomeadoPor: r.nomeado_por,
+  };
 }
 
 // ---------------------------------------------------------------------

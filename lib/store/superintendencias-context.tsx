@@ -74,7 +74,15 @@ export function SuperintendenciasProvider({ children }: { children: ReactNode })
   }, []);
 
   const remover = useCallback((id: string) => {
-    setSuperintendencias((atual) => atual.filter((s) => s.id !== id));
+    // As de baixo sobem um nível (o banco faz o mesmo — migration 0019).
+    setSuperintendencias((atual) => {
+      const removida = atual.find((s) => s.id === id);
+      return atual
+        .filter((s) => s.id !== id)
+        .map((s) =>
+          s.parentId === id ? { ...s, parentId: removida?.parentId ?? null } : s,
+        );
+    });
     removerSuperintendencia(id).catch((e) =>
       notificarFalha("Falha ao remover superintendência", e),
     );

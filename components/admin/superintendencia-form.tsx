@@ -22,13 +22,22 @@ import {
 } from "@/components/ui/select";
 import { useOrgaos } from "@/lib/store/orgaos-context";
 import { useSuperintendencias } from "@/lib/store/superintendencias-context";
-import type { Superintendencia } from "@/lib/mock/types";
+import type { Superintendencia, TipoSubdivisao } from "@/lib/mock/types";
+import {
+  ROTULO_TIPO_SUBDIVISAO,
+  emOrdemDeArvore,
+  idsDoGalho,
+} from "@/lib/unidades";
+
+const RAIZ = "__secretaria__";
 
 interface Props {
   aberto: boolean;
   superintendencia: Superintendencia | null;
   /** Órgão pré-selecionado ao criar uma nova (a partir do grupo do órgão). */
   secretariaInicialId?: string;
+  /** Subdivisão de cima pré-selecionada ao criar ("Adicionar abaixo"). */
+  parentInicialId?: string | null;
   onClose: () => void;
 }
 
@@ -36,6 +45,7 @@ export function SuperintendenciaForm({
   aberto,
   superintendencia,
   secretariaInicialId,
+  parentInicialId,
   onClose,
 }: Props) {
   const { orgaos } = useOrgaos();
@@ -45,6 +55,8 @@ export function SuperintendenciaForm({
   const [nome, setNome] = useState("");
   const [sigla, setSigla] = useState("");
   const [secretariaId, setSecretariaId] = useState("");
+  const [parentId, setParentId] = useState<string>(RAIZ);
+  const [tipo, setTipo] = useState<TipoSubdivisao>("superintendencia");
   const [erro, setErro] = useState<string | null>(null);
 
   useEffect(() => {
@@ -53,20 +65,33 @@ export function SuperintendenciaForm({
       setNome(superintendencia.nome);
       setSigla(superintendencia.sigla);
       setSecretariaId(superintendencia.secretariaId);
+      setParentId(superintendencia.parentId ?? RAIZ);
+      setTipo(superintendencia.tipo);
     } else {
       setNome("");
       setSigla("");
       setSecretariaId(secretariaInicialId ?? orgaos[0]?.id ?? "");
+      setParentId(parentInicialId ?? RAIZ);
+      setTipo("superintendencia");
     }
     setErro(null);
-  }, [aberto, superintendencia, secretariaInicialId, orgaos]);
+  }, [aberto, superintendencia, secretariaInicialId, parentInicialId, orgaos]);
+
+  // Onde ela pode ficar: qualquer subdivisão da mesma secretaria, menos ela
+  // mesma e as que estão abaixo dela (evita ciclo).
+  const proibidas = superintendencia
+    ? idsDoGalho(superintendencias, superintendencia.id)
+    : new Set<string>();
+  const opcoesAcima = emOrdemDeArvore(superintendencias, secretariaId).filter(
+    ({ s }) => !proibidas.has(s.id),
+  );
 
   function aoSalvar() {
     setErro(null);
     const nomeLimpo = nome.trim();
     const siglaLimpa = sigla.trim().toUpperCase();
     if (!nomeLimpo) {
-      setErro("Informe o nome da superintendência.");
+      setErro("Informe o nome da subdivisão.");
       return;
     }
     if (!siglaLimpa) {
@@ -85,7 +110,7 @@ export function SuperintendenciaForm({
         s.sigla.toUpperCase() === siglaLimpa,
     );
     if (conflito) {
-      setErro(`Já existe uma superintendência "${siglaLimpa}" neste órgão.`);
+      setErro(`Já existe uma subdivisão "${siglaLimpa}" neste órgão.`);
       return;
     }
     salvar({
@@ -95,6 +120,8 @@ export function SuperintendenciaForm({
       nome: nomeLimpo,
       sigla: siglaLimpa,
       secretariaId,
+      parentId: parentId === RAIZ ? null : parentId,
+      tipo,
     });
     onClose();
   }
@@ -104,7 +131,7 @@ export function SuperintendenciaForm({
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {editando ? "Editar superintendência" : "Nova superintendência"}
+            {editando ? "Editar subdivisão" : "Nova subdivisão"}
           </DialogTitle>
           <DialogDescription>
             Subdivisão de um órgão da prefeitura.
@@ -116,7 +143,13 @@ export function SuperintendenciaForm({
             <Label>
               Órgão <span className="text-destructive">*</span>
             </Label>
-            <Select value={secretariaId} onValueChange={setSecretariaId}>
+            <Select
+              value={secretariaId}
+              onValueChange={(v) => {
+                setSecretariaId(v);
+                setParentId(RAIZ);
+              }}
+            >
               <SelectTrigger className="w-full">
                 <SelectValue placeholder="Selecionar órgão..." />
               </SelectTrigger>
@@ -126,6 +159,44 @@ export function SuperintendenciaForm({
                     {o.sigla} — {o.nome}
                   </SelectItem>
                 ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <Label>Fica abaixo de</Label>
+            <Select value={parentId} onValueChange={setParentId}>
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={RAIZ}>Direto abaixo do secretário</SelectItem>
+                {opcoesAcima.map(({ s, nivel }) => (
+                  <SelectItem key={s.id} value={s.id}>
+                    {/* recuo com espaço não separável, mostra o nível */}
+                    {"   ".repeat(nivel)}
+                    {s.sigla} — {s.nome}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <Label>Tipo</Label>
+            <Select
+              value={tipo}
+              onValueChange={(v) => setTipo(v as TipoSubdivisao)}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {(Object.keys(ROTULO_TIPO_SUBDIVISAO) as TipoSubdivisao[]).map(
+                  (t) => (
+                    <SelectItem key={t} value={t}>
+                      {ROTULO_TIPO_SUBDIVISAO[t]}
+                    </SelectItem>
+                  ),
+                )}
               </SelectContent>
             </Select>
           </div>

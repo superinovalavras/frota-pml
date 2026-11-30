@@ -13,10 +13,12 @@ import type {
   Funcao,
   Secretaria,
   Superintendencia,
+  UnidadeResponsavel,
   Usuario,
   Veiculo,
 } from "@/lib/mock/types";
 import {
+  unidadeResponsavelFromRow,
   agendamentoFromRow,
   agendamentoToRow,
   funcaoFromRow,
@@ -79,6 +81,39 @@ export async function removerSuperintendencia(id: string): Promise<void> {
     .delete()
     .eq("id", id);
   if (error) throw new Error(`removerSuperintendencia: ${error.message}`);
+}
+
+// ---------------------------------------------------------------------
+// Responsáveis por unidade (migration 0019)
+// ---------------------------------------------------------------------
+export async function listarResponsaveis(): Promise<UnidadeResponsavel[]> {
+  const { data, error } = await supabaseBrowser()
+    .from("unidade_responsaveis")
+    .select("*");
+  return check(data, error, "listarResponsaveis").map(unidadeResponsavelFromRow);
+}
+export async function adicionarResponsavel(
+  secretariaId: string,
+  superintendenciaId: string | null,
+  profileId: string,
+): Promise<UnidadeResponsavel> {
+  const { data, error } = await supabaseBrowser()
+    .from("unidade_responsaveis")
+    .insert({
+      secretaria_id: secretariaId,
+      superintendencia_id: superintendenciaId,
+      profile_id: profileId,
+    })
+    .select("*")
+    .single();
+  return unidadeResponsavelFromRow(check(data, error, "adicionarResponsavel"));
+}
+export async function removerResponsavel(id: string): Promise<void> {
+  const { error } = await supabaseBrowser()
+    .from("unidade_responsaveis")
+    .delete()
+    .eq("id", id);
+  if (error) throw new Error(`removerResponsavel: ${error.message}`);
 }
 
 // ---------------------------------------------------------------------

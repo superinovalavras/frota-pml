@@ -40,6 +40,19 @@ type SuperintendenciaRow = {
   nome: string;
   sigla: string;
   secretaria_id: string;
+  /** Subdivisão de cima (migration 0019); null = direto abaixo da secretaria. */
+  parent_id: string | null;
+  tipo: string;
+  criado_em: string;
+};
+
+type UnidadeResponsavelRow = {
+  id: string;
+  secretaria_id: string;
+  /** null = responsável pela secretaria inteira. */
+  superintendencia_id: string | null;
+  profile_id: string;
+  nomeado_por: string | null;
   criado_em: string;
 };
 
@@ -237,6 +250,7 @@ export type Database = {
     Tables: {
       secretarias: TableShape<SecretariaRow>;
       superintendencias: TableShape<SuperintendenciaRow>;
+      unidade_responsaveis: TableShape<UnidadeResponsavelRow>;
       funcoes: TableShape<FuncaoRow>;
       profiles: TableShape<ProfileRow>;
       veiculos: TableShape<VeiculoRow>;

@@ -62,16 +62,16 @@ export function UsuariosProvider({ children }: { children: ReactNode }) {
   // (veículo compartilhado). Só servem para `buscarPorId` — não entram em
   // `usuarios`, para não aparecerem em listas de seleção.
   const [contatosReservas, setContatosReservas] = useState<Usuario[]>([]);
-  const carregarContatos = useCallback(async () => {
-    try {
-      setContatosReservas(await listarContatosReservas());
-    } catch (e) {
-      // Sem a migration 0018 o detalhe só volta a mostrar "—"; não trava a tela.
-      console.warn("Falha ao carregar contatos das reservas", e);
-    }
-  }, []);
+  const carregarContatos = useCallback(
+    () =>
+      listarContatosReservas()
+        .then(setContatosReservas)
+        // Sem a migration 0018 o detalhe só volta a mostrar "—"; não trava a tela.
+        .catch((e) => console.warn("Falha ao carregar contatos das reservas", e)),
+    [],
+  );
   useEffect(() => {
-    void carregarContatos();
+    carregarContatos();
   }, [carregarContatos]);
 
   // Sincroniza os campos derivados (perfil, hierarquia) quando as funções
