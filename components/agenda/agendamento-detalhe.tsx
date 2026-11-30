@@ -24,6 +24,7 @@ import { useUsuarios } from "@/lib/store/usuarios-context";
 import { useOrgaos } from "@/lib/store/orgaos-context";
 import { useAgendamentos } from "@/lib/store/agendamentos-context";
 import { usePerfil } from "@/lib/perfil-context";
+import { useAcesso } from "@/lib/store/acesso-context";
 import {
   proximosStatus,
   rotuloAcaoStatus,
@@ -94,6 +95,7 @@ export function AgendamentoDetalhe({ agendamento, onClose, onEditar }: Props) {
   const { buscarPorId: buscarSuperintendencia } = useSuperintendencias();
   const { alterarStatus, cancelar, remover } = useAgendamentos();
   const { usuario: usuarioAtual } = usePerfil();
+  const acesso = useAcesso();
   const { confirmar } = useConfirmacao();
   const [tipoCheck, setTipoCheck] = useState<TipoCheck | null>(null);
   const [processandoCancel, setProcessandoCancel] = useState(false);
@@ -136,9 +138,10 @@ export function AgendamentoDetalhe({ agendamento, onClose, onEditar }: Props) {
       : null;
 
   const inicio = new Date(agendamento.inicio);
+  // Quem gere o veículo (Master, frota geral ou responsável pela unidade dele).
+  const gereEsteVeiculo = acesso.ehMaster || (!!veiculo && acesso.gereVeiculo(veiculo));
   const podeGerenciar =
-    usuarioAtual.perfil === "master" ||
-    usuarioAtual.perfil === "gestor" ||
+    gereEsteVeiculo ||
     usuarioAtual.id === agendamento.solicitanteId ||
     usuarioAtual.id === agendamento.motoristaId;
 
@@ -482,8 +485,7 @@ export function AgendamentoDetalhe({ agendamento, onClose, onEditar }: Props) {
                   Cancelar reserva
                 </Button>
               )}
-              {(usuarioAtual.perfil === "master" ||
-                usuarioAtual.perfil === "gestor") && (
+              {gereEsteVeiculo && (
                 <Button
                   size="sm"
                   variant="ghost"

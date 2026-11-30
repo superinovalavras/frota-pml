@@ -59,6 +59,22 @@ export async function obterAtor(): Promise<ResultadoAtor> {
   };
 }
 
-export function ehGestorOuMaster(ator: Ator): boolean {
-  return ator.perfil === "master" || ator.perfil === "gestor";
+/**
+ * A pessoa gere este veículo? Master, "Gestão da frota geral" ou responsável
+ * pela unidade do veículo (ou alguma acima dela) — regra do banco (0020).
+ * Falha na consulta conta como "não".
+ */
+export async function gereVeiculo(
+  profileId: string,
+  veiculoId: string,
+): Promise<boolean> {
+  const { data, error } = await criarSupabaseAdmin().rpc("gere_veiculo_de", {
+    pid: profileId,
+    vid: veiculoId,
+  });
+  if (error) {
+    console.warn("gere_veiculo_de falhou", error.message);
+    return false;
+  }
+  return data === true;
 }

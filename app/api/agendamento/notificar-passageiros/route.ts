@@ -15,7 +15,7 @@
  */
 import { NextResponse } from "next/server";
 import { criarSupabaseAdmin } from "@/lib/supabase/server";
-import { obterAtor } from "@/lib/api/autenticar";
+import { gereVeiculo, obterAtor } from "@/lib/api/autenticar";
 import { enfileirarEmailLote } from "@/lib/email/outbox";
 import { processarFila } from "@/lib/email/dispatcher";
 import { inserirNotificacoes, resumoReservaServer } from "@/lib/notificar-server";
@@ -87,26 +87,11 @@ export async function POST(req: Request) {
 
   // Autorização
   const ehDono = reserva.solicitante_id === ator.profileId;
-  const ehMaster = ator.perfil === "master";
-  if (!ehMaster && !ehDono) {
-    if (ator.perfil === "gestor") {
-      const { data: veic } = await admin
-        .from("veiculos")
-        .select("secretaria_id")
-        .eq("id", reserva.veiculo_id)
-        .maybeSingle();
-      if (!veic || veic.secretaria_id !== ator.secretariaId) {
-        return NextResponse.json(
-          { erro: "Gestor só pode notificar reservas da sua secretaria." },
-          { status: 403 },
-        );
-      }
-    } else {
-      return NextResponse.json(
-        { erro: "Apenas o solicitante, master ou gestor podem notificar." },
-        { status: 403 },
-      );
-    }
+  if (!ehDono && !(await gereVeiculo(ator.profileId, reserva.veiculo_id))) {
+    return NextResponse.json(
+      { erro: "Apenas o solicitante ou quem gere o veículo pode notificar." },
+      { status: 403 },
+    );
   }
 
   // Reconcilia adicionados/removidos com a lista REAL de passageiros.

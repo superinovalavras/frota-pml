@@ -56,6 +56,15 @@ type UnidadeResponsavelRow = {
   criado_em: string;
 };
 
+/** Permissão concedida a uma pessoa (migration 0020). */
+type PermissaoUsuarioRow = {
+  id: string;
+  profile_id: string;
+  permissao: "frota_geral";
+  concedida_por: string | null;
+  criado_em: string;
+};
+
 type FuncaoRow = {
   id: string;
   nome: string;
@@ -77,6 +86,8 @@ type ProfileRow = {
   cargo: string;
   funcao_id: string;
   perfil: PerfilDb;
+  /** Marca de Master, separada da função (migration 0020). */
+  master: boolean;
   hierarquia: number;
   secretaria_id: string;
   superintendencia_id: string | null;
@@ -262,6 +273,7 @@ export type Database = {
       comunicados: TableShape<ComunicadoRow>;
       comunicados_vistos: TableShape<ComunicadoVistoRow>;
       relatos_veiculo: TableShape<RelatoVeiculoRow>;
+      permissoes_usuario: TableShape<PermissaoUsuarioRow>;
     };
     Views: {
       // View de leitura de usuários com CPF/MASP mascarados (migration 0010).
@@ -270,6 +282,9 @@ export type Database = {
     };
     Functions: {
       novo_id: { Args: Record<string, never>; Returns: string };
+      // Migration 0020 — só para o servidor (service role).
+      gere_veiculo_de: { Args: { pid: string; vid: string }; Returns: boolean };
+      eh_responsavel_de: { Args: { pid: string }; Returns: boolean };
       contatos_reservas: {
         Args: Record<string, never>;
         Returns: {

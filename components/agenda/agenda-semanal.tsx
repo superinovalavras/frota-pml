@@ -27,7 +27,7 @@ import { useVeiculos } from "@/lib/store/veiculos-context";
 import { useUsuarios } from "@/lib/store/usuarios-context";
 import { useAgendamentos } from "@/lib/store/agendamentos-context";
 import { useSuperintendencias } from "@/lib/store/superintendencias-context";
-import { filtrarVeiculosVisiveis } from "@/lib/visibilidade";
+import { useAcesso } from "@/lib/store/acesso-context";
 import {
   formatHora,
   formatTelefone,
@@ -112,6 +112,7 @@ function formatDataHoraTooltip(iso: string): string {
 
 export function AgendaSemanal() {
   const { usuario } = usePerfil();
+  const { visiveis: visiveisPara } = useAcesso();
   const { veiculos } = useVeiculos();
   const { agendamentos } = useAgendamentos();
   const { buscarPorId: buscarUsuario } = useUsuarios();
@@ -142,8 +143,8 @@ export function AgendaSemanal() {
   }, [inicioSemana]);
 
   const veiculosVisiveis = useMemo(
-    () => filtrarVeiculosVisiveis(veiculos, usuario),
-    [veiculos, usuario],
+    () => visiveisPara(veiculos),
+    [veiculos, visiveisPara],
   );
 
   const agendamentosFiltrados = useMemo(() => {
@@ -847,9 +848,9 @@ export function LegendaStatus() {
 }
 
 export function ResumoFrota() {
-  const { usuario } = usePerfil();
+  const { visiveis: visiveisPara } = useAcesso();
   const { veiculos } = useVeiculos();
-  const visiveis = filtrarVeiculosVisiveis(veiculos, usuario);
+  const visiveis = visiveisPara(veiculos);
 
   const contagem = visiveis.reduce(
     (acc, v) => {

@@ -28,7 +28,7 @@
  */
 import { NextResponse } from "next/server";
 import { criarSupabaseAdmin } from "@/lib/supabase/server";
-import { obterAtor } from "@/lib/api/autenticar";
+import { gereVeiculo, obterAtor } from "@/lib/api/autenticar";
 import { enfileirarEmailLote } from "@/lib/email/outbox";
 import { processarFila } from "@/lib/email/dispatcher";
 import { inserirNotificacoes, resumoReservaServer } from "@/lib/notificar-server";
@@ -230,11 +230,9 @@ export async function POST(req: Request) {
         { status: 403 },
       );
     }
-    // Ator precisa ser o próprio solicitante OU gestor da secretaria do veículo.
+    // Ator precisa ser o próprio solicitante OU quem gere o veículo (árvore).
     const ehDono = ator.profileId === novo.solicitanteId;
-    const ehGestorDaCasa =
-      ator.perfil === "gestor" && veiculo.secretaria_id === ator.secretariaId;
-    if (!ehDono && !ehGestorDaCasa) {
+    if (!ehDono && !(await gereVeiculo(ator.profileId, veiculo.id))) {
       return NextResponse.json(
         { erro: "Sem permissão para criar essa reserva em nome de outro." },
         { status: 403 },

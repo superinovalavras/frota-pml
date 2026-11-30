@@ -117,6 +117,30 @@ export async function removerResponsavel(id: string): Promise<void> {
 }
 
 // ---------------------------------------------------------------------
+// Permissões por pessoa (migration 0020). Hoje só "frota_geral".
+// ---------------------------------------------------------------------
+export async function listarFrotaGeral(): Promise<string[]> {
+  const { data, error } = await supabaseBrowser()
+    .from("permissoes_usuario")
+    .select("profile_id")
+    .eq("permissao", "frota_geral");
+  return check(data, error, "listarFrotaGeral").map((r) => r.profile_id);
+}
+export async function definirFrotaGeral(
+  profileId: string,
+  ativo: boolean,
+): Promise<void> {
+  const tabela = supabaseBrowser().from("permissoes_usuario");
+  const { error } = ativo
+    ? await tabela.insert({ profile_id: profileId, permissao: "frota_geral" })
+    : await tabela
+        .delete()
+        .eq("profile_id", profileId)
+        .eq("permissao", "frota_geral");
+  if (error) throw new Error(`definirFrotaGeral: ${error.message}`);
+}
+
+// ---------------------------------------------------------------------
 // Funções
 // ---------------------------------------------------------------------
 export async function listarFuncoes(): Promise<Funcao[]> {

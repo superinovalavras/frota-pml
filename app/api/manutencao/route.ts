@@ -17,6 +17,7 @@
  */
 import { NextResponse } from "next/server";
 import { criarSupabaseAdmin, criarSupabaseServer } from "@/lib/supabase/server";
+import { gereVeiculo } from "@/lib/api/autenticar";
 import { enfileirarEmailLote } from "@/lib/email/outbox";
 import { processarFila } from "@/lib/email/dispatcher";
 import { inserirNotificacoes, resumoReservaServer } from "@/lib/notificar-server";
@@ -56,9 +57,6 @@ async function autorizar(): Promise<
     .maybeSingle();
   if (error || !perfil) {
     return { ok: false, status: 403, mensagem: "Perfil não encontrado." };
-  }
-  if (perfil.perfil !== "master" && perfil.perfil !== "gestor") {
-    return { ok: false, status: 403, mensagem: "Apenas master ou gestor podem alterar manutenção." };
   }
   return {
     ok: true,
@@ -122,9 +120,10 @@ export async function POST(req: Request) {
   if (errVeic || !veiculo) {
     return NextResponse.json({ erro: "Veículo não encontrado." }, { status: 404 });
   }
-  if (ator.perfil === "gestor" && veiculo.secretaria_id !== ator.secretariaId) {
+  // Quem gere o veículo: Master, frota geral ou responsável pela unidade dele.
+  if (!(await gereVeiculo(ator.profileId, veiculo.id))) {
     return NextResponse.json(
-      { erro: "Gestor só pode gerenciar veículos da própria secretaria." },
+      { erro: "Você não gere este veículo." },
       { status: 403 },
     );
   }
@@ -387,9 +386,10 @@ export async function DELETE(req: Request) {
   if (!veiculo) {
     return NextResponse.json({ erro: "Veículo não encontrado." }, { status: 404 });
   }
-  if (ator.perfil === "gestor" && veiculo.secretaria_id !== ator.secretariaId) {
+  // Quem gere o veículo: Master, frota geral ou responsável pela unidade dele.
+  if (!(await gereVeiculo(ator.profileId, veiculo.id))) {
     return NextResponse.json(
-      { erro: "Gestor só pode gerenciar veículos da própria secretaria." },
+      { erro: "Você não gere este veículo." },
       { status: 403 },
     );
   }

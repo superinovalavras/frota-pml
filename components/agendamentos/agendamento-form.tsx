@@ -27,7 +27,7 @@ import { useVeiculos } from "@/lib/store/veiculos-context";
 import { useUsuarios } from "@/lib/store/usuarios-context";
 import { useAgendamentos } from "@/lib/store/agendamentos-context";
 import { usePerfil } from "@/lib/perfil-context";
-import { filtrarVeiculosVisiveis } from "@/lib/visibilidade";
+import { useAcesso } from "@/lib/store/acesso-context";
 import {
   detectarConflito,
   inputLocalParaIso,
@@ -72,8 +72,7 @@ export function AgendamentoForm({
   const { agendamentos, criar, salvar, recarregar: recarregarAgendamentos } = useAgendamentos();
   const { usuario: usuarioAtual } = usePerfil();
 
-  const ehGestorOuMaster =
-    usuarioAtual.perfil === "master" || usuarioAtual.perfil === "gestor";
+  const acesso = useAcesso();
   // Só o Master agenda em nome de outra pessoa. Gestor e servidor agendam
   // sempre em si mesmos (sem o seletor de solicitante).
   const ehMaster = usuarioAtual.perfil === "master";
@@ -158,7 +157,7 @@ export function AgendamentoForm({
   const solicitante = buscarUsuario(solicitanteId) ?? usuarioAtual;
   const veiculosVisiveis = useMemo(
     () =>
-      filtrarVeiculosVisiveis(veiculos, solicitante).filter(
+      acesso.visiveis(veiculos, solicitante).filter(
         // Não oferece carros em manutenção ou indisponíveis para NOVAS reservas.
         // Exceção: mantém o carro já vinculado a esta reserva (edição), senão o
         // form limparia a seleção ao editar uma reserva de um carro que ficou
@@ -167,9 +166,14 @@ export function AgendamentoForm({
           (v.status !== "manutencao" && v.status !== "indisponivel") ||
           v.id === agendamento?.veiculoId,
       ),
-    [veiculos, solicitante, agendamento?.veiculoId],
+    [acesso, veiculos, solicitante, agendamento?.veiculoId],
   );
   const veiculo = veiculos.find((v) => v.id === veiculoId);
+  // Quem gere o veículo escolhido já cria a reserva confirmada. Sem veículo
+  // escolhido ainda, o texto assume o caso de quem gere alguma unidade.
+  const ehGestorOuMaster = veiculo
+    ? acesso.gereVeiculo(veiculo)
+    : acesso.frotaGeral || acesso.ehResponsavel;
 
   // Se o veículo selecionado deixou de ser visível (trocou solicitante), limpa
   // e avisa — para o usuário não salvar uma reserva sem veículo sem perceber.
@@ -223,21 +227,14 @@ export function AgendamentoForm({
   //  - Master sempre pode.
   //  - Caso contrário: a nova solicitante precisa ter hierarquia ESTRITAMENTE
   //    menor (= maior prioridade) que o solicitante existente, e o usuário
-  //    atual precisa ser o próprio novo solicitante OU gestor da secretaria
-  //    do veículo.
+  //    atual precisa ser o próprio novo solicitante OU quem gere o veículo.
   const podeSubstituir = useMemo(() => {
     if (editando) return false;
     if (!conflito || !conflitoSolicitante) return false;
     if (usuarioAtual.perfil === "master") return true;
     if (solicitante.hierarquia >= conflitoSolicitante.hierarquia) return false;
     if (usuarioAtual.id === solicitante.id) return true;
-    if (
-      usuarioAtual.perfil === "gestor" &&
-      veiculo &&
-      veiculo.secretariaId === usuarioAtual.secretariaId
-    ) {
-      return true;
-    }
+    if (veiculo && acesso.gereVeiculo(veiculo)) return true;
     return false;
   }, [
     editando,
@@ -246,6 +243,7 @@ export function AgendamentoForm({
     solicitante,
     usuarioAtual,
     veiculo,
+    acesso,
   ]);
 
   const possoMeMesmoDirigir =

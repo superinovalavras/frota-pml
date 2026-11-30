@@ -25,7 +25,7 @@ import { useVeiculos } from "@/lib/store/veiculos-context";
 import { useUsuarios } from "@/lib/store/usuarios-context";
 import { useOrgaos } from "@/lib/store/orgaos-context";
 import { usePerfil } from "@/lib/perfil-context";
-import { filtrarVeiculosVisiveis } from "@/lib/visibilidade";
+import { useAcesso } from "@/lib/store/acesso-context";
 import { rotuloStatusAgendamento } from "@/lib/formatters";
 import { ExportarLimpar } from "./exportar-limpar";
 import { MedidorArmazenamento } from "./medidor-armazenamento";
@@ -39,14 +39,15 @@ export function RelatoriosScreen() {
   const { buscarPorId: buscarUsuario, usuarios } = useUsuarios();
   const { orgaos } = useOrgaos();
   const { usuario } = usePerfil();
+  const { visiveis: visiveisPara } = useAcesso();
 
   const [filtroVeiculo, setFiltroVeiculo] = useState(TODOS);
   const [filtroUsuario, setFiltroUsuario] = useState(TODOS);
   const [filtroOrgao, setFiltroOrgao] = useState(TODOS);
 
   const visiveis = useMemo(
-    () => filtrarVeiculosVisiveis(veiculos, usuario),
-    [veiculos, usuario],
+    () => visiveisPara(veiculos),
+    [veiculos, visiveisPara],
   );
   const idsVisiveis = useMemo(
     () => new Set(visiveis.map((v) => v.id)),

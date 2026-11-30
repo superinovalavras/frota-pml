@@ -27,6 +27,16 @@ import { useVeiculos } from "@/lib/store/veiculos-context";
 import { useOrgaos } from "@/lib/store/orgaos-context";
 import { lerArquivoComoDataUrl } from "@/lib/imagem";
 import { usePerfil } from "@/lib/perfil-context";
+import { useAcesso } from "@/lib/store/acesso-context";
+import { useSuperintendencias } from "@/lib/store/superintendencias-context";
+import { emOrdemDeArvore } from "@/lib/unidades";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { RecortadorFoto } from "@/components/recortador-foto";
 import { ManutencaoForm } from "./manutencao-form";
@@ -40,6 +50,9 @@ function normalizarBusca(s: string): string {
   return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
 
+/** Valor do seletor para "frota geral da secretaria" (sem unidade). */
+const RAIZ = "__raiz__";
+
 interface Props {
   veiculo: Veiculo | null;
   modo: "criar" | "editar" | null;
@@ -50,19 +63,24 @@ export function VeiculoForm({ veiculo, modo, onClose }: Props) {
   const aberto = modo !== null;
   const { salvar, remover, veiculos } = useVeiculos();
   const { orgaos } = useOrgaos();
-  const { secretaria, usuario } = usePerfil();
+  const { secretaria } = usePerfil();
   const inputFotoRef = useRef<HTMLInputElement>(null);
 
-  const podeGerenciarManutencao =
-    modo === "editar" &&
-    !!veiculo &&
-    (usuario.perfil === "master" ||
-      (usuario.perfil === "gestor" && veiculo.secretariaId === usuario.secretariaId));
+  const acesso = useAcesso();
+  const { superintendencias } = useSuperintendencias();
 
-  // Cadastrar/editar/excluir veículo é só do Master (a RLS também só permite
-  // master). Para os demais, o form fica em modo leitura — gestor ainda pode
-  // abrir a Manutenção dos veículos da própria secretaria.
-  const podeEditar = usuario.perfil === "master";
+  // Quem gere o veículo (Master, frota geral ou responsável pela unidade
+  // dele) edita, exclui e cuida da manutenção. Cadastrar: frota geral ou
+  // quem é responsável por alguma unidade. Os demais só veem (modo leitura).
+  // A RLS do banco (migration 0020) aplica a mesma regra.
+  const podeGerenciarManutencao =
+    modo === "editar" && !!veiculo && acesso.gereVeiculo(veiculo);
+  const podeEditar =
+    modo === "editar"
+      ? !!veiculo && acesso.gereVeiculo(veiculo)
+      : acesso.frotaGeral || acesso.ehResponsavel;
+  // Trocar a secretaria dona é só da frota geral: cada secretaria mexe só no que é dela.
+  const podeTrocarDono = acesso.frotaGeral;
 
   function toggleSecretariaVisivel(id: string) {
     setSecretariasVisiveis((atual) =>
@@ -75,6 +93,7 @@ export function VeiculoForm({ veiculo, modo, onClose }: Props) {
   const [lugares, setLugares] = useState("5");
   const [status, setStatus] = useState<StatusVeiculo>("disponivel");
   const [secretariaDono, setSecretariaDono] = useState<string>("");
+  const [unidade, setUnidade] = useState<string>(RAIZ);
   const [filtroDono, setFiltroDono] = useState("");
   const [secretariasVisiveis, setSecretariasVisiveis] = useState<string[]>([]);
   const [filtroOrgao, setFiltroOrgao] = useState("");
@@ -83,7 +102,14 @@ export function VeiculoForm({ veiculo, modo, onClose }: Props) {
   // Cálculos SEMPRE depois dos estados acima (senão dá "cannot access before
   // initialization" e derruba a tela de veículos).
   const outrasSecretarias = orgaos.filter((o) => o.id !== secretariaDono);
+  // Unidades onde o veículo pode ficar: as que a pessoa gere (todas, para a frota geral).
+  const raizPermitida =
+    acesso.frotaGeral || acesso.gereUnidade(secretariaDono, null);
+  const opcoesUnidade = emOrdemDeArvore(superintendencias, secretariaDono).filter(
+    ({ s }) => acesso.frotaGeral || acesso.gereUnidade(secretariaDono, s.id),
+  );
   const donoFiltrado = orgaos.filter((o) => {
+    if (!podeTrocarDono && o.id !== secretariaDono) return false;
     const termo = normalizarBusca(filtroDono.trim());
     if (!termo) return true;
     return normalizarBusca(`${o.nome} ${o.sigla}`).includes(termo);
@@ -115,6 +141,7 @@ export function VeiculoForm({ veiculo, modo, onClose }: Props) {
       setLugares(String(veiculo.lugares ?? 5));
       setStatus(veiculo.status);
       setSecretariaDono(veiculo.secretariaId);
+      setUnidade(veiculo.superintendenciaId ?? RAIZ);
       setFiltroDono("");
       setSecretariasVisiveis(veiculo.secretariasVisiveis ?? []);
       setFiltroOrgao("");
@@ -126,6 +153,15 @@ export function VeiculoForm({ veiculo, modo, onClose }: Props) {
       setLugares("5");
       setStatus("disponivel");
       setSecretariaDono(secretaria.id);
+      // Padrão: frota geral da secretaria, se a pessoa puder; senão a
+      // primeira unidade que ela gere.
+      setUnidade(
+        acesso.frotaGeral || acesso.gereUnidade(secretaria.id, null)
+          ? RAIZ
+          : (emOrdemDeArvore(superintendencias, secretaria.id).find(({ s }) =>
+              acesso.gereUnidade(secretaria.id, s.id),
+            )?.s.id ?? RAIZ),
+      );
       setFiltroDono("");
       setSecretariasVisiveis([]);
       setFiltroOrgao("");
@@ -233,6 +269,15 @@ export function VeiculoForm({ veiculo, modo, onClose }: Props) {
       secretariaDono && orgaos.some((o) => o.id === secretariaDono)
         ? secretariaDono
         : secretaria.id;
+    // Unidade dentro da secretaria dona (nula = frota geral da secretaria).
+    const unidadeValida = superintendencias.some(
+      (x) => x.id === unidade && x.secretariaId === base.secretariaId,
+    );
+    base.superintendenciaId = unidadeValida ? unidade : null;
+    if (base.superintendenciaId === null && !raizPermitida) {
+      setErro("Escolha a unidade a que o veículo pertence.");
+      return;
+    }
     // Compartilhamento: nunca inclui a própria dona; só ids de órgãos válidos.
     base.secretariasVisiveis = secretariasVisiveis.filter(
       (id) => id !== base.secretariaId && orgaos.some((o) => o.id === id),
@@ -449,7 +494,7 @@ export function VeiculoForm({ veiculo, modo, onClose }: Props) {
               <Input
                 value={filtroDono}
                 onChange={(e) => setFiltroDono(e.target.value)}
-                disabled={!podeEditar}
+                disabled={!podeEditar || !podeTrocarDono}
                 placeholder="Buscar secretaria pelo nome…"
                 className="pl-8"
               />
@@ -466,8 +511,11 @@ export function VeiculoForm({ veiculo, modo, onClose }: Props) {
                     <button
                       key={o.id}
                       type="button"
-                      disabled={!podeEditar}
-                      onClick={() => setSecretariaDono(o.id)}
+                      disabled={!podeEditar || !podeTrocarDono}
+                      onClick={() => {
+                        setSecretariaDono(o.id);
+                        setUnidade(RAIZ);
+                      }}
                       className={cn(
                         "w-full flex items-center gap-2.5 px-3 py-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-70",
                         sel ? "bg-primary/5" : "hover:bg-muted/60",
@@ -503,6 +551,42 @@ export function VeiculoForm({ veiculo, modo, onClose }: Props) {
                 })
               )}
             </div>
+          </div>
+
+          {/* Unidade dentro da secretaria */}
+          <div className="space-y-2">
+            <Label>Unidade</Label>
+            <p className="text-xs text-muted-foreground">
+              Quem está nesta unidade e abaixo dela vê e reserva. Quem é
+              responsável por ela (ou acima) cuida do veículo.
+            </p>
+            <Select
+              value={unidade}
+              onValueChange={setUnidade}
+              disabled={!podeEditar}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Selecionar unidade..." />
+              </SelectTrigger>
+              <SelectContent>
+                {(raizPermitida || unidade === RAIZ) && (
+                  <SelectItem value={RAIZ}>Frota geral da secretaria</SelectItem>
+                )}
+                {opcoesUnidade.map(({ s, nivel }) => (
+                  <SelectItem key={s.id} value={s.id}>
+                    {"   ".repeat(nivel)}
+                    {s.sigla} — {s.nome}
+                  </SelectItem>
+                ))}
+                {unidade !== RAIZ &&
+                  !opcoesUnidade.some(({ s }) => s.id === unidade) && (
+                    <SelectItem value={unidade}>
+                      {superintendencias.find((x) => x.id === unidade)?.nome ??
+                        "Unidade atual"}
+                    </SelectItem>
+                  )}
+              </SelectContent>
+            </Select>
           </div>
 
           {/* Compartilhamento entre secretarias */}

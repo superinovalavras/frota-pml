@@ -5,22 +5,23 @@ import { Plus, Car } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useVeiculos } from "@/lib/store/veiculos-context";
-import { usePerfil } from "@/lib/perfil-context";
-import { filtrarVeiculosVisiveis } from "@/lib/visibilidade";
+import { useAcesso } from "@/lib/store/acesso-context";
 import { VeiculoCard } from "./veiculo-card";
 import { VeiculoForm } from "./veiculo-form";
 import type { Veiculo } from "@/lib/mock/types";
 
 export function VeiculosScreen() {
   const { veiculos } = useVeiculos();
-  const { usuario } = usePerfil();
+  const { visiveis: visiveisPara, frotaGeral, ehResponsavel } = useAcesso();
+  // Cadastra quem tem a frota geral ou é responsável por alguma unidade.
+  const podeCadastrar = frotaGeral || ehResponsavel;
 
   const [modo, setModo] = useState<"criar" | "editar" | null>(null);
   const [editando, setEditando] = useState<Veiculo | null>(null);
 
   const visiveis = useMemo(
-    () => filtrarVeiculosVisiveis(veiculos, usuario),
-    [veiculos, usuario],
+    () => visiveisPara(veiculos),
+    [veiculos, visiveisPara],
   );
 
   function abrirNovo() {
@@ -44,10 +45,10 @@ export function VeiculosScreen() {
           <p className="text-sm text-muted-foreground">
             {visiveis.length}{" "}
             {visiveis.length === 1 ? "veículo cadastrado" : "veículos cadastrados"}
-            {usuario.perfil !== "master" && " (visíveis para você)"}
+            {!frotaGeral && " (visíveis para você)"}
           </p>
         </div>
-        {usuario.perfil === "master" && (
+        {podeCadastrar && (
           <Button onClick={abrirNovo}>
             <Plus className="size-4" />
             Novo veículo
@@ -65,7 +66,7 @@ export function VeiculosScreen() {
                 Cadastre o primeiro veículo da frota.
               </p>
             </div>
-            {usuario.perfil === "master" && (
+            {podeCadastrar && (
               <Button onClick={abrirNovo} className="mt-2">
                 <Plus className="size-4" />
                 Adicionar veículo

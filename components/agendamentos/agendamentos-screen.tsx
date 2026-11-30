@@ -26,7 +26,7 @@ import { useAgendamentos } from "@/lib/store/agendamentos-context";
 import { useVeiculos } from "@/lib/store/veiculos-context";
 import { useUsuarios } from "@/lib/store/usuarios-context";
 import { usePerfil } from "@/lib/perfil-context";
-import { filtrarVeiculosVisiveis } from "@/lib/visibilidade";
+import { useAcesso } from "@/lib/store/acesso-context";
 import { formatHora, formatDataCurta } from "@/lib/formatters";
 import { formatDuracao } from "@/lib/agendamento-utils";
 import { StatusBadge } from "@/components/agenda/status-badge";
@@ -54,6 +54,7 @@ export function AgendamentosScreen() {
   const { veiculos } = useVeiculos();
   const { buscarPorId: buscarUsuario } = useUsuarios();
   const { usuario } = usePerfil();
+  const { visiveis: visiveisPara } = useAcesso();
 
   const [criando, setCriando] = useState(false);
   const [editando, setEditando] = useState<Agendamento | null>(null);
@@ -63,8 +64,8 @@ export function AgendamentosScreen() {
   const [busca, setBusca] = useState<string>("");
 
   const veiculosVisiveis = useMemo(
-    () => filtrarVeiculosVisiveis(veiculos, usuario),
-    [veiculos, usuario],
+    () => visiveisPara(veiculos),
+    [veiculos, visiveisPara],
   );
 
   const filtrados = useMemo(() => {

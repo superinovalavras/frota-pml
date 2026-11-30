@@ -10,6 +10,7 @@ import {
   Shield,
   IdCard,
   KeyRound,
+  Truck,
 } from "lucide-react";
 import { temCnhValida } from "@/lib/agendamento-utils";
 import { useConfirmacao } from "@/components/confirmacao-provider";
@@ -23,6 +24,8 @@ import { useUsuarios } from "@/lib/store/usuarios-context";
 import { useFuncoes } from "@/lib/store/funcoes-context";
 import { useOrgaos } from "@/lib/store/orgaos-context";
 import { usePerfil } from "@/lib/perfil-context";
+import { useAcesso } from "@/lib/store/acesso-context";
+import { definirFrotaGeral } from "@/lib/data/frota";
 import { UsuarioForm } from "./usuario-form";
 import {
   definirMaster,
@@ -37,6 +40,8 @@ export function UsuariosTab() {
   const { buscarPorId: buscarOrgao } = useOrgaos();
   const { usuario: usuarioAtual } = usePerfil();
   const { confirmar, avisar } = useConfirmacao();
+  const acesso = useAcesso();
+  const [alterandoFrotaId, setAlterandoFrotaId] = useState<string | null>(null);
   const [editando, setEditando] = useState<Usuario | null>(null);
   const [criando, setCriando] = useState(false);
   const [busca, setBusca] = useState("");
@@ -113,6 +118,38 @@ export function UsuariosTab() {
       });
     } finally {
       setAlterandoMasterId(null);
+    }
+  }
+
+  /**
+   * "Gestão da frota geral": vê e gere os veículos de TODAS as secretarias
+   * (cadastro, compartilhamento, manutenção, reservas). Não dá acesso a
+   * pessoas nem a outras configurações. Só o Master concede.
+   */
+  async function alternarFrotaGeral(u: Usuario, valor: boolean) {
+    const ok = await confirmar({
+      titulo: valor
+        ? `Dar "Gestão da frota geral" a "${u.nome}"?`
+        : `Remover "Gestão da frota geral" de "${u.nome}"?`,
+      mensagem: valor
+        ? "A pessoa passa a ver e gerir os veículos de todas as secretarias: cadastro, compartilhamento, manutenção e reservas. Não ganha acesso a pessoas nem às configurações."
+        : "A pessoa volta a gerir só os veículos das unidades pelas quais é responsável.",
+      destrutivo: !valor,
+      rotuloOk: valor ? "Dar permissão" : "Remover permissão",
+    });
+    if (!ok) return;
+
+    setAlterandoFrotaId(u.id);
+    try {
+      await definirFrotaGeral(u.id, valor);
+      acesso.recarregar();
+    } catch {
+      await avisar({
+        titulo: "Falha",
+        mensagem: "Não foi possível alterar a permissão. Tente novamente.",
+      });
+    } finally {
+      setAlterandoFrotaId(null);
     }
   }
 
@@ -241,6 +278,27 @@ export function UsuariosTab() {
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
+                    <label
+                      className="hidden sm:flex items-center gap-2 select-none"
+                      title="Ver e gerir os veículos de todas as secretarias"
+                    >
+                      <Truck
+                        className={
+                          acesso.dados.frotaGeral.has(u.id)
+                            ? "size-4 text-primary"
+                            : "size-4 text-muted-foreground"
+                        }
+                      />
+                      <span className="text-xs text-muted-foreground">
+                        Frota geral
+                      </span>
+                      <Switch
+                        checked={acesso.dados.frotaGeral.has(u.id)}
+                        disabled={alterandoFrotaId === u.id}
+                        onCheckedChange={(v) => alternarFrotaGeral(u, v)}
+                        aria-label={`Gestão da frota geral de ${u.nome}`}
+                      />
+                    </label>
                     <label
                       className="hidden sm:flex items-center gap-2 select-none"
                       title={

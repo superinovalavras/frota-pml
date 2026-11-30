@@ -1,12 +1,12 @@
 "use server";
 
 import { criarSupabaseAdmin } from "@/lib/supabase/server";
-import { obterAtor } from "@/lib/api/autenticar";
+import { gereVeiculo, obterAtor } from "@/lib/api/autenticar";
 import { inserirNotificacoes } from "@/lib/notificar-server";
 
 /**
- * Avisa no sino que um defeito foi relatado: notifica o Master e os gestores da
- * secretaria dona do veículo (menos quem relatou). Falha silenciosa — o aviso
+ * Avisa no sino que um defeito foi relatado: notifica quem gere o veículo (Master,
+ * frota geral e responsáveis da unidade dele) (menos quem relatou). Falha silenciosa — o aviso
  * nunca quebra o relato em si (que já foi salvo pelo cliente).
  */
 export async function avisarDefeito(
@@ -25,18 +25,25 @@ export async function avisarDefeito(
     .maybeSingle();
   if (!veic) return;
 
-  const { data: profs } = await admin
-    .from("profiles")
-    .select("id, perfil, secretaria_id");
-  if (!profs) return;
-
-  const destinatarios = profs
-    .filter(
-      (p) =>
-        p.perfil === "master" ||
-        (p.perfil === "gestor" && p.secretaria_id === veic.secretaria_id),
-    )
-    .map((p) => p.id);
+  // Candidatos: Masters, "frota geral" e responsáveis desta secretaria;
+  // fica quem de fato gere o veículo (regra da árvore, no banco).
+  const [{ data: masters }, { data: geral }, { data: resps }] = await Promise.all([
+    admin.from("profiles").select("id").eq("master", true),
+    admin.from("permissoes_usuario").select("profile_id").eq("permissao", "frota_geral"),
+    admin
+      .from("unidade_responsaveis")
+      .select("profile_id")
+      .eq("secretaria_id", veic.secretaria_id),
+  ]);
+  const candidatos = new Set<string>([
+    ...(masters ?? []).map((p) => p.id),
+    ...(geral ?? []).map((p) => p.profile_id),
+    ...(resps ?? []).map((p) => p.profile_id),
+  ]);
+  const destinatarios: string[] = [];
+  for (const id of candidatos) {
+    if (await gereVeiculo(id, veiculoId)) destinatarios.push(id);
+  }
 
   const nomeVeic =
     `${veic.modelo ?? ""}${veic.placa ? ` · ${veic.placa}` : ""}`.trim() ||

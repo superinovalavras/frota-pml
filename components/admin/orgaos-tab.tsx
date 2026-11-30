@@ -1,5 +1,6 @@
 "use client";
 
+import { useAcesso } from "@/lib/store/acesso-context";
 import { useEffect, useState } from "react";
 import {
   Plus,
@@ -63,6 +64,7 @@ export function OrgaosTab() {
   );
 
   const [responsaveis, setResponsaveis] = useState<UnidadeResponsavel[]>([]);
+  const acesso = useAcesso();
   const [alvoResp, setAlvoResp] = useState<AlvoResponsaveis | null>(null);
 
   useEffect(() => {
@@ -85,6 +87,7 @@ export function OrgaosTab() {
         profileId,
       );
       setResponsaveis((atual) => [...atual, novo]);
+      acesso.recarregar();
     } catch (e) {
       notificarFalha("Falha ao nomear responsável", e);
     }
@@ -94,6 +97,7 @@ export function OrgaosTab() {
     try {
       await removerResponsavel(r.id);
       setResponsaveis((atual) => atual.filter((x) => x.id !== r.id));
+      acesso.recarregar();
     } catch (e) {
       notificarFalha("Falha ao tirar responsável", e);
     }

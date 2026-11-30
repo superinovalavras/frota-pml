@@ -75,17 +75,18 @@ export function UsuariosProvider({ children }: { children: ReactNode }) {
   }, [carregarContatos]);
 
   // Sincroniza os campos derivados (perfil, hierarquia) quando as funções
-  // mudarem — só no estado local. (TODO Fase 2b: refletir no banco via trigger,
-  // ou eliminar a denormalização e derivar na leitura.)
+  // mudarem — só no estado local. No banco, triggers fazem o mesmo (0005/0020).
   useEffect(() => {
     setUsuarios((atual) => {
       let mudou = false;
       const sincronizado = atual.map((u) => {
         const f = funcoes.find((x) => x.id === u.funcaoId);
         if (!f) return u;
-        if (u.perfil !== f.nivelAcesso || u.hierarquia !== f.hierarquia) {
+        // Master é uma marca à parte (migration 0020): não vem da função.
+        const perfil = u.perfil === "master" ? "master" : f.nivelAcesso;
+        if (u.perfil !== perfil || u.hierarquia !== f.hierarquia) {
           mudou = true;
-          return { ...u, perfil: f.nivelAcesso, hierarquia: f.hierarquia };
+          return { ...u, perfil, hierarquia: f.hierarquia };
         }
         return u;
       });

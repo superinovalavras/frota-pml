@@ -7,6 +7,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { usePerfil } from "@/lib/perfil-context";
+import { useAcesso } from "@/lib/store/acesso-context";
+import { useVeiculos } from "@/lib/store/veiculos-context";
 import { useUsuarios } from "@/lib/store/usuarios-context";
 import { useConfirmacao } from "@/components/confirmacao-provider";
 import {
@@ -46,8 +48,12 @@ export function DefeitosVeiculo({
   const [texto, setTexto] = useState("");
   const [enviando, setEnviando] = useState(false);
 
+  const acesso = useAcesso();
+  const { veiculos } = useVeiculos();
+  const veiculo = veiculos.find((v) => v.id === veiculoId);
+  // Resolve quem gere o veículo (Master, frota geral ou responsável pela unidade).
   const podeResolver =
-    usuario.perfil === "master" || usuario.perfil === "gestor";
+    acesso.ehMaster || (!!veiculo && acesso.gereVeiculo(veiculo));
   const podeExcluir = usuario.perfil === "master";
 
   const recarregar = useCallback(async () => {

@@ -6,6 +6,7 @@ import { OrgaosProvider } from "@/lib/store/orgaos-context";
 import { SuperintendenciasProvider } from "@/lib/store/superintendencias-context";
 import { UsuariosProvider } from "@/lib/store/usuarios-context";
 import { PerfilProvider } from "@/lib/perfil-context";
+import { AcessoProvider } from "@/lib/store/acesso-context";
 import { NotificacoesProvider } from "@/lib/store/notificacoes-context";
 import { BrandingProvider } from "@/lib/store/branding-context";
 
@@ -43,7 +44,9 @@ export default function RootLayout({
               <SuperintendenciasProvider>
                 <UsuariosProvider>
                   <PerfilProvider>
-                    <NotificacoesProvider>{children}</NotificacoesProvider>
+                    <AcessoProvider>
+                      <NotificacoesProvider>{children}</NotificacoesProvider>
+                    </AcessoProvider>
                   </PerfilProvider>
                 </UsuariosProvider>
               </SuperintendenciasProvider>
