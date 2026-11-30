@@ -256,6 +256,21 @@ export type Database = {
     };
     Functions: {
       novo_id: { Args: Record<string, never>; Returns: string };
+      contatos_reservas: {
+        Args: Record<string, never>;
+        Returns: {
+          id: string;
+          nome: string;
+          cargo: string | null;
+          telefone: string | null;
+          foto_url: string | null;
+          secretaria_id: string;
+          superintendencia_id: string | null;
+          funcao_id: string;
+          perfil: string;
+          hierarquia: number;
+        }[];
+      };
     };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };

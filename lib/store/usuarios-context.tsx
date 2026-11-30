@@ -11,6 +11,7 @@ import {
 import type { ReactNode } from "react";
 import type { Usuario } from "@/lib/mock/types";
 import {
+  listarContatosReservas,
   listarUsuarios,
   removerUsuario,
   upsertUsuario,
@@ -57,6 +58,22 @@ export function UsuariosProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  // Contatos de quem está em reservas visíveis mas é de outra secretaria
+  // (veículo compartilhado). Só servem para `buscarPorId` — não entram em
+  // `usuarios`, para não aparecerem em listas de seleção.
+  const [contatosReservas, setContatosReservas] = useState<Usuario[]>([]);
+  const carregarContatos = useCallback(async () => {
+    try {
+      setContatosReservas(await listarContatosReservas());
+    } catch (e) {
+      // Sem a migration 0018 o detalhe só volta a mostrar "—"; não trava a tela.
+      console.warn("Falha ao carregar contatos das reservas", e);
+    }
+  }, []);
+  useEffect(() => {
+    void carregarContatos();
+  }, [carregarContatos]);
+
   // Sincroniza os campos derivados (perfil, hierarquia) quando as funções
   // mudarem — só no estado local. (TODO Fase 2b: refletir no banco via trigger,
   // ou eliminar a denormalização e derivar na leitura.)
@@ -77,8 +94,10 @@ export function UsuariosProvider({ children }: { children: ReactNode }) {
   }, [funcoes]);
 
   const buscarPorId = useCallback(
-    (id: string) => usuarios.find((u) => u.id === id),
-    [usuarios],
+    (id: string) =>
+      usuarios.find((u) => u.id === id) ??
+      contatosReservas.find((u) => u.id === id),
+    [usuarios, contatosReservas],
   );
 
   const salvar = useCallback(
@@ -111,7 +130,8 @@ export function UsuariosProvider({ children }: { children: ReactNode }) {
     } catch (e) {
       notificarFalha("Falha ao recarregar usuários", e);
     }
-  }, []);
+    await carregarContatos();
+  }, [carregarContatos]);
 
   // Pool de motoristas: quem tem a FUNÇÃO de motorista OU qualquer servidor
   // com CNH válida cadastrada — qualquer um deles pode ser designado para

@@ -116,6 +116,32 @@ export async function listarUsuarios(): Promise<Usuario[]> {
     .order("nome");
   return check(data, error, "listarUsuarios").map(usuarioFromRow);
 }
+
+/**
+ * Contato básico (nome, cargo, telefone, foto, órgão) de quem está nas reservas
+ * que o usuário enxerga, inclusive de outras secretarias (migration 0018).
+ * Sem CPF, MASP, e-mail nem CNH.
+ */
+export async function listarContatosReservas(): Promise<Usuario[]> {
+  const { data, error } = await supabaseBrowser().rpc("contatos_reservas");
+  if (error) throw new Error(`listarContatosReservas: ${error.message}`);
+  return (data ?? []).map((r) => ({
+    id: r.id,
+    nome: r.nome,
+    cpf: "",
+    masp: "",
+    email: "",
+    cargo: r.cargo ?? "",
+    funcaoId: r.funcao_id,
+    perfil: r.perfil as Usuario["perfil"],
+    hierarquia: r.hierarquia,
+    secretariaId: r.secretaria_id,
+    superintendenciaId: r.superintendencia_id,
+    telefone: r.telefone ?? "",
+    fotoUrl: r.foto_url ?? undefined,
+    authUserId: null,
+  }));
+}
 export async function upsertUsuario(u: Usuario): Promise<void> {
   const { error } = await supabaseBrowser().from("profiles").upsert(usuarioToRow(u));
   if (error) throw new Error(`upsertUsuario: ${error.message}`);
