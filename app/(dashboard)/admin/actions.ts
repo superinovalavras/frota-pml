@@ -38,10 +38,11 @@ async function obterAtor(): Promise<Autorizado | { ok: false; erro: string }> {
   const admin = criarSupabaseAdmin();
   const { data: ator } = await admin
     .from("profiles")
-    .select("id, perfil, master, hierarquia")
+    .select("id, perfil, master, hierarquia, ativo")
     .eq("auth_user_id", auth.user.id)
     .maybeSingle();
   if (!ator) return { ok: false, erro: "Perfil não encontrado." };
+  if (ator.ativo === false) return { ok: false, erro: "Cadastro desativado." };
   return {
     ok: true,
     admin,

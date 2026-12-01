@@ -35,12 +35,17 @@ export async function obterAtor(): Promise<ResultadoAtor> {
   const { data: perfil, error } = await admin
     .from("profiles")
     .select(
-      "id, nome, cargo, email, telefone, perfil, hierarquia, secretaria_id, superintendencia_id",
+      "id, nome, cargo, email, telefone, perfil, hierarquia, secretaria_id, superintendencia_id, ativo",
     )
     .eq("auth_user_id", auth.user.id)
     .maybeSingle();
   if (error || !perfil) {
     return { ok: false, status: 403, mensagem: "Perfil não encontrado." };
+  }
+  // Desativada (0023/0028): o login já fica bloqueado, mas a rota confere
+  // de novo caso o bloqueio no Auth não tenha sido aplicado.
+  if (perfil.ativo === false) {
+    return { ok: false, status: 403, mensagem: "Cadastro desativado." };
   }
   return {
     ok: true,
