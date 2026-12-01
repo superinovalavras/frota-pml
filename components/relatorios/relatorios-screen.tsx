@@ -37,7 +37,11 @@ import { useOrgaos } from "@/lib/store/orgaos-context";
 import { useSuperintendencias } from "@/lib/store/superintendencias-context";
 import { usePerfil } from "@/lib/perfil-context";
 import { useAcesso } from "@/lib/store/acesso-context";
-import { rotuloStatusAgendamento, formatDataCurta, formatHora } from "@/lib/formatters";
+import {
+  rotuloStatusAgendamento,
+  formatDataCurta,
+  formatHora,
+} from "@/lib/formatters";
 import { chaveUnidade, opcoesDeUnidade } from "@/lib/unidades";
 import type { Agendamento, StatusAgendamento, Veiculo } from "@/lib/mock/types";
 
@@ -223,7 +227,9 @@ export function RelatoriosScreen() {
     if (visao === "frota") {
       const chaves = new Set(
         geridos
-          .filter((v) => fSecretaria === TODOS || v.secretariaId === fSecretaria)
+          .filter(
+            (v) => fSecretaria === TODOS || v.secretariaId === fSecretaria,
+          )
           .map((v) => chaveUnidade(v.secretariaId, v.superintendenciaId)),
       );
       return opcoesDeUnidade(orgaos, superintendencias, (sec, sup) =>
@@ -254,7 +260,9 @@ export function RelatoriosScreen() {
         : Array.from(
             new Set(
               escopo.flatMap((a) =>
-                a.motoristaId ? [a.solicitanteId, a.motoristaId] : [a.solicitanteId],
+                a.motoristaId
+                  ? [a.solicitanteId, a.motoristaId]
+                  : [a.solicitanteId],
               ),
             ),
           );
@@ -281,7 +289,10 @@ export function RelatoriosScreen() {
     if (fPessoa !== TODOS && !envolvidos(a).includes(fPessoa)) return false;
     if (fUnidade !== TODOS) {
       if (visao === "frota") {
-        if (!v || chaveUnidade(v.secretariaId, v.superintendenciaId) !== fUnidade) {
+        if (
+          !v ||
+          chaveUnidade(v.secretariaId, v.superintendenciaId) !== fUnidade
+        ) {
           return false;
         }
       } else {
@@ -403,13 +414,16 @@ export function RelatoriosScreen() {
       ? ags
           .slice()
           .sort(
-            (a, b) => new Date(b.inicio).getTime() - new Date(a.inicio).getTime(),
+            (a, b) =>
+              new Date(b.inicio).getTime() - new Date(a.inicio).getTime(),
           )
       : [];
 
   const filtrosAtivos =
     periodo !== "mes" ||
-    [fSecretaria, fUnidade, fVeiculo, fPessoa, fStatus].some((f) => f !== TODOS);
+    [fSecretaria, fUnidade, fVeiculo, fPessoa, fStatus].some(
+      (f) => f !== TODOS,
+    );
 
   function rotuloVeiculo(v?: Veiculo): string {
     if (!v) return "Veículo de outra secretaria";
@@ -418,15 +432,17 @@ export function RelatoriosScreen() {
   function rotuloUnidadeVeiculo(v?: Veiculo): string {
     if (!v) return "";
     const sec = buscarOrgao(v.secretariaId)?.sigla ?? "";
-    const sub = v.superintendenciaId ? buscarSub(v.superintendenciaId)?.sigla : "";
+    const sub = v.superintendenciaId
+      ? buscarSub(v.superintendenciaId)?.sigla
+      : "";
     return sub ? `${sec} › ${sub}` : sec;
   }
 
   return (
-    <div className="p-4 md:p-6 space-y-6">
+    <div className="min-h-full bg-muted/50 p-4 md:p-6 space-y-6">
       <div className="flex items-end justify-between gap-3 flex-wrap">
         <div>
-          <h1 className="text-2xl font-semibold">Relatórios</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Relatórios</h1>
           <p className="text-sm text-muted-foreground max-w-2xl">
             {visao === "frota"
               ? acesso.frotaGeral
@@ -439,13 +455,19 @@ export function RelatoriosScreen() {
           <div
             role="tablist"
             aria-label="Visão do relatório"
-            className="inline-flex rounded-full border bg-muted/40 p-1"
+            className="inline-flex rounded-full border bg-card p-1 shadow-xs"
           >
-            <BotaoVisao ativo={visao === "frota"} onClick={() => trocarVisao("frota")}>
+            <BotaoVisao
+              ativo={visao === "frota"}
+              onClick={() => trocarVisao("frota")}
+            >
               <Car className="size-4" />
               Frota que você gere
             </BotaoVisao>
-            <BotaoVisao ativo={visao === "equipe"} onClick={() => trocarVisao("equipe")}>
+            <BotaoVisao
+              ativo={visao === "equipe"}
+              onClick={() => trocarVisao("equipe")}
+            >
               <Users className="size-4" />
               Uso pela sua equipe
             </BotaoVisao>
@@ -454,7 +476,7 @@ export function RelatoriosScreen() {
       </div>
 
       {/* Filtros */}
-      <Card>
+      <Card className="shadow-xs">
         <CardContent className="p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <span className="flex items-center gap-1.5 text-sm font-medium">
@@ -470,7 +492,10 @@ export function RelatoriosScreen() {
           </div>
           <div className="grid gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
             <Filtro rotulo="Período">
-              <Select value={periodo} onValueChange={(v) => setPeriodo(v as Periodo)}>
+              <Select
+                value={periodo}
+                onValueChange={(v) => setPeriodo(v as Periodo)}
+              >
                 <SelectTrigger className="w-full">
                   <SelectValue />
                 </SelectTrigger>
@@ -508,7 +533,11 @@ export function RelatoriosScreen() {
               </Filtro>
             )}
             {opcoesUnidade.length > 1 && (
-              <Filtro rotulo={visao === "frota" ? "Unidade do veículo" : "Unidade da pessoa"}>
+              <Filtro
+                rotulo={
+                  visao === "frota" ? "Unidade do veículo" : "Unidade da pessoa"
+                }
+              >
                 <Select value={fUnidade} onValueChange={setFUnidade}>
                   <SelectTrigger className="w-full">
                     <SelectValue />
@@ -516,7 +545,10 @@ export function RelatoriosScreen() {
                   <SelectContent>
                     <SelectItem value={TODOS}>Todas</SelectItem>
                     {opcoesUnidade.map((o) => {
-                      const k = chaveUnidade(o.secretariaId, o.superintendenciaId);
+                      const k = chaveUnidade(
+                        o.secretariaId,
+                        o.superintendenciaId,
+                      );
                       return (
                         <SelectItem key={k} value={k}>
                           {"  ".repeat(o.nivel)}
@@ -577,10 +609,18 @@ export function RelatoriosScreen() {
           {periodo === "personalizado" && (
             <div className="flex flex-wrap items-end gap-2">
               <Filtro rotulo="De">
-                <Input type="date" value={de} onChange={(e) => setDe(e.target.value)} />
+                <Input
+                  type="date"
+                  value={de}
+                  onChange={(e) => setDe(e.target.value)}
+                />
               </Filtro>
               <Filtro rotulo="Até">
-                <Input type="date" value={ate} onChange={(e) => setAte(e.target.value)} />
+                <Input
+                  type="date"
+                  value={ate}
+                  onChange={(e) => setAte(e.target.value)}
+                />
               </Filtro>
             </div>
           )}
@@ -589,10 +629,28 @@ export function RelatoriosScreen() {
 
       {/* KPIs */}
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
-        <Kpi icon={CalendarCheck} label="Reservas" valor={ags.length} sub={`${ativas} ativas`} />
-        <Kpi icon={Clock} label="Horas reservadas" valor={`${horas.toFixed(1)}h`} />
-        <Kpi icon={Gauge} label="Km rodados" valor={`${km.toLocaleString("pt-BR")} km`} />
-        <Kpi icon={TrendingUp} label="Concluídas" valor={concluidas} sub={`${canceladas} canceladas`} />
+        <Kpi
+          icon={CalendarCheck}
+          label="Reservas"
+          valor={ags.length}
+          sub={`${ativas} ativas`}
+        />
+        <Kpi
+          icon={Clock}
+          label="Horas reservadas"
+          valor={`${horas.toFixed(1)}h`}
+        />
+        <Kpi
+          icon={Gauge}
+          label="Km rodados"
+          valor={`${km.toLocaleString("pt-BR")} km`}
+        />
+        <Kpi
+          icon={TrendingUp}
+          label="Concluídas"
+          valor={concluidas}
+          sub={`${canceladas} canceladas`}
+        />
         {visao === "frota" ? (
           <Kpi
             icon={Car}
@@ -617,28 +675,39 @@ export function RelatoriosScreen() {
       </div>
 
       {comparacao.length > 1 && (
-        <Card>
+        <Card className="pt-0 shadow-sm">
           <CardContent className="p-6">
-            <h3 className="font-semibold mb-4 flex items-center gap-2">
+            <h3 className="-mx-6 -mt-6 border-b bg-accent px-6 py-3 font-semibold text-foreground mb-4 flex items-center gap-2">
               <Building2 className="size-4" />
               Comparação entre secretarias
             </h3>
             <div className="overflow-x-auto -mx-2">
               <table className="w-full text-sm min-w-[560px]">
                 <thead>
-                  <tr className="text-left text-xs text-muted-foreground uppercase tracking-wide">
+                  <tr className="bg-muted text-left text-xs font-semibold text-foreground/80 uppercase tracking-wide">
                     <th className="px-2 py-2 font-medium">Secretaria</th>
-                    <th className="px-2 py-2 font-medium text-right">Veículos</th>
-                    <th className="px-2 py-2 font-medium text-right">Reservas</th>
-                    <th className="px-2 py-2 font-medium text-right">Concluídas</th>
+                    <th className="px-2 py-2 font-medium text-right">
+                      Veículos
+                    </th>
+                    <th className="px-2 py-2 font-medium text-right">
+                      Reservas
+                    </th>
+                    <th className="px-2 py-2 font-medium text-right">
+                      Concluídas
+                    </th>
                     <th className="px-2 py-2 font-medium text-right">Horas</th>
                     <th className="px-2 py-2 font-medium text-right">Km</th>
-                    <th className="px-2 py-2 font-medium text-right">Devol. atrasadas</th>
+                    <th className="px-2 py-2 font-medium text-right">
+                      Devol. atrasadas
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">
                   {comparacao.map((c) => {
-                    const max = Math.max(1, ...comparacao.map((x) => x.reservas));
+                    const max = Math.max(
+                      1,
+                      ...comparacao.map((x) => x.reservas),
+                    );
                     return (
                       <tr
                         key={c.id}
@@ -649,13 +718,24 @@ export function RelatoriosScreen() {
                         <td className="px-2 py-2">
                           <div className="font-medium">{c.sigla}</div>
                           <div className="mt-1 w-32">
-                            <Barra porcentagem={(c.reservas / max) * 100} cor="bg-primary" />
+                            <Barra
+                              porcentagem={(c.reservas / max) * 100}
+                              cor="bg-primary"
+                            />
                           </div>
                         </td>
-                        <td className="px-2 py-2 text-right font-mono">{c.veiculos}</td>
-                        <td className="px-2 py-2 text-right font-mono">{c.reservas}</td>
-                        <td className="px-2 py-2 text-right font-mono">{c.concluidas}</td>
-                        <td className="px-2 py-2 text-right font-mono">{c.horas.toFixed(1)}</td>
+                        <td className="px-2 py-2 text-right font-mono">
+                          {c.veiculos}
+                        </td>
+                        <td className="px-2 py-2 text-right font-mono">
+                          {c.reservas}
+                        </td>
+                        <td className="px-2 py-2 text-right font-mono">
+                          {c.concluidas}
+                        </td>
+                        <td className="px-2 py-2 text-right font-mono">
+                          {c.horas.toFixed(1)}
+                        </td>
                         <td className="px-2 py-2 text-right font-mono">
                           {c.km.toLocaleString("pt-BR")}
                         </td>
@@ -678,9 +758,11 @@ export function RelatoriosScreen() {
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Card>
+        <Card className="pt-0 shadow-sm">
           <CardContent className="p-6">
-            <h3 className="font-semibold mb-4">Reservas por status</h3>
+            <h3 className="-mx-6 -mt-6 border-b bg-accent px-6 py-3 font-semibold text-foreground mb-4">
+              Reservas por status
+            </h3>
             <ListaBarras
               itens={porStatus.map((s) => ({
                 rotulo: rotuloStatusAgendamento(s.status),
@@ -690,48 +772,66 @@ export function RelatoriosScreen() {
             />
           </CardContent>
         </Card>
-        <Card>
+        <Card className="pt-0 shadow-sm">
           <CardContent className="p-6">
-            <h3 className="font-semibold mb-4 flex items-center gap-2">
+            <h3 className="-mx-6 -mt-6 border-b bg-accent px-6 py-3 font-semibold text-foreground mb-4 flex items-center gap-2">
               <Car className="size-4" />
               Veículos mais reservados
             </h3>
-            <ListaBarras itens={topVeiculos.map((x) => ({ ...x, cor: "bg-primary" }))} />
+            <ListaBarras
+              itens={topVeiculos.map((x) => ({ ...x, cor: "bg-primary" }))}
+            />
           </CardContent>
         </Card>
-        <Card>
+        <Card className="pt-0 shadow-sm">
           <CardContent className="p-6">
-            <h3 className="font-semibold mb-4 flex items-center gap-2">
+            <h3 className="-mx-6 -mt-6 border-b bg-accent px-6 py-3 font-semibold text-foreground mb-4 flex items-center gap-2">
               <MapPin className="size-4" />
               Destinos mais frequentes
             </h3>
-            <ListaBarras itens={topDestinos.map((x) => ({ ...x, cor: "bg-amber-400" }))} />
+            <ListaBarras
+              itens={topDestinos.map((x) => ({ ...x, cor: "bg-amber-400" }))}
+            />
           </CardContent>
         </Card>
-        <Card>
+        <Card className="pt-0 shadow-sm">
           <CardContent className="p-6">
-            <h3 className="font-semibold mb-4 flex items-center gap-2">
+            <h3 className="-mx-6 -mt-6 border-b bg-accent px-6 py-3 font-semibold text-foreground mb-4 flex items-center gap-2">
               <Users className="size-4" />
               {visao === "equipe" ? "Quem mais viajou" : "Maiores solicitantes"}
             </h3>
-            <ListaBarras itens={topPessoas.map((x) => ({ ...x, cor: "bg-sky-500" }))} />
+            <ListaBarras
+              itens={topPessoas.map((x) => ({ ...x, cor: "bg-sky-500" }))}
+            />
           </CardContent>
         </Card>
       </div>
 
       {/* Portaria */}
-      <Card>
+      <Card className="pt-0 shadow-sm">
         <CardContent className="p-6 space-y-4">
-          <h3 className="font-semibold flex items-center gap-2">
+          <h3 className="-mx-6 -mt-6 border-b bg-accent px-6 py-3 font-semibold text-foreground flex items-center gap-2">
             <DoorOpen className="size-4" />
             Movimentação da portaria
           </h3>
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
             <MiniNumero rotulo="Saídas" valor={saidas.length} />
             <MiniNumero rotulo="Retornos" valor={retornos.length} />
-            <MiniNumero rotulo="Saídas atrasadas" valor={saidasAtrasadas.length} alerta />
-            <MiniNumero rotulo="Devoluções atrasadas" valor={devolucoesAtrasadas.length} alerta />
-            <MiniNumero rotulo="Atrasados ainda fora" valor={foraAtrasados.length} alerta />
+            <MiniNumero
+              rotulo="Saídas atrasadas"
+              valor={saidasAtrasadas.length}
+              alerta
+            />
+            <MiniNumero
+              rotulo="Devoluções atrasadas"
+              valor={devolucoesAtrasadas.length}
+              alerta
+            />
+            <MiniNumero
+              rotulo="Atrasados ainda fora"
+              valor={foraAtrasados.length}
+              alerta
+            />
           </div>
           <p className="text-xs text-muted-foreground">
             Atraso = mais de {TOLERANCIA_MIN} min depois do horário reservado.
@@ -746,7 +846,10 @@ export function RelatoriosScreen() {
                 const v = veiculoPorId.get(a.veiculoId);
                 const quem = buscarUsuario(a.motoristaId ?? a.solicitanteId);
                 return (
-                  <li key={`${a.id}-${tipo}`} className="flex items-center gap-3 px-3 py-2 text-sm">
+                  <li
+                    key={`${a.id}-${tipo}`}
+                    className="flex items-center gap-3 px-3 py-2 text-sm"
+                  >
                     {tipo === "saida" ? (
                       <LogOut className="size-4 text-primary shrink-0" />
                     ) : (
@@ -761,7 +864,10 @@ export function RelatoriosScreen() {
                       {quem ? ` · ${quem.nome}` : ""}
                     </span>
                     {atraso > 0 && (
-                      <Badge variant="outline" className="border-destructive/40 text-destructive shrink-0">
+                      <Badge
+                        variant="outline"
+                        className="border-destructive/40 text-destructive shrink-0"
+                      >
                         +{Math.round(atraso)} min
                       </Badge>
                     )}
@@ -774,9 +880,9 @@ export function RelatoriosScreen() {
       </Card>
 
       {visao === "equipe" && (
-        <Card>
+        <Card className="pt-0 shadow-sm">
           <CardContent className="p-6 space-y-3">
-            <h3 className="font-semibold flex items-center gap-2">
+            <h3 className="-mx-6 -mt-6 border-b bg-accent px-6 py-3 font-semibold text-foreground flex items-center gap-2">
               <Users className="size-4" />
               Viagens da equipe
               <span className="text-xs font-normal text-muted-foreground">
@@ -784,7 +890,9 @@ export function RelatoriosScreen() {
               </span>
             </h3>
             {viagensEquipe.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Nenhuma viagem no período.</p>
+              <p className="text-sm text-muted-foreground">
+                Nenhuma viagem no período.
+              </p>
             ) : (
               <ul className="divide-y border rounded-lg">
                 {viagensEquipe.slice(0, 100).map((a) => {
@@ -796,14 +904,18 @@ export function RelatoriosScreen() {
                     )
                     .filter(Boolean);
                   return (
-                    <li key={a.id} className="px-3 py-2 text-sm flex items-center gap-3 flex-wrap">
+                    <li
+                      key={a.id}
+                      className="px-3 py-2 text-sm flex items-center gap-3 flex-wrap"
+                    >
                       <span className="w-24 shrink-0 text-xs text-muted-foreground">
                         {formatDataCurta(new Date(a.inicio))}
                       </span>
                       <span className="flex-1 min-w-[180px] truncate">
                         <span className="font-medium">{a.destino || "—"}</span>
                         <span className="text-muted-foreground">
-                          {" "}· {Array.from(new Set(daEquipe)).join(", ")}
+                          {" "}
+                          · {Array.from(new Set(daEquipe)).join(", ")}
                         </span>
                       </span>
                       <span className="text-xs text-muted-foreground truncate">
@@ -853,7 +965,7 @@ function BotaoVisao({
       className={cn(
         "inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-sm font-medium transition-colors",
         ativo
-          ? "bg-background text-primary shadow-sm"
+          ? "bg-primary text-primary-foreground shadow-sm"
           : "text-muted-foreground hover:text-foreground",
       )}
     >
@@ -862,10 +974,16 @@ function BotaoVisao({
   );
 }
 
-function Filtro({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
+function Filtro({
+  rotulo,
+  children,
+}: {
+  rotulo: string;
+  children: React.ReactNode;
+}) {
   return (
     <label className="space-y-1 min-w-0 block">
-      <span className="text-xs text-muted-foreground">{rotulo}</span>
+      <span className="text-xs font-medium text-foreground/80">{rotulo}</span>
       {children}
     </label>
   );
@@ -883,17 +1001,17 @@ function Kpi({
   sub?: string;
 }) {
   return (
-    <Card>
+    <Card className="border-l-4 border-l-primary shadow-sm">
       <CardContent className="p-5">
         <div className="flex items-start gap-3">
-          <div className="size-10 rounded-md bg-primary/10 text-primary flex items-center justify-center shrink-0">
+          <div className="size-10 rounded-md bg-primary text-primary-foreground flex items-center justify-center shrink-0">
             <Icon className="size-5" />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-xs text-muted-foreground uppercase tracking-wide">
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
               {label}
             </p>
-            <p className="text-2xl font-semibold leading-tight mt-1">{valor}</p>
+            <p className="text-2xl font-bold leading-tight mt-1">{valor}</p>
             {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
           </div>
         </div>
@@ -932,7 +1050,9 @@ function ListaBarras({
   itens: { rotulo: string; qtd: number; cor: string }[];
 }) {
   if (itens.length === 0) {
-    return <p className="text-sm text-muted-foreground">Sem reservas no filtro.</p>;
+    return (
+      <p className="text-sm text-muted-foreground">Sem reservas no filtro.</p>
+    );
   }
   const max = Math.max(1, ...itens.map((i) => i.qtd));
   return (

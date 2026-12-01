@@ -59,8 +59,7 @@ export function ExportarLimpar() {
   const [pdfGerado, setPdfGerado] = useState(false);
   const [processando, setProcessando] = useState(false);
 
-  const periodoValido =
-    !!dataInicio && !!dataFim && dataInicio <= dataFim;
+  const periodoValido = !!dataInicio && !!dataFim && dataInicio <= dataFim;
 
   const agoraLavras = useMemo(
     () => timestamptzParaIsoLocal(new Date().toISOString()),
@@ -106,7 +105,11 @@ export function ExportarLimpar() {
       const { jsPDF } = await import("jspdf");
       const autoTable = (await import("jspdf-autotable")).default;
 
-      const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
+      const doc = new jsPDF({
+        orientation: "landscape",
+        unit: "pt",
+        format: "a4",
+      });
       const margem = 40;
 
       doc.setFontSize(14);
@@ -149,7 +152,7 @@ export function ExportarLimpar() {
           dataBr(a.inicio),
           a.diaTodo ? "Dia todo" : `${horaBr(a.inicio)}–${horaBr(a.fim)}`,
           nomeVeiculo(a),
-          a.motoristaId ? buscarUsuario(a.motoristaId)?.nome ?? "—" : "—",
+          a.motoristaId ? (buscarUsuario(a.motoristaId)?.nome ?? "—") : "—",
           buscarUsuario(a.solicitanteId)?.nome ?? "—",
           siglaOrgao(a),
           a.destino || "—",
@@ -218,7 +221,8 @@ export function ExportarLimpar() {
     } catch {
       await avisar({
         titulo: "Falha",
-        mensagem: "Não foi possível apagar. Verifique a conexão e tente de novo.",
+        mensagem:
+          "Não foi possível apagar. Verifique a conexão e tente de novo.",
       });
     } finally {
       setProcessando(false);
@@ -226,10 +230,10 @@ export function ExportarLimpar() {
   }
 
   return (
-    <Card className="border-primary/30">
+    <Card className="border-primary/30 pt-0 shadow-sm">
       <CardContent className="p-6 space-y-4">
-        <div className="flex items-start gap-3">
-          <div className="rounded-lg bg-primary/10 text-primary p-2">
+        <div className="-mx-6 -mt-6 flex items-start gap-3 border-b bg-accent px-6 py-4">
+          <div className="rounded-lg bg-primary text-primary-foreground p-2">
             <CalendarRange className="size-5" />
           </div>
           <div className="flex-1">

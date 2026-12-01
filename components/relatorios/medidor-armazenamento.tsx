@@ -60,7 +60,8 @@ function Barra({
           {rotulo}
         </span>
         <span className="text-muted-foreground tabular-nums">
-          {formatar(usadoMb)} de {formatar(limiteMb)} ({pct.toFixed(pct < 1 ? 1 : 0)}%)
+          {formatar(usadoMb)} de {formatar(limiteMb)} (
+          {pct.toFixed(pct < 1 ? 1 : 0)}%)
         </span>
       </div>
       <div className="h-2.5 w-full rounded-full bg-muted overflow-hidden">
@@ -131,7 +132,9 @@ export function MedidorArmazenamento() {
     const r = await apagarFotosOrfas();
     setTrabalhando(false);
     if (r.ok) {
-      setAviso(`${r.apagadas} foto(s) apagada(s), ${formatar(paraMb(r.bytes))} liberados.`);
+      setAviso(
+        `${r.apagadas} foto(s) apagada(s), ${formatar(paraMb(r.bytes))} liberados.`,
+      );
       setOrfas(null);
       carregar();
     } else {
@@ -145,9 +148,9 @@ export function MedidorArmazenamento() {
   const alerta = pctBanco >= 80;
 
   return (
-    <Card>
+    <Card className="pt-0 shadow-sm">
       <CardContent className="p-6 space-y-4">
-        <div className="flex items-center justify-between gap-2">
+        <div className="-mx-6 -mt-6 flex items-center justify-between gap-2 border-b bg-accent px-6 py-3">
           <h2 className="text-lg font-semibold flex items-center gap-2">
             <HardDrive className="size-5 text-primary" />
             Armazenamento
@@ -201,8 +204,9 @@ export function MedidorArmazenamento() {
             <div className="border-t pt-4 space-y-2">
               <p className="text-sm font-medium">Fotos sem uso</p>
               <p className="text-[11px] text-muted-foreground">
-                Fotos antigas de perfil, veículo ou logo que não estão mais em nenhum
-                cadastro. Fotos enviadas nas últimas 24 horas são ignoradas.
+                Fotos antigas de perfil, veículo ou logo que não estão mais em
+                nenhum cadastro. Fotos enviadas nas últimas 24 horas são
+                ignoradas.
               </p>
               {orfas && (
                 <p className="text-sm tabular-nums">
@@ -233,7 +237,9 @@ export function MedidorArmazenamento() {
                   </Button>
                 )}
               </div>
-              {aviso && <p className="text-sm text-muted-foreground">{aviso}</p>}
+              {aviso && (
+                <p className="text-sm text-muted-foreground">{aviso}</p>
+              )}
             </div>
           </>
         ) : null}

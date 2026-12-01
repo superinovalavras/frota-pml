@@ -207,10 +207,10 @@ export function UnidadesScreen() {
   }
 
   return (
-    <div className="p-4 md:p-6 space-y-6">
+    <div className="min-h-full bg-muted/50 p-4 md:p-6 space-y-6">
       <div className="flex items-end justify-between gap-3 flex-wrap">
         <div>
-          <h1 className="text-2xl font-semibold">Unidades</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Unidades</h1>
           <p className="text-sm text-muted-foreground">
             {master
               ? "Secretarias, suas subdivisões e os responsáveis de cada uma."
@@ -225,7 +225,7 @@ export function UnidadesScreen() {
         )}
       </div>
 
-      <div className="space-y-3">
+      <div className="space-y-4">
         {orgaosVisiveis.length === 0 && (
           <Card className="p-8 text-center text-sm text-muted-foreground">
             Você ainda não é responsável por nenhuma unidade.
@@ -244,29 +244,37 @@ export function UnidadesScreen() {
             .slice()
             .sort((a, b) => a.nome.localeCompare(b.nome));
           return (
-            <Card key={o.id} className="p-0 overflow-hidden">
+            <Card
+              key={o.id}
+              className="gap-0 overflow-hidden border-primary/30 p-0 shadow-sm"
+            >
               {/* Cabeçalho do órgão */}
-              <div className="flex items-center gap-3 p-3">
-                <div className="flex items-center justify-center size-10 rounded-md bg-primary/10 text-primary shrink-0">
+              <div className="flex items-center gap-3 bg-primary px-4 py-3 text-primary-foreground">
+                <div className="flex items-center justify-center size-10 rounded-md bg-primary-foreground/15 shrink-0">
                   <Building2 className="size-5" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-medium truncate">{o.nome}</span>
-                    <Badge variant="secondary" className="font-mono">
+                    <span className="text-base font-semibold truncate">
+                      {o.nome}
+                    </span>
+                    <Badge className="bg-primary-foreground/20 font-mono text-primary-foreground">
                       {o.sigla}
                     </Badge>
                   </div>
-                  <p className="text-xs text-muted-foreground mt-0.5">
+                  <p className="text-xs text-primary-foreground/80 mt-0.5">
                     {qtdUsuarios} usuário{qtdUsuarios === 1 ? "" : "s"} ·{" "}
                     {qtdVeiculos} veículo{qtdVeiculos === 1 ? "" : "s"} ·{" "}
                     {supers.length}{" "}
                     {supers.length === 1 ? "subdivisão" : "subdivisões"}
                   </p>
-                  <LinhaResponsaveis nomes={nomesResponsaveis(o.id, null)} />
+                  <LinhaResponsaveis
+                    nomes={nomesResponsaveis(o.id, null)}
+                    claro
+                  />
                 </div>
                 {master && (
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1 [&_button]:text-primary-foreground [&_button:hover]:bg-primary-foreground/15 [&_button:hover]:text-primary-foreground">
                     <Button
                       variant="ghost"
                       size="icon"
@@ -295,7 +303,7 @@ export function UnidadesScreen() {
                       size="icon"
                       onClick={() => tentarRemoverOrgao(o)}
                       aria-label="Excluir órgão"
-                      className="text-destructive hover:text-destructive"
+                      title="Excluir órgão"
                     >
                       <Trash2 className="size-4" />
                     </Button>
@@ -304,9 +312,9 @@ export function UnidadesScreen() {
               </div>
 
               {/* Subdivisões do órgão */}
-              <div className="border-t bg-muted/20 px-3 py-2 space-y-1">
+              <div className="bg-muted/40 p-2 sm:p-3 space-y-2">
                 {(topo ?? supers).length === 0 ? (
-                  <p className="text-xs text-muted-foreground px-1 py-1">
+                  <p className="rounded-lg border bg-card px-3 py-2.5 text-sm text-muted-foreground">
                     Nenhuma subdivisão neste órgão.
                   </p>
                 ) : (
@@ -334,9 +342,9 @@ export function UnidadesScreen() {
                 )}
                 {gereSecretaria && (
                   <Button
-                    variant="ghost"
+                    variant="outline"
                     size="sm"
-                    className="text-primary hover:text-primary h-7"
+                    className="bg-card text-primary hover:text-primary"
                     onClick={() => abrirNovaSubdivisao(o.id, null)}
                   >
                     <Plus className="size-3.5" />
@@ -381,12 +389,25 @@ export function UnidadesScreen() {
   );
 }
 
-function LinhaResponsaveis({ nomes }: { nomes: string[] }) {
+function LinhaResponsaveis({
+  nomes,
+  claro = false,
+}: {
+  nomes: string[];
+  /** Sobre a faixa azul da secretaria. */
+  claro?: boolean;
+}) {
   if (nomes.length === 0) return null;
   return (
-    <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1 min-w-0">
-      <UserCog className="size-3 shrink-0" />
-      <span className="truncate">{nomes.join(", ")}</span>
+    <p
+      className={`text-xs mt-0.5 flex items-center gap-1 min-w-0 ${
+        claro ? "text-primary-foreground/90" : "text-muted-foreground"
+      }`}
+    >
+      <UserCog
+        className={`size-3 shrink-0 ${claro ? "text-secondary" : "text-primary"}`}
+      />
+      <span className="truncate">Responsável: {nomes.join(", ")}</span>
     </p>
   );
 }
@@ -425,16 +446,20 @@ function RamoSubdivisoes({
   return (
     <>
       {(itens ?? filhas(todas, secretariaId, parentId)).map((s) => (
-        <div key={s.id}>
+        <div key={s.id} className="space-y-2">
           <div
-            className="flex items-center gap-2 rounded-md px-1 py-1 hover:bg-background/60"
-            style={{ paddingLeft: `${nivel * 20 + 4}px` }}
+            className={`flex items-center gap-2 rounded-lg border border-l-4 bg-card px-3 py-2 shadow-xs ${
+              nivel === 0 ? "border-l-primary" : "border-l-primary/50"
+            }`}
+            style={{ marginLeft: `${nivel * 20}px` }}
           >
-            <CornerDownRight className="size-3.5 text-muted-foreground shrink-0" />
-            <Network className="size-3.5 text-primary shrink-0" />
+            {nivel > 0 && (
+              <CornerDownRight className="size-3.5 text-muted-foreground shrink-0" />
+            )}
+            <Network className="size-4 text-primary shrink-0" />
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="text-sm truncate">{s.nome}</span>
+                <span className="text-sm font-semibold truncate">{s.nome}</span>
                 <Badge variant="outline" className="font-mono text-[10px]">
                   {s.sigla}
                 </Badge>
