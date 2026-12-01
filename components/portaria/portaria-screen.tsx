@@ -336,29 +336,36 @@ export function PortariaScreen() {
 
         <TabsContent value="hoje" className="space-y-6">
           {/* Contadores */}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+          <div
+            className={cn(
+              // gap-px sobre fundo de borda = linhas finas entre os contadores
+              "grid grid-cols-2 gap-px overflow-hidden rounded-2xl border bg-border",
+              totalAtrasados > 0 ? "sm:grid-cols-5" : "sm:grid-cols-4",
+            )}
+          >
             {totalAtrasados > 0 && (
               <Contador
                 rotulo="Atrasados"
                 valor={totalAtrasados}
                 tom="rose"
-                icone={<AlertTriangle className="size-4" />}
+                icone={<AlertTriangle className="size-3.5" />}
               />
             )}
             <Contador
               rotulo="No horário, não abertas"
               valor={emVigencia.length}
               tom={emVigencia.some((x) => x.alerta) ? "rose" : undefined}
-              icone={<CircleAlert className="size-4" />}
+              icone={<CircleAlert className="size-3.5" />}
             />
             <Contador rotulo="Na rua agora" valor={naRua.length} tom="amber" />
             <Contador rotulo="Próximas hoje" valor={proximas.length} />
             <Contador rotulo="Disponíveis" valor={disponiveis} tom="emerald" />
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-3">
+          <div className="grid items-start gap-4 lg:grid-cols-3">
             <Coluna
               tom="passado"
+              total={encerradas.length}
               titulo="Já encerradas hoje"
               explicacao="Voltaram ou nunca tiveram a corrida aberta. Nas sem corrida, confira se o carro está no pátio."
             >
@@ -367,19 +374,21 @@ export function PortariaScreen() {
 
             <Coluna
               tom="agora"
+              total={naRua.length + emVigencia.length}
               titulo="Agora"
               explicacao="Carros na rua e reservas no horário que ninguém abriu."
             >
-              <Subtitulo>Na rua ({naRua.length})</Subtitulo>
+              <Subtitulo total={naRua.length}>Na rua</Subtitulo>
               {lista(naRua, "Nenhum veículo na rua agora.")}
-              <Subtitulo>
-                No horário, corrida não aberta ({emVigencia.length})
+              <Subtitulo total={emVigencia.length}>
+                No horário, corrida não aberta
               </Subtitulo>
               {lista(emVigencia, "Nenhuma reserva parada no horário.")}
             </Coluna>
 
             <Coluna
               tom="futuro"
+              total={proximas.length}
               titulo="Próximas de hoje"
               explicacao="Saídas que ainda vão acontecer hoje."
             >
@@ -456,50 +465,67 @@ export function PortariaScreen() {
   );
 }
 
+/** Pontinho de cor que identifica cada coluna (a cor fica só nele). */
 const TOM_COLUNA = {
-  passado: "bg-slate-600 text-white dark:bg-slate-700",
-  agora: "bg-primary text-primary-foreground",
-  futuro: "bg-sky-700 text-white dark:bg-sky-800",
+  passado: "bg-slate-400",
+  agora: "bg-primary",
+  futuro: "bg-sky-500",
 } as const;
 
-/** Painel de uma coluna do dia: faixa de título colorida e fundo tingido. */
+/** Painel de uma coluna do dia: cartão branco, título com contagem. */
 function Coluna({
   tom,
   titulo,
+  total,
   explicacao,
   children,
 }: {
   tom: keyof typeof TOM_COLUNA;
   titulo: string;
+  total: number;
   explicacao: string;
   children: React.ReactNode;
 }) {
   return (
-    <section className="overflow-hidden rounded-xl border bg-muted shadow-xs">
-      <div className={cn("px-4 py-3", TOM_COLUNA[tom])}>
-        <h2 className="text-base font-semibold">{titulo}</h2>
-        <p className="text-xs opacity-85">{explicacao}</p>
-      </div>
-      <div className="space-y-3 p-3">{children}</div>
+    <section className="overflow-hidden rounded-2xl border bg-card">
+      <header className="border-b px-5 pb-3.5 pt-4">
+        <div className="flex items-center gap-2">
+          <span className={cn("size-2 rounded-full", TOM_COLUNA[tom])} />
+          <h2 className="text-base font-semibold">{titulo}</h2>
+          <span className="ml-auto rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
+            {total}
+          </span>
+        </div>
+        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+          {explicacao}
+        </p>
+      </header>
+      <div>{children}</div>
     </section>
   );
 }
 
-function Subtitulo({ children }: { children: React.ReactNode }) {
+function Subtitulo({
+  total,
+  children,
+}: {
+  total: number;
+  children: React.ReactNode;
+}) {
   return (
-    <h3 className="rounded-md bg-accent px-2.5 py-1.5 text-xs font-bold uppercase tracking-wide text-foreground">
+    <h3 className="flex items-center justify-between border-b bg-muted/40 px-5 py-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
       {children}
+      <span className="tabular-nums">{total}</span>
     </h3>
   );
 }
 
 const TOM_ETIQUETA: Record<Etiqueta["tom"], string> = {
-  rose: "border-rose-300 text-rose-700 dark:border-rose-500/40 dark:text-rose-300",
-  amber:
-    "border-amber-300 text-amber-800 dark:border-amber-500/40 dark:text-amber-300",
+  rose: "bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300",
+  amber: "bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300",
   emerald:
-    "border-emerald-300 text-emerald-700 dark:border-emerald-500/40 dark:text-emerald-300",
-  neutro: "text-muted-foreground",
+    "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300",
+  neutro: "bg-muted text-muted-foreground",
 };
 
 /** Lista de reservas de uma coluna do dia. */
@@ -518,13 +544,13 @@ function ListaDia({
 }) {
   if (itens.length === 0) {
     return (
-      <p className="rounded-lg border border-dashed bg-card/60 p-4 text-center text-sm text-muted-foreground">
+      <p className="border-b px-5 py-6 text-sm text-muted-foreground last:border-b-0">
         {vazio}
       </p>
     );
   }
   return (
-    <ul className="space-y-2.5">
+    <ul className="divide-y border-b last:border-b-0">
       {itens.map(({ a, detalhe, etiquetas, alerta }) => {
         const v = veiculoPorId.get(a.veiculoId);
         const u = condutorDe(a);
@@ -532,16 +558,18 @@ function ListaDia({
           <li
             key={a.id}
             className={cn(
-              "rounded-xl border p-3.5",
-              alerta
-                ? "border-rose-300 bg-rose-50 shadow-xs dark:border-rose-500/40 dark:bg-rose-500/10"
-                : "bg-card shadow-xs",
+              "relative px-5 py-4",
+              // Alerta: só uma barra fina à esquerda, sem pintar o cartão.
+              alerta &&
+                "before:absolute before:inset-y-3 before:left-0 before:w-[3px] before:rounded-r-full before:bg-rose-500",
             )}
           >
-            <div className="text-sm font-semibold">
-              {nomeVeiculo(v)}
+            <div className="flex items-baseline justify-between gap-2">
+              <div className="truncate text-sm font-semibold">
+                {nomeVeiculo(v)}
+              </div>
               {v?.placa && (
-                <span className="ml-1.5 font-mono text-xs text-muted-foreground">
+                <span className="shrink-0 rounded-md border px-1.5 py-px font-mono text-[11px] tracking-wide text-muted-foreground">
                   {v.placa}
                 </span>
               )}
@@ -550,22 +578,24 @@ function ListaDia({
               {u?.nome ?? "—"}
               {siglaSec(u) ? ` · ${siglaSec(u)}` : ""}
             </div>
-            <div className="mt-1.5 flex items-start gap-1.5 text-xs text-muted-foreground">
-              <MapPin className="mt-px size-3.5 shrink-0" />
-              <span>{a.destino || "—"}</span>
-            </div>
-            <div className="mt-0.5 flex items-start gap-1.5 text-xs text-muted-foreground">
-              <Clock className="mt-px size-3.5 shrink-0" />
-              <span className="tabular-nums">{detalhe}</span>
+            <div className="mt-2 space-y-1 text-xs text-foreground/80">
+              <div className="flex items-start gap-1.5">
+                <MapPin className="mt-px size-3.5 shrink-0 text-muted-foreground" />
+                <span>{a.destino || "—"}</span>
+              </div>
+              <div className="flex items-start gap-1.5">
+                <Clock className="mt-px size-3.5 shrink-0 text-muted-foreground" />
+                <span className="tabular-nums">{detalhe}</span>
+              </div>
             </div>
             {(etiquetas.length > 0 || u?.telefone) && (
-              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap gap-1.5">
                   {etiquetas.map((e) => (
                     <span
                       key={e.texto}
                       className={cn(
-                        "rounded-full border bg-background px-2 py-0.5 text-[11px] font-medium",
+                        "rounded-full px-2 py-0.5 text-[11px] font-medium",
                         TOM_ETIQUETA[e.tom],
                       )}
                     >
@@ -609,19 +639,13 @@ function Contador({
           ? "text-emerald-600 dark:text-emerald-400"
           : "";
   return (
-    <div
-      className={cn(
-        "rounded-xl border p-3.5",
-        tom === "rose"
-          ? "border-rose-300 bg-rose-50 dark:border-rose-500/40 dark:bg-rose-500/10"
-          : "bg-card",
-      )}
-    >
+    // Ímpar e último numa grade de 2 colunas (celular): ocupa a linha toda.
+    <div className="bg-card px-5 py-4 odd:last:col-span-2 sm:odd:last:col-span-1">
       <div
         className={cn(
           "flex items-center gap-1.5 text-xs",
           tom === "rose"
-            ? "text-rose-700 dark:text-rose-300"
+            ? "font-medium text-rose-700 dark:text-rose-300"
             : "text-muted-foreground",
         )}
       >
@@ -629,7 +653,7 @@ function Contador({
         {rotulo}
       </div>
       <div
-        className={cn("mt-0.5 text-2xl font-semibold tabular-nums", corValor)}
+        className={cn("mt-1 text-3xl font-semibold tabular-nums leading-none", corValor)}
       >
         {valor}
       </div>
