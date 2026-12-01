@@ -43,11 +43,11 @@ import {
 } from "@/app/(dashboard)/admin/actions";
 import { usePerfil } from "@/lib/perfil-context";
 import {
-  PermissoesDialog,
   permissoesDe,
   usePodeConceder,
 } from "@/components/equipe/permissoes-pessoa";
-import { ROTULO_PERMISSAO, type Permissao } from "@/lib/permissoes";
+import type { Permissao } from "@/lib/permissoes";
+import { AbaPermissoes } from "@/components/equipe/aba-permissoes";
 import { FichaPessoa, iniciaisDe } from "@/components/equipe/ficha-pessoa";
 import { USUARIO_MASTER_ID } from "@/lib/mock/usuarios";
 import { chaveUnidade, opcoesDeUnidade } from "@/lib/unidades";
@@ -89,7 +89,6 @@ export function EquipeScreen() {
   const { usuario: eu } = usePerfil();
   const podeConceder = usePodeConceder();
   const [aba, setAba] = useState("pessoas");
-  const [permissoesDeQuem, setPermissoesDeQuem] = useState<Usuario | null>(null);
   const [mudandoAtivo, setMudandoAtivo] = useState<string | null>(null);
   const [editando, setEditando] = useState<Usuario | null>(null);
   const [criando, setCriando] = useState(false);
@@ -535,72 +534,16 @@ export function EquipeScreen() {
         </TabsContent>
 
         {mostraAbaPermissoes && (
-          <TabsContent value="permissoes" className="space-y-4 mt-0">
-            <p className="text-sm text-muted-foreground max-w-2xl">
-              Repasse parte do que você faz a quem está abaixo de você. A
-              permissão vale para a unidade da pessoa e as de baixo, e cai se
-              você deixar de ser responsável, se a pessoa mudar de unidade ou
-              for desativada. Tudo fica no histórico.
-            </p>
-            <Card className="p-0 overflow-hidden">
-              {concediveis.length === 0 ? (
-                <div className="py-16 text-center text-sm text-muted-foreground">
-                  Ninguém abaixo de você para receber permissões.
-                </div>
-              ) : (
-                <ul className="divide-y">
-                  {concediveis.map((u) => {
-                    const perms = [...permissoesDe(u.id, acesso.dados.permissoes)];
-                    const orgao = buscarOrgao(u.secretariaId);
-                    const sub = u.superintendenciaId
-                      ? buscarSub(u.superintendenciaId)
-                      : undefined;
-                    return (
-                      <li key={u.id} className="flex items-center gap-3 p-3">
-                        <div className="flex-1 min-w-0">
-                          <p className="font-medium truncate">{u.nome}</p>
-                          <p className="text-xs text-muted-foreground truncate">
-                            {buscarFuncao(u.funcaoId)?.nome ?? "—"}
-                            {orgao ? ` · ${orgao.sigla}` : ""}
-                            {sub ? ` › ${sub.sigla}` : ""}
-                          </p>
-                          <div className="mt-1 flex flex-wrap gap-1">
-                            {perms.length === 0 ? (
-                              <span className="text-xs text-muted-foreground">
-                                Sem permissões avulsas
-                              </span>
-                            ) : (
-                              perms.map((p) => (
-                                <Badge key={p} variant="secondary" className="text-[11px]">
-                                  {ROTULO_PERMISSAO[p] ?? p}
-                                </Badge>
-                              ))
-                            )}
-                          </div>
-                        </div>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setPermissoesDeQuem(u)}
-                        >
-                          <ShieldCheck className="size-4" />
-                          Gerenciar
-                        </Button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </Card>
+          <TabsContent value="permissoes" className="mt-0">
+            <AbaPermissoes
+              pessoas={doGalho}
+              concediveis={concediveis}
+              caminho={(sec, sup) => caminho(sec, sup)}
+            />
           </TabsContent>
         )}
       </Tabs>
 
-      <PermissoesDialog
-        key={permissoesDeQuem?.id ?? "nenhum"}
-        pessoa={permissoesDeQuem}
-        onClose={() => setPermissoesDeQuem(null)}
-      />
 
       <FichaPessoa
         pessoa={ficha}

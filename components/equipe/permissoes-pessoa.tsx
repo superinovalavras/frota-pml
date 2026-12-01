@@ -4,13 +4,6 @@ import { useCallback, useEffect, useState } from "react";
 import { History, Loader2, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { useConfirmacao } from "@/components/confirmacao-provider";
 import { useAcesso } from "@/lib/store/acesso-context";
 import { useUsuarios } from "@/lib/store/usuarios-context";
@@ -83,29 +76,6 @@ function fmtData(iso: string): string {
         hour: "2-digit",
         minute: "2-digit",
       });
-}
-
-export function PermissoesDialog({
-  pessoa,
-  onClose,
-}: {
-  pessoa: Usuario | null;
-  onClose: () => void;
-}) {
-  return (
-    <Dialog open={pessoa !== null} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Permissões de {pessoa?.nome.split(" ")[0]}</DialogTitle>
-          <DialogDescription>
-            Valem para a unidade da pessoa e as de baixo. Se você deixar de ser
-            responsável pela unidade, as permissões que você deu caem junto.
-          </DialogDescription>
-        </DialogHeader>
-        {pessoa && <PermissoesPainel pessoa={pessoa} />}
-      </DialogContent>
-    </Dialog>
-  );
 }
 
 /**
