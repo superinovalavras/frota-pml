@@ -140,10 +140,11 @@ export function RelatoriosScreen() {
   const { usuario } = usePerfil();
   const acesso = useAcesso();
 
-  const temEquipe = acesso.dados.responsaveis.some(
-    (r) => r.profileId === usuario.id,
-  );
+  // Responsável por alguma unidade ou permissão avulsa "relatórios" (0023).
+  const temEquipe = acesso.temAlguma("relatorios");
   const podeFrota = acesso.frotaGeral || temEquipe;
+  const podeRel = (sec: string, sup: string | null) =>
+    acesso.pode("relatorios", sec, sup);
 
   const [visao, setVisao] = useState<Visao>(podeFrota ? "frota" : "equipe");
   const [periodo, setPeriodo] = useState<Periodo>("mes");
@@ -182,7 +183,12 @@ export function RelatoriosScreen() {
 
   // ---- Escopo da visão (antes dos filtros) --------------------------------
   const geridos = useMemo(
-    () => veiculos.filter((v) => acesso.gereVeiculo(v)),
+    () =>
+      veiculos.filter(
+        (v) =>
+          acesso.frotaGeral ||
+          acesso.pode("relatorios", v.secretariaId, v.superintendenciaId),
+      ),
     [veiculos, acesso],
   );
   const equipe = useMemo(
@@ -190,7 +196,7 @@ export function RelatoriosScreen() {
       usuarios.filter(
         (u) =>
           u.id === usuario.id ||
-          acesso.gereUnidade(u.secretariaId, u.superintendenciaId),
+          acesso.pode("relatorios", u.secretariaId, u.superintendenciaId),
       ),
     [usuarios, acesso, usuario.id],
   );
@@ -224,7 +230,9 @@ export function RelatoriosScreen() {
         chaves.has(chaveUnidade(sec, sup)),
       );
     }
-    return opcoesDeUnidade(orgaos, superintendencias, acesso.gereUnidade);
+    return opcoesDeUnidade(orgaos, superintendencias, (sec, sup) =>
+      acesso.pode("relatorios", sec, sup),
+    );
   }, [visao, geridos, fSecretaria, orgaos, superintendencias, acesso]);
 
   const opcoesVeiculo = useMemo(() => {
@@ -306,7 +314,7 @@ export function RelatoriosScreen() {
   /** Na visão equipe: o carro é de fora do galho (emprestado)? */
   const deFora = (a: Agendamento) => {
     const v = veiculoPorId.get(a.veiculoId);
-    return !v || !acesso.gereUnidade(v.secretariaId, v.superintendenciaId);
+    return !v || !podeRel(v.secretariaId, v.superintendenciaId);
   };
   const emprestadas = visao === "equipe" ? ags.filter(deFora).length : 0;
 

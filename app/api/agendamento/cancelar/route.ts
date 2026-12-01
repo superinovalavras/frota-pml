@@ -16,7 +16,7 @@
  */
 import { NextResponse } from "next/server";
 import { criarSupabaseAdmin } from "@/lib/supabase/server";
-import { gereVeiculo, obterAtor } from "@/lib/api/autenticar";
+import { obterAtor, podeAlgumaNoVeiculo } from "@/lib/api/autenticar";
 import { enfileirarEmailLote } from "@/lib/email/outbox";
 import { processarFila } from "@/lib/email/dispatcher";
 import { inserirNotificacoes, resumoReservaServer } from "@/lib/notificar-server";
@@ -62,9 +62,17 @@ export async function POST(req: Request) {
 
   // Permissões
   const ehDono = reserva.solicitante_id === ator.profileId;
-  if (!ehDono && !(await gereVeiculo(ator.profileId, reserva.veiculo_id))) {
+  // Quem gere o veículo ou tem "editar/cancelar" ou "aprovar" (recusar).
+  if (
+    !ehDono &&
+    !(await podeAlgumaNoVeiculo(
+      ator.profileId,
+      ["reservas_editar", "reservas_aprovar"],
+      reserva.veiculo_id,
+    ))
+  ) {
     return NextResponse.json(
-      { erro: "Apenas o solicitante ou quem gere o veículo pode cancelar." },
+      { erro: "Apenas o solicitante ou quem gere as reservas deste veículo pode cancelar." },
       { status: 403 },
     );
   }

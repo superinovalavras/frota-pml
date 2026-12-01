@@ -73,9 +73,23 @@ export function AgendamentoForm({
   const { usuario: usuarioAtual } = usePerfil();
 
   const acesso = useAcesso();
-  // Só o Master agenda em nome de outra pessoa. Gestor e servidor agendam
-  // sempre em si mesmos (sem o seletor de solicitante).
   const ehMaster = usuarioAtual.perfil === "master";
+  // Agenda em nome de outra pessoa: o Master (qualquer um) e quem é
+  // responsável ou tem "reservar por outra pessoa" (colegas da unidade e
+  // abaixo — migration 0023). Os demais agendam sempre em si mesmos.
+  const solicitantesPossiveis = useMemo(
+    () =>
+      ehMaster
+        ? usuarios
+        : usuarios.filter(
+            (u) =>
+              u.id === usuarioAtual.id ||
+              (u.ativo !== false &&
+                acesso.pode("reservas_por_outro", u.secretariaId, u.superintendenciaId)),
+          ),
+    [ehMaster, usuarios, usuarioAtual.id, acesso],
+  );
+  const podeEscolherSolicitante = solicitantesPossiveis.length > 1;
 
   const [solicitanteId, setSolicitanteId] = useState<string>(usuarioAtual.id);
   const [veiculoId, setVeiculoId] = useState<string>("");
@@ -172,8 +186,8 @@ export function AgendamentoForm({
   // Quem gere o veículo escolhido já cria a reserva confirmada. Sem veículo
   // escolhido ainda, o texto assume o caso de quem gere alguma unidade.
   const ehGestorOuMaster = veiculo
-    ? acesso.gereVeiculo(veiculo)
-    : acesso.frotaGeral || acesso.ehResponsavel;
+    ? acesso.podeNoVeiculo("reservas_aprovar", veiculo)
+    : acesso.frotaGeral || acesso.temAlguma("reservas_aprovar");
 
   // Se o veículo selecionado deixou de ser visível (trocou solicitante), limpa
   // e avisa — para o usuário não salvar uma reserva sem veículo sem perceber.
@@ -234,7 +248,7 @@ export function AgendamentoForm({
     if (usuarioAtual.perfil === "master") return true;
     if (solicitante.hierarquia >= conflitoSolicitante.hierarquia) return false;
     if (usuarioAtual.id === solicitante.id) return true;
-    if (veiculo && acesso.gereVeiculo(veiculo)) return true;
+    if (veiculo && acesso.podeNoVeiculo("reservas_editar", veiculo)) return true;
     return false;
   }, [
     editando,
@@ -547,7 +561,7 @@ export function AgendamentoForm({
         </DialogHeader>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-          {ehMaster && (
+          {podeEscolherSolicitante && (
             <div className="space-y-2 md:col-span-2">
               <Label>Solicitante</Label>
               <Select value={solicitanteId} onValueChange={setSolicitanteId}>
@@ -555,7 +569,7 @@ export function AgendamentoForm({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {usuarios.map((u) => (
+                  {solicitantesPossiveis.map((u) => (
                     <SelectItem key={u.id} value={u.id}>
                       {u.nome}
                       {u.cargo ? ` · ${u.cargo}` : ""}

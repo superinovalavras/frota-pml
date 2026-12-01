@@ -35,6 +35,9 @@ export function GuardaRota({ children }: { children: ReactNode }) {
       ehMaster: acesso.ehMaster,
       frotaGeral: acesso.frotaGeral,
       ehResponsavel: acesso.ehResponsavel,
+      temAlguma: acesso.temAlguma,
+      temAvulsa: acesso.temAvulsa,
+      comunicados: acesso.comunicados,
     });
   const casa = rotaInicialParaPerfil(usuario.perfil);
 

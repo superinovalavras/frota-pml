@@ -1,7 +1,7 @@
 "use server";
 
 import { criarSupabaseAdmin } from "@/lib/supabase/server";
-import { gereVeiculo, obterAtor } from "@/lib/api/autenticar";
+import { obterAtor, podeNoVeiculo } from "@/lib/api/autenticar";
 import { inserirNotificacoes } from "@/lib/notificar-server";
 
 /**
@@ -25,24 +25,34 @@ export async function avisarDefeito(
     .maybeSingle();
   if (!veic) return;
 
-  // Candidatos: Masters, "frota geral" e responsáveis desta secretaria;
+  // Candidatos: Masters, "frota geral", responsáveis desta secretaria e quem
+  // tem a permissão de manutenção;
   // fica quem de fato gere o veículo (regra da árvore, no banco).
-  const [{ data: masters }, { data: geral }, { data: resps }] = await Promise.all([
+  const [{ data: masters }, { data: geral }, { data: resps }, { data: manut }] = await Promise.all([
     admin.from("profiles").select("id").eq("master", true),
     admin.from("permissoes_usuario").select("profile_id").eq("permissao", "frota_geral"),
     admin
       .from("unidade_responsaveis")
       .select("profile_id")
       .eq("secretaria_id", veic.secretaria_id),
+    // Permissão avulsa de manutenção nesta secretaria (migration 0023).
+    admin
+      .from("permissoes_usuario")
+      .select("profile_id")
+      .eq("permissao", "veiculos_manutencao")
+      .eq("secretaria_id", veic.secretaria_id),
   ]);
   const candidatos = new Set<string>([
     ...(masters ?? []).map((p) => p.id),
     ...(geral ?? []).map((p) => p.profile_id),
     ...(resps ?? []).map((p) => p.profile_id),
+    ...(manut ?? []).map((p) => p.profile_id),
   ]);
   const destinatarios: string[] = [];
   for (const id of candidatos) {
-    if (await gereVeiculo(id, veiculoId)) destinatarios.push(id);
+    if (await podeNoVeiculo(id, "veiculos_manutencao", veiculoId)) {
+      destinatarios.push(id);
+    }
   }
 
   const nomeVeic =

@@ -60,9 +60,27 @@ type UnidadeResponsavelRow = {
 type PermissaoUsuarioRow = {
   id: string;
   profile_id: string;
-  permissao: "frota_geral";
+  /** Catálogo em lib/permissoes.ts (migration 0023). */
+  permissao: string;
   concedida_por: string | null;
+  /** Unidade da pessoa na concessão (nula em frota_geral). */
+  secretaria_id: string | null;
+  superintendencia_id: string | null;
   criado_em: string;
+};
+
+/** Histórico de concessões/remoções (migration 0023), gravado por trigger. */
+type PermissaoHistoricoRow = {
+  id: string;
+  profile_id: string;
+  permissao: string;
+  acao: "concedida" | "revogada";
+  motivo: string;
+  feito_por: string | null;
+  concedida_por: string | null;
+  secretaria_id: string | null;
+  superintendencia_id: string | null;
+  em: string;
 };
 
 type FuncaoRow = {
@@ -88,6 +106,8 @@ type ProfileRow = {
   perfil: PerfilDb;
   /** Marca de Master, separada da função (migration 0020). */
   master: boolean;
+  /** Desativado não loga (migration 0023). */
+  ativo: boolean;
   hierarquia: number;
   secretaria_id: string;
   superintendencia_id: string | null;
@@ -201,6 +221,8 @@ type ComunicadoRow = {
   fim_em: string;
   ativo: boolean;
   criado_por: string | null;
+  /** Secretaria de quem criou (migration 0023). */
+  secretaria_id: string | null;
   criado_em: string;
 };
 
@@ -274,6 +296,7 @@ export type Database = {
       comunicados_vistos: TableShape<ComunicadoVistoRow>;
       relatos_veiculo: TableShape<RelatoVeiculoRow>;
       permissoes_usuario: TableShape<PermissaoUsuarioRow>;
+      permissoes_historico: TableShape<PermissaoHistoricoRow>;
     };
     Views: {
       // View de leitura de usuários com CPF/MASP mascarados (migration 0010).
@@ -290,6 +313,15 @@ export type Database = {
         Returns: boolean;
       };
       tem_frota_geral_de: { Args: { pid: string }; Returns: boolean };
+      // Migration 0023 — permissões avulsas (só servidor).
+      pode_de: {
+        Args: { pid: string; perm: string; sec: string; sup: string | null };
+        Returns: boolean;
+      };
+      pode_no_veiculo_de: {
+        Args: { pid: string; perm: string; vid: string };
+        Returns: boolean;
+      };
       // Migration 0021 — motoristas de todas as secretarias (frota geral).
       motoristas_frota_geral: {
         Args: Record<string, never>;

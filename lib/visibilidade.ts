@@ -1,3 +1,4 @@
+import type { Permissao, PermissaoUsuario } from "@/lib/permissoes";
 import type {
   Superintendencia,
   UnidadeResponsavel,
@@ -22,6 +23,8 @@ export interface DadosAcesso {
   responsaveis: UnidadeResponsavel[];
   /** Profiles com a permissão "Gestão da frota geral". */
   frotaGeral: ReadonlySet<string>;
+  /** Permissões avulsas (migration 0023), todas as linhas. */
+  permissoes: PermissaoUsuario[];
   superintendencias: Superintendencia[];
 }
 
@@ -64,6 +67,80 @@ export function gereUnidade(
       r.profileId === u.id &&
       r.secretariaId === secretariaId &&
       (r.superintendenciaId === null || acima.has(r.superintendenciaId)),
+  );
+}
+
+/*
+ * Permissões avulsas (0023). O banco apaga as que perderam o concedente
+ * (triggers), então aqui as linhas lidas valem como estão; a conferência
+ * fina (concedente ainda gere a unidade) é do banco.
+ */
+
+/** Recebeu `perm` para esta unidade (ou alguma acima dela)? */
+export function temPermissao(
+  u: Usuario,
+  perm: Permissao,
+  secretariaId: string,
+  sup: string | null,
+  d: DadosAcesso,
+): boolean {
+  if (u.ativo === false) return false;
+  const acima = sup ? cadeiaAcima(d.superintendencias, sup) : new Set<string>();
+  return d.permissoes.some(
+    (p) =>
+      p.profileId === u.id &&
+      p.permissao === perm &&
+      p.secretariaId === secretariaId &&
+      (p.superintendenciaId === null || acima.has(p.superintendenciaId)),
+  );
+}
+
+/** Tem `perm` em alguma unidade? */
+export function temAlgumaPermissao(
+  u: Usuario,
+  perm: Permissao,
+  d: DadosAcesso,
+): boolean {
+  if (u.ativo === false) return false;
+  return d.permissoes.some((p) => p.profileId === u.id && p.permissao === perm);
+}
+
+/** Responsável pela unidade, ou com a permissão avulsa para ela. */
+export function pode(
+  u: Usuario,
+  perm: Permissao,
+  secretariaId: string,
+  sup: string | null,
+  d: DadosAcesso,
+): boolean {
+  return (
+    gereUnidade(u, secretariaId, sup, d) ||
+    temPermissao(u, perm, secretariaId, sup, d)
+  );
+}
+
+/** Pode `perm` neste veículo? (frota geral pode tudo de veículos) */
+export function podeNoVeiculo(
+  u: Usuario,
+  perm: Permissao,
+  v: Veiculo,
+  d: DadosAcesso,
+): boolean {
+  return (
+    temFrotaGeral(u, d) ||
+    pode(u, perm, v.secretariaId, v.superintendenciaId, d)
+  );
+}
+
+/** Comunicados: Master, responsável pela secretaria inteira ou permissão. */
+export function podeComunicados(
+  u: Usuario,
+  d: DadosAcesso,
+): boolean {
+  return (
+    ehMaster(u) ||
+    gereUnidade(u, u.secretariaId, null, d) ||
+    temPermissao(u, "comunicados", u.secretariaId, u.superintendenciaId, d)
   );
 }
 

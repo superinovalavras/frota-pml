@@ -39,6 +39,7 @@ import { useSuperintendencias } from "@/lib/store/superintendencias-context";
 import { USUARIO_MASTER_ID } from "@/lib/mock/usuarios";
 import { salvarUsuarioAdmin } from "@/app/(dashboard)/admin/actions";
 import { useAcesso } from "@/lib/store/acesso-context";
+import { usePerfil } from "@/lib/perfil-context";
 import type { CategoriaCNH, Usuario } from "@/lib/mock/types";
 
 interface Props {
@@ -58,15 +59,22 @@ export function UsuarioForm({ aberto, usuario, onClose, funcaoInicialId }: Props
   const { orgaos } = useOrgaos();
   const { porSecretaria: superintendenciasPorSecretaria } = useSuperintendencias();
   const acesso = useAcesso();
+  const { usuario: logado } = usePerfil();
   // Gestor (não Master) só põe pessoas nas unidades que gere e não dá
-  // funções de Master nem de Portaria. O servidor confere de novo.
+  // funções de Master nem de Portaria. Quem só tem a permissão avulsa de
+  // cadastrar/editar pessoas (0023) também não dá função acima da própria.
+  // O servidor confere de novo.
   const restrito = !acesso.ehMaster;
+  const permPessoa = usuario ? "pessoas_editar" : "pessoas_cadastrar";
+  const pp = (sec: string, sup: string | null) =>
+    acesso.pode(permPessoa, sec, sup);
+  const soPermissao = restrito && !acesso.ehResponsavel;
   const orgaosPermitidos = restrito
     ? orgaos.filter(
         (o) =>
-          acesso.gereUnidade(o.id, null) ||
+          pp(o.id, null) ||
           superintendenciasPorSecretaria(o.id).some((x) =>
-            acesso.gereUnidade(o.id, x.id),
+            pp(o.id, x.id),
           ),
       )
     : orgaos;
@@ -75,7 +83,8 @@ export function UsuarioForm({ aberto, usuario, onClose, funcaoInicialId }: Props
         (f) =>
           !f.ehMaster &&
           f.nivelAcesso !== "master" &&
-          f.nivelAcesso !== "portaria",
+          f.nivelAcesso !== "portaria" &&
+          (!soPermissao || f.hierarquia >= logado.hierarquia),
       )
     : funcoesOrdenadas;
   const editando = usuario !== null;
@@ -135,9 +144,9 @@ export function UsuarioForm({ aberto, usuario, onClose, funcaoInicialId }: Props
       const sec = orgaosPermitidos[0]?.id ?? "";
       setSecretariaId(sec);
       // Responsável só por uma subdivisão: já começa nela.
-      const primeira = restrito && sec && !acesso.gereUnidade(sec, null)
+      const primeira = restrito && sec && !pp(sec, null)
         ? superintendenciasPorSecretaria(sec).find((x) =>
-            acesso.gereUnidade(sec, x.id),
+            pp(sec, x.id),
           )
         : undefined;
       setSuperintendenciaId(primeira?.id ?? "");
@@ -181,9 +190,9 @@ export function UsuarioForm({ aberto, usuario, onClose, funcaoInicialId }: Props
 
   const funcaoSelecionada = buscarFuncao(funcaoId);
   const supDoOrgao = superintendenciasPorSecretaria(secretariaId).filter(
-    (s) => !restrito || acesso.gereUnidade(secretariaId, s.id),
+    (s) => !restrito || pp(secretariaId, s.id),
   );
-  const podeRaiz = !restrito || acesso.gereUnidade(secretariaId, null);
+  const podeRaiz = !restrito || pp(secretariaId, null);
 
   // Se trocar de órgão e a superintendência atual não pertencer mais ao órgão,
   // limpa para evitar registro órfão.
@@ -207,9 +216,9 @@ export function UsuarioForm({ aberto, usuario, onClose, funcaoInicialId }: Props
     }
     if (
       restrito &&
-      !acesso.gereUnidade(secretariaId, superintendenciaId || null)
+      !pp(secretariaId, superintendenciaId || null)
     ) {
-      setErro("Escolha uma unidade pela qual você é responsável.");
+      setErro("Escolha uma unidade da sua equipe.");
       return;
     }
     if (!secretariaId) {

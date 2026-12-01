@@ -27,6 +27,7 @@ import { useVeiculos } from "@/lib/store/veiculos-context";
 import { useOrgaos } from "@/lib/store/orgaos-context";
 import { lerArquivoComoDataUrl } from "@/lib/imagem";
 import { usePerfil } from "@/lib/perfil-context";
+import type { Permissao } from "@/lib/permissoes";
 import { useAcesso } from "@/lib/store/acesso-context";
 import { useSuperintendencias } from "@/lib/store/superintendencias-context";
 import { emOrdemDeArvore } from "@/lib/unidades";
@@ -70,15 +71,21 @@ export function VeiculoForm({ veiculo, modo, onClose }: Props) {
   const { superintendencias } = useSuperintendencias();
 
   // Quem gere o veículo (Master, frota geral ou responsável pela unidade
-  // dele) edita, exclui e cuida da manutenção. Cadastrar: frota geral ou
-  // quem é responsável por alguma unidade. Os demais só veem (modo leitura).
-  // A RLS do banco (migration 0020) aplica a mesma regra.
-  const podeGerenciarManutencao =
-    modo === "editar" && !!veiculo && acesso.gereVeiculo(veiculo);
+  // dele) faz tudo. Quem tem permissão avulsa (migration 0023) faz só o que
+  // ela cobre: editar dados, compartilhar, manutenção ou excluir. Os demais
+  // só veem (modo leitura). A RLS do banco aplica a mesma regra.
+  const noVeiculo = (perm: Permissao) =>
+    modo === "editar" && !!veiculo && acesso.podeNoVeiculo(perm, veiculo);
+  const podeGerenciarManutencao = noVeiculo("veiculos_manutencao");
   const podeEditar =
     modo === "editar"
-      ? !!veiculo && acesso.gereVeiculo(veiculo)
-      : acesso.frotaGeral || acesso.ehResponsavel;
+      ? noVeiculo("veiculos_editar")
+      : acesso.frotaGeral || acesso.temAlguma("veiculos_editar");
+  const podeCompartilhar =
+    modo === "editar" ? noVeiculo("veiculos_compartilhar") : podeEditar;
+  const podeStatus = podeEditar || podeGerenciarManutencao;
+  const podeExcluir = noVeiculo("veiculos_excluir");
+  const podeSalvar = podeEditar || podeCompartilhar || podeStatus;
   // Trocar a secretaria dona é só da frota geral: cada secretaria mexe só no que é dela.
   const podeTrocarDono = acesso.frotaGeral;
 
@@ -104,9 +111,10 @@ export function VeiculoForm({ veiculo, modo, onClose }: Props) {
   const outrasSecretarias = orgaos.filter((o) => o.id !== secretariaDono);
   // Unidades onde o veículo pode ficar: as que a pessoa gere (todas, para a frota geral).
   const raizPermitida =
-    acesso.frotaGeral || acesso.gereUnidade(secretariaDono, null);
+    acesso.frotaGeral || acesso.pode("veiculos_editar", secretariaDono, null);
   const opcoesUnidade = emOrdemDeArvore(superintendencias, secretariaDono).filter(
-    ({ s }) => acesso.frotaGeral || acesso.gereUnidade(secretariaDono, s.id),
+    ({ s }) =>
+      acesso.frotaGeral || acesso.pode("veiculos_editar", secretariaDono, s.id),
   );
   const donoFiltrado = orgaos.filter((o) => {
     if (!podeTrocarDono && o.id !== secretariaDono) return false;
@@ -156,10 +164,10 @@ export function VeiculoForm({ veiculo, modo, onClose }: Props) {
       // Padrão: frota geral da secretaria, se a pessoa puder; senão a
       // primeira unidade que ela gere.
       setUnidade(
-        acesso.frotaGeral || acesso.gereUnidade(secretaria.id, null)
+        acesso.frotaGeral || acesso.pode("veiculos_editar", secretaria.id, null)
           ? RAIZ
           : (emOrdemDeArvore(superintendencias, secretaria.id).find(({ s }) =>
-              acesso.gereUnidade(secretaria.id, s.id),
+              acesso.pode("veiculos_editar", secretaria.id, s.id),
             )?.s.id ?? RAIZ),
       );
       setFiltroDono("");
@@ -303,12 +311,12 @@ export function VeiculoForm({ veiculo, modo, onClose }: Props) {
           <DialogTitle>
             {modo === "criar"
               ? "Novo veículo"
-              : podeEditar
+              : podeSalvar
                 ? "Editar veículo"
                 : "Veículo"}
           </DialogTitle>
           <DialogDescription>
-            {podeEditar
+            {podeSalvar
               ? "Dados do veículo da frota."
               : "Detalhes do veículo (somente leitura)."}
           </DialogDescription>
@@ -442,7 +450,7 @@ export function VeiculoForm({ veiculo, modo, onClose }: Props) {
                     <button
                       key={s}
                       type="button"
-                      disabled={!podeEditar}
+                      disabled={!podeStatus}
                       onClick={() => setStatus(s)}
                       className={cn(
                         "flex flex-1 items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-70",
@@ -607,7 +615,7 @@ export function VeiculoForm({ veiculo, modo, onClose }: Props) {
                   <Input
                     value={filtroOrgao}
                     onChange={(e) => setFiltroOrgao(e.target.value)}
-                    disabled={!podeEditar}
+                    disabled={!podeCompartilhar}
                     placeholder="Buscar secretaria pelo nome…"
                     className="pl-8"
                   />
@@ -624,7 +632,7 @@ export function VeiculoForm({ veiculo, modo, onClose }: Props) {
                         <button
                           key={o.id}
                           type="button"
-                          disabled={!podeEditar}
+                          disabled={!podeCompartilhar}
                           onClick={() => toggleSecretariaVisivel(o.id)}
                           className={cn(
                             "w-full flex items-center gap-2.5 px-3 py-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-70",
@@ -689,7 +697,7 @@ export function VeiculoForm({ veiculo, modo, onClose }: Props) {
         </div>
 
         <DialogFooter className="flex-row sm:justify-between gap-2">
-          {modo === "editar" && (podeEditar || podeGerenciarManutencao) ? (
+          {modo === "editar" && (podeExcluir || podeGerenciarManutencao) ? (
             confirmarExclusao ? (
               <div className="flex gap-2">
                 <Button
@@ -711,7 +719,7 @@ export function VeiculoForm({ veiculo, modo, onClose }: Props) {
               </div>
             ) : (
               <div className="flex gap-1">
-                {podeEditar && (
+                {podeExcluir && (
                   <Button
                     type="button"
                     variant="ghost"
@@ -744,9 +752,9 @@ export function VeiculoForm({ veiculo, modo, onClose }: Props) {
 
           <div className="flex gap-2">
             <Button type="button" variant="outline" onClick={onClose}>
-              {podeEditar ? "Cancelar" : "Fechar"}
+              {podeSalvar ? "Cancelar" : "Fechar"}
             </Button>
-            {podeEditar && (
+            {podeSalvar && (
               <Button type="button" onClick={aoSalvar}>
                 Salvar
               </Button>

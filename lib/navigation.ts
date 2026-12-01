@@ -9,8 +9,10 @@ import {
   Users,
   Network,
   Settings,
+  Send,
 } from "lucide-react";
 import type { Perfil } from "@/lib/mock/types";
+import type { Permissao } from "@/lib/permissoes";
 
 /**
  * O menu segue o ACESSO da pessoa (árvore de unidades, frota geral, Master),
@@ -22,6 +24,12 @@ export interface AcessoNav {
   ehMaster: boolean;
   frotaGeral: boolean;
   ehResponsavel: boolean;
+  /** Pode `perm` em alguma unidade (responsável ou permissão avulsa). */
+  temAlguma: (perm: Permissao) => boolean;
+  /** Recebeu `perm` como permissão avulsa (sem contar ser responsável). */
+  temAvulsa: (perm: Permissao) => boolean;
+  /** Pode enviar comunicados sem ser Master (o Master usa Configurações). */
+  comunicados: boolean;
 }
 
 export type BlocoNav = "uso" | "gestao" | "configuracoes";
@@ -51,8 +59,13 @@ export const navItems: NavItem[] = [
     icon: DoorOpen,
     bloco: "uso",
     dependeDoAcesso: true,
-    // Painel da portaria, do Master e de quem tem a frota geral (Transporte).
-    pode: (a) => a.perfil === "portaria" || a.ehMaster || a.frotaGeral,
+    // Painel da portaria, do Master, de quem tem a frota geral (Transporte)
+    // e de quem recebeu a permissão avulsa "portaria".
+    pode: (a) =>
+      a.perfil === "portaria" ||
+      a.ehMaster ||
+      a.frotaGeral ||
+      a.temAvulsa("portaria"),
   },
   {
     href: "/reservas",
@@ -81,7 +94,12 @@ export const navItems: NavItem[] = [
     icon: Users,
     bloco: "gestao",
     dependeDoAcesso: true,
-    pode: (a) => a.ehMaster || a.ehResponsavel,
+    pode: (a) =>
+      a.ehMaster ||
+      a.ehResponsavel ||
+      a.temAlguma("pessoas_cadastrar") ||
+      a.temAlguma("pessoas_editar") ||
+      a.temAlguma("pessoas_desativar"),
   },
   {
     href: "/unidades",
@@ -89,7 +107,7 @@ export const navItems: NavItem[] = [
     icon: Network,
     bloco: "gestao",
     dependeDoAcesso: true,
-    pode: (a) => a.ehMaster || a.ehResponsavel,
+    pode: (a) => a.ehMaster || a.ehResponsavel || a.temAlguma("unidades_editar"),
   },
   {
     href: "/motoristas",
@@ -105,7 +123,17 @@ export const navItems: NavItem[] = [
     icon: BarChart3,
     bloco: "gestao",
     dependeDoAcesso: true,
-    pode: (a) => a.ehMaster || a.ehResponsavel || a.frotaGeral,
+    pode: (a) =>
+      a.ehMaster || a.ehResponsavel || a.frotaGeral || a.temAlguma("relatorios"),
+  },
+  {
+    href: "/comunicados",
+    label: "Comunicados",
+    icon: Send,
+    bloco: "gestao",
+    dependeDoAcesso: true,
+    // O Master gerencia em Configurações.
+    pode: (a) => a.comunicados && !a.ehMaster,
   },
   {
     href: "/configuracoes",

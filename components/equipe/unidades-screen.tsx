@@ -73,27 +73,32 @@ export function UnidadesScreen() {
   const [responsaveis, setResponsaveis] = useState<UnidadeResponsavel[]>([]);
   const acesso = useAcesso();
   const master = acesso.ehMaster;
-  /** Pode editar/excluir/nomear responsáveis da subdivisão (gere a de cima). */
+  /**
+   * Unidades: responsável ou permissão avulsa "editar unidades" (0023).
+   * Nomear responsáveis continua só com quem GERE a unidade de cima.
+   */
+  const pu = (sec: string, sup: string | null) =>
+    acesso.pode("unidades_editar", sec, sup);
+  /** Pode editar/excluir a subdivisão (pode na de cima). */
   const podeMexer = (s: Superintendencia) =>
+    pu(s.secretariaId, s.parentId ?? null);
+  const podeNomear = (s: Superintendencia) =>
     acesso.gereUnidade(s.secretariaId, s.parentId ?? null);
-  const podeCriarAbaixo = (s: Superintendencia) =>
-    acesso.gereUnidade(s.secretariaId, s.id);
+  const podeCriarAbaixo = (s: Superintendencia) => pu(s.secretariaId, s.id);
   const orgaosVisiveis = master
     ? orgaos
     : orgaos.filter(
         (o) =>
-          acesso.gereUnidade(o.id, null) ||
-          superintendenciasPorSecretaria(o.id).some((x) =>
-            acesso.gereUnidade(o.id, x.id),
-          ),
+          pu(o.id, null) ||
+          superintendenciasPorSecretaria(o.id).some((x) => pu(o.id, x.id)),
       );
   /** Topo do galho do gestor na secretaria: as que ele gere e cuja de cima não. */
   const topoDoGalho = (secretariaId: string): Superintendencia[] =>
     superintendenciasPorSecretaria(secretariaId)
       .filter(
         (s) =>
-          acesso.gereUnidade(secretariaId, s.id) &&
-          !(s.parentId && acesso.gereUnidade(secretariaId, s.parentId)),
+          pu(secretariaId, s.id) &&
+          !(s.parentId && pu(secretariaId, s.parentId)),
       )
       .sort((a, b) => a.nome.localeCompare(b.nome));
   const [alvoResp, setAlvoResp] = useState<AlvoResponsaveis | null>(null);
@@ -227,7 +232,7 @@ export function UnidadesScreen() {
           </Card>
         )}
         {orgaosVisiveis.map((o) => {
-          const gereSecretaria = acesso.gereUnidade(o.id, null);
+          const gereSecretaria = pu(o.id, null);
           const topo = gereSecretaria ? null : topoDoGalho(o.id);
           const qtdUsuarios = usuarios.filter(
             (u) => u.secretariaId === o.id,
@@ -312,6 +317,7 @@ export function UnidadesScreen() {
                     nivel={0}
                     nomesResponsaveis={nomesResponsaveis}
                     podeMexer={podeMexer}
+                    podeNomear={podeNomear}
                     podeCriarAbaixo={podeCriarAbaixo}
                     onEditar={setEditandoSuper}
                     onExcluir={tentarRemoverSuper}
@@ -393,6 +399,7 @@ function RamoSubdivisoes({
   nivel,
   nomesResponsaveis,
   podeMexer,
+  podeNomear,
   podeCriarAbaixo,
   onEditar,
   onExcluir,
@@ -407,6 +414,7 @@ function RamoSubdivisoes({
   nivel: number;
   nomesResponsaveis: (secretariaId: string, supId: string | null) => string[];
   podeMexer: (s: Superintendencia) => boolean;
+  podeNomear: (s: Superintendencia) => boolean;
   podeCriarAbaixo: (s: Superintendencia) => boolean;
   onEditar: (s: Superintendencia) => void;
   onExcluir: (s: Superintendencia) => void;
@@ -437,7 +445,7 @@ function RamoSubdivisoes({
                 nomes={nomesResponsaveis(secretariaId, s.id)}
               />
             </div>
-            {podeMexer(s) && (
+            {podeNomear(s) && (
               <Button
                 variant="ghost"
                 size="icon"
@@ -491,6 +499,7 @@ function RamoSubdivisoes({
             nivel={nivel + 1}
             nomesResponsaveis={nomesResponsaveis}
             podeMexer={podeMexer}
+            podeNomear={podeNomear}
             podeCriarAbaixo={podeCriarAbaixo}
             onEditar={onEditar}
             onExcluir={onExcluir}

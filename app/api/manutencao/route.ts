@@ -17,7 +17,7 @@
  */
 import { NextResponse } from "next/server";
 import { criarSupabaseAdmin, criarSupabaseServer } from "@/lib/supabase/server";
-import { gereVeiculo } from "@/lib/api/autenticar";
+import { podeNoVeiculo } from "@/lib/api/autenticar";
 import { enfileirarEmailLote } from "@/lib/email/outbox";
 import { processarFila } from "@/lib/email/dispatcher";
 import { inserirNotificacoes, resumoReservaServer } from "@/lib/notificar-server";
@@ -120,10 +120,10 @@ export async function POST(req: Request) {
   if (errVeic || !veiculo) {
     return NextResponse.json({ erro: "Veículo não encontrado." }, { status: 404 });
   }
-  // Quem gere o veículo: Master, frota geral ou responsável pela unidade dele.
-  if (!(await gereVeiculo(ator.profileId, veiculo.id))) {
+  // Master, frota geral, responsável pela unidade ou permissão de manutenção.
+  if (!(await podeNoVeiculo(ator.profileId, "veiculos_manutencao", veiculo.id))) {
     return NextResponse.json(
-      { erro: "Você não gere este veículo." },
+      { erro: "Sem permissão para a manutenção deste veículo." },
       { status: 403 },
     );
   }
@@ -386,10 +386,10 @@ export async function DELETE(req: Request) {
   if (!veiculo) {
     return NextResponse.json({ erro: "Veículo não encontrado." }, { status: 404 });
   }
-  // Quem gere o veículo: Master, frota geral ou responsável pela unidade dele.
-  if (!(await gereVeiculo(ator.profileId, veiculo.id))) {
+  // Master, frota geral, responsável pela unidade ou permissão de manutenção.
+  if (!(await podeNoVeiculo(ator.profileId, "veiculos_manutencao", veiculo.id))) {
     return NextResponse.json(
-      { erro: "Você não gere este veículo." },
+      { erro: "Sem permissão para a manutenção deste veículo." },
       { status: 403 },
     );
   }

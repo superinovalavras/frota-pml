@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { usePerfil } from "@/lib/perfil-context";
 import { useComunicados } from "@/lib/store/comunicados-context";
+import { useOrgaos } from "@/lib/store/orgaos-context";
 import { TextoComunicado } from "./texto-comunicado";
 import type { Comunicado, NivelComunicado } from "@/lib/mock/types";
 
@@ -31,6 +32,7 @@ function fmt(iso: string): string {
 export function AvisosScreen() {
   const { usuario } = usePerfil();
   const { todos, carregando } = useComunicados();
+  const { orgaos } = useOrgaos();
 
   const meus = useMemo(() => {
     const agora = Date.now();
@@ -97,6 +99,13 @@ export function AvisosScreen() {
                 <TextoComunicado texto={c.mensagem} className="text-sm" />
                 <p className="text-[11px] text-muted-foreground">
                   {fmt(c.inicioEm)} — {fmt(c.fimEm)}
+                  {c.secretariaId && (
+                    <>
+                      {" · Enviado por "}
+                      {orgaos.find((o) => o.id === c.secretariaId)?.nome ??
+                        "outra secretaria"}
+                    </>
+                  )}
                 </p>
               </Card>
             );

@@ -156,6 +156,7 @@ export function usuarioFromRow(r: Tables["profiles"]["Row"]): Usuario {
     cnhValidade: r.cnh_validade ?? undefined,
     fotoUrl: r.foto_url ?? undefined,
     authUserId: r.auth_user_id,
+    ativo: r.ativo !== false,
   };
 }
 /** CPF/MASP são guardados só com dígitos — o login busca por dígitos, então
@@ -361,6 +362,7 @@ export function comunicadoFromRow(
     fimEm: r.fim_em,
     ativo: r.ativo,
     criadoPor: r.criado_por,
+    secretariaId: r.secretaria_id ?? null,
     criadoEm: r.criado_em,
   };
 }

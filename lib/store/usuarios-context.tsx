@@ -141,8 +141,10 @@ export function UsuariosProvider({ children }: { children: ReactNode }) {
     const idsMotorista = new Set(
       funcoes.filter((f) => f.ehMotorista).map((f) => f.id),
     );
+    // Desativados (migration 0023) não dirigem.
     return usuarios.filter(
-      (u) => idsMotorista.has(u.funcaoId) || temCnhValida(u),
+      (u) =>
+        u.ativo !== false && (idsMotorista.has(u.funcaoId) || temCnhValida(u)),
     );
   }, [usuarios, funcoes]);
 

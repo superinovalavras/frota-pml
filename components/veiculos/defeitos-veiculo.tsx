@@ -51,9 +51,11 @@ export function DefeitosVeiculo({
   const acesso = useAcesso();
   const { veiculos } = useVeiculos();
   const veiculo = veiculos.find((v) => v.id === veiculoId);
-  // Resolve quem gere o veículo (Master, frota geral ou responsável pela unidade).
+  // Resolve quem gere o veículo (Master, frota geral ou responsável pela
+  // unidade) ou tem a permissão avulsa de manutenção (migration 0023).
   const podeResolver =
-    acesso.ehMaster || (!!veiculo && acesso.gereVeiculo(veiculo));
+    acesso.ehMaster ||
+    (!!veiculo && acesso.podeNoVeiculo("veiculos_manutencao", veiculo));
   const podeExcluir = usuario.perfil === "master";
 
   const recarregar = useCallback(async () => {

@@ -110,6 +110,8 @@ export interface Usuario {
   fotoUrl?: string;
   /** Vínculo (1:1) com o usuário de autenticação do Supabase. null até o 1º login. */
   authUserId?: string | null;
+  /** false = desativado, não loga (migration 0023). Ausente = ativo. */
+  ativo?: boolean;
 }
 
 export type NivelComunicado = "informativo" | "importante" | "urgente";
@@ -133,6 +135,8 @@ export interface Comunicado {
   fimEm: string;
   ativo: boolean;
   criadoPor: string | null;
+  /** Secretaria de quem enviou (migration 0023). Nula nos antigos do Master. */
+  secretariaId?: string | null;
   criadoEm: string;
 }
 

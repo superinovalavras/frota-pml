@@ -12,7 +12,12 @@ import {
   KeyRound,
   Truck,
   Network,
+  ShieldCheck,
+  UserX,
+  UserCheck,
+  Users,
 } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { temCnhValida } from "@/lib/agendamento-utils";
 import { useConfirmacao } from "@/components/confirmacao-provider";
 import { Button } from "@/components/ui/button";
@@ -33,7 +38,17 @@ import { useOrgaos } from "@/lib/store/orgaos-context";
 import { useSuperintendencias } from "@/lib/store/superintendencias-context";
 import { useAcesso } from "@/lib/store/acesso-context";
 import { UsuarioForm } from "@/components/admin/usuario-form";
-import { resetarSenhaUsuario } from "@/app/(dashboard)/admin/actions";
+import {
+  definirAtivoUsuario,
+  resetarSenhaUsuario,
+} from "@/app/(dashboard)/admin/actions";
+import { usePerfil } from "@/lib/perfil-context";
+import {
+  PermissoesDialog,
+  permissoesDe,
+  usePodeConceder,
+} from "@/components/equipe/permissoes-pessoa";
+import { ROTULO_PERMISSAO, type Permissao } from "@/lib/permissoes";
 import { USUARIO_MASTER_ID } from "@/lib/mock/usuarios";
 import { chaveUnidade, opcoesDeUnidade } from "@/lib/unidades";
 import type { Usuario } from "@/lib/mock/types";
@@ -44,34 +59,67 @@ const TODAS = "_todas";
  * Equipe: as pessoas do galho de quem está logado (a unidade pela qual é
  * responsável e tudo abaixo). O Master vê todo mundo. Gestor não mexe em
  * Master nem em quem tem a frota geral — esses ficam só para consulta.
+ *
+ * Fase 3 (migration 0023): quem recebeu permissão avulsa de pessoas vê as
+ * pessoas da própria unidade e abaixo, com limites (não mexe em
+ * responsáveis, em si mesmo nem em função mais alta que a sua). A aba
+ * Permissões é dos responsáveis: liga/desliga permissões e mostra histórico.
  */
+const PERMS_PESSOAS: Permissao[] = [
+  "pessoas_cadastrar",
+  "pessoas_editar",
+  "pessoas_desativar",
+];
+
 export function EquipeScreen() {
-  const { usuarios, remover } = useUsuarios();
+  const { usuarios, remover, recarregar: recarregarUsuarios } = useUsuarios();
   const { buscarPorId: buscarFuncao } = useFuncoes();
   const { orgaos, buscarPorId: buscarOrgao } = useOrgaos();
   const { superintendencias, buscarPorId: buscarSub } = useSuperintendencias();
   const { confirmar, avisar } = useConfirmacao();
   const acesso = useAcesso();
+  const { usuario: eu } = usePerfil();
+  const podeConceder = usePodeConceder();
+  const [aba, setAba] = useState("pessoas");
+  const [permissoesDeQuem, setPermissoesDeQuem] = useState<Usuario | null>(null);
+  const [mudandoAtivo, setMudandoAtivo] = useState<string | null>(null);
   const [editando, setEditando] = useState<Usuario | null>(null);
   const [criando, setCriando] = useState(false);
   const [busca, setBusca] = useState("");
   const [unidade, setUnidade] = useState(TODAS);
   const [resetandoId, setResetandoId] = useState<string | null>(null);
 
+  // Vê a pessoa: gere a unidade dela ou tem alguma permissão de pessoas.
   const doGalho = useMemo(
     () =>
       acesso.ehMaster
         ? usuarios
         : usuarios.filter((u) =>
-            acesso.gereUnidade(u.secretariaId, u.superintendenciaId),
+            PERMS_PESSOAS.some((p) =>
+              acesso.pode(p, u.secretariaId, u.superintendenciaId),
+            ),
           ),
     [usuarios, acesso],
   );
 
   const opcoesUnidade = useMemo(
-    () => opcoesDeUnidade(orgaos, superintendencias, acesso.gereUnidade),
+    () =>
+      opcoesDeUnidade(orgaos, superintendencias, (sec, sup) =>
+        PERMS_PESSOAS.some((p) => acesso.pode(p, sec, sup)),
+      ),
     [orgaos, superintendencias, acesso],
   );
+
+  /** Aba Permissões: quem eu posso dar permissão (responsável pela unidade). */
+  const concediveis = useMemo(
+    () =>
+      doGalho
+        .filter((u) => podeConceder(u))
+        .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")),
+    [doGalho, podeConceder],
+  );
+  const mostraAbaPermissoes = acesso.ehMaster || acesso.ehResponsavel;
+  const podeCadastrar = acesso.ehMaster || acesso.temAlguma("pessoas_cadastrar");
 
   const filtrados = useMemo(() => {
     const termo = busca.trim().toLowerCase();
@@ -98,6 +146,45 @@ export function EquipeScreen() {
   function protegido(u: Usuario): boolean {
     if (acesso.ehMaster) return false;
     return u.perfil === "master" || acesso.dados.frotaGeral.has(u.id);
+  }
+
+  /**
+   * Pode `perm` nesta pessoa? Quem gere a unidade dela, sim. Só com a
+   * permissão avulsa: não em si mesmo, em responsável nem em função mais
+   * alta. O servidor confere de novo (admin/actions.ts).
+   */
+  function podeNaPessoa(u: Usuario, perm: Permissao): boolean {
+    if (protegido(u)) return false;
+    if (acesso.gereUnidade(u.secretariaId, u.superintendenciaId)) return true;
+    if (!acesso.pode(perm, u.secretariaId, u.superintendenciaId)) return false;
+    if (u.id === eu.id) return false;
+    if (acesso.dados.responsaveis.some((x) => x.profileId === u.id)) return false;
+    return u.hierarquia >= eu.hierarquia;
+  }
+
+  async function alternarAtivo(u: Usuario) {
+    const desativar = u.ativo !== false;
+    const ok = await confirmar({
+      titulo: desativar ? `Desativar "${u.nome}"?` : `Reativar "${u.nome}"?`,
+      mensagem: desativar
+        ? "A pessoa não consegue mais entrar no sistema e as permissões avulsas dela caem. As reservas e o histórico ficam. Dá para reativar depois."
+        : "A pessoa volta a entrar com a senha que já tinha.",
+      destrutivo: desativar,
+      rotuloOk: desativar ? "Desativar" : "Reativar",
+    });
+    if (!ok) return;
+    setMudandoAtivo(u.id);
+    try {
+      const r = await definirAtivoUsuario(u.id, !desativar);
+      if (!r.ok) {
+        await avisar({ titulo: "Não foi possível", mensagem: r.erro });
+        return;
+      }
+      await recarregarUsuarios();
+      acesso.recarregar();
+    } finally {
+      setMudandoAtivo(null);
+    }
   }
 
   async function tentarRemover(u: Usuario) {
@@ -157,15 +244,35 @@ export function EquipeScreen() {
           <p className="text-sm text-muted-foreground">
             {acesso.ehMaster
               ? "Todas as pessoas cadastradas."
-              : "As pessoas das unidades pelas quais você é responsável."}{" "}
+              : acesso.ehResponsavel
+                ? "As pessoas das unidades pelas quais você é responsável."
+                : "As pessoas da sua unidade e das de baixo."}{" "}
             {doGalho.length} pessoa{doGalho.length === 1 ? "" : "s"}.
           </p>
         </div>
-        <Button onClick={() => setCriando(true)}>
-          <Plus className="size-4" />
-          Nova pessoa
-        </Button>
+        {podeCadastrar && (
+          <Button onClick={() => setCriando(true)}>
+            <Plus className="size-4" />
+            Nova pessoa
+          </Button>
+        )}
       </div>
+
+      <Tabs value={aba} onValueChange={setAba} className="space-y-4">
+        {mostraAbaPermissoes && (
+          <TabsList className="h-auto p-1">
+            <TabsTrigger value="pessoas" className="gap-2 px-3 sm:px-4 py-2">
+              <Users className="size-4" />
+              Pessoas
+            </TabsTrigger>
+            <TabsTrigger value="permissoes" className="gap-2 px-3 sm:px-4 py-2">
+              <ShieldCheck className="size-4" />
+              Permissões
+            </TabsTrigger>
+          </TabsList>
+        )}
+
+        <TabsContent value="pessoas" className="space-y-6 mt-0">
 
       <div className="flex flex-wrap gap-2 items-center">
         <div className="relative flex-1 min-w-[220px] max-w-sm">
@@ -212,7 +319,9 @@ export function EquipeScreen() {
               const sub = u.superintendenciaId
                 ? buscarSub(u.superintendenciaId)
                 : undefined;
-              const bloqueado = protegido(u);
+              const podeEditar = podeNaPessoa(u, "pessoas_editar");
+              const podeAtivar =
+                podeNaPessoa(u, "pessoas_desativar") && u.id !== eu.id;
               const iniciais = u.nome
                 .split(" ")
                 .filter(Boolean)
@@ -231,6 +340,14 @@ export function EquipeScreen() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-medium truncate">{u.nome}</span>
+                      {u.ativo === false && (
+                        <Badge
+                          variant="outline"
+                          className="gap-1 border-destructive/40 text-destructive"
+                        >
+                          <UserX className="size-3" /> Desativado
+                        </Badge>
+                      )}
                       {u.perfil === "master" && (
                         <Badge variant="secondary" className="gap-1">
                           <Shield className="size-3" /> Master
@@ -277,11 +394,11 @@ export function EquipeScreen() {
                       variant="ghost"
                       size="icon"
                       onClick={() => resetarSenha(u)}
-                      disabled={bloqueado || resetandoId === u.id || !u.email}
+                      disabled={!podeEditar || resetandoId === u.id || !u.email}
                       aria-label={`Resetar senha de ${u.nome}`}
                       title={
-                        bloqueado
-                          ? "Só o Master altera esta pessoa"
+                        !podeEditar
+                          ? "Você não pode alterar esta pessoa"
                           : u.email
                             ? "Resetar senha (gera uma temporária)"
                             : "Sem e-mail cadastrado — não tem login"
@@ -293,12 +410,47 @@ export function EquipeScreen() {
                       variant="ghost"
                       size="icon"
                       onClick={() => setEditando(u)}
-                      disabled={bloqueado}
+                      disabled={!podeEditar}
                       aria-label="Editar"
-                      title={bloqueado ? "Só o Master altera esta pessoa" : "Editar"}
+                      title={!podeEditar ? "Você não pode alterar esta pessoa" : "Editar"}
                     >
                       <Pencil className="size-4" />
                     </Button>
+                    {podeAtivar && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => alternarAtivo(u)}
+                        disabled={mudandoAtivo === u.id}
+                        aria-label={
+                          u.ativo === false
+                            ? `Reativar ${u.nome}`
+                            : `Desativar ${u.nome}`
+                        }
+                        title={
+                          u.ativo === false
+                            ? "Reativar"
+                            : "Desativar (bloqueia o login)"
+                        }
+                      >
+                        {u.ativo === false ? (
+                          <UserCheck className="size-4" />
+                        ) : (
+                          <UserX className="size-4" />
+                        )}
+                      </Button>
+                    )}
+                    {podeConceder(u) && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => setPermissoesDeQuem(u)}
+                        aria-label={`Permissões de ${u.nome}`}
+                        title="Permissões avulsas"
+                      >
+                        <ShieldCheck className="size-4" />
+                      </Button>
+                    )}
                     {acesso.ehMaster && (
                       <Button
                         variant="ghost"
@@ -318,6 +470,75 @@ export function EquipeScreen() {
           </ul>
         )}
       </Card>
+        </TabsContent>
+
+        {mostraAbaPermissoes && (
+          <TabsContent value="permissoes" className="space-y-4 mt-0">
+            <p className="text-sm text-muted-foreground max-w-2xl">
+              Repasse parte do que você faz a quem está abaixo de você. A
+              permissão vale para a unidade da pessoa e as de baixo, e cai se
+              você deixar de ser responsável, se a pessoa mudar de unidade ou
+              for desativada. Tudo fica no histórico.
+            </p>
+            <Card className="p-0 overflow-hidden">
+              {concediveis.length === 0 ? (
+                <div className="py-16 text-center text-sm text-muted-foreground">
+                  Ninguém abaixo de você para receber permissões.
+                </div>
+              ) : (
+                <ul className="divide-y">
+                  {concediveis.map((u) => {
+                    const perms = [...permissoesDe(u.id, acesso.dados.permissoes)];
+                    const orgao = buscarOrgao(u.secretariaId);
+                    const sub = u.superintendenciaId
+                      ? buscarSub(u.superintendenciaId)
+                      : undefined;
+                    return (
+                      <li key={u.id} className="flex items-center gap-3 p-3">
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium truncate">{u.nome}</p>
+                          <p className="text-xs text-muted-foreground truncate">
+                            {buscarFuncao(u.funcaoId)?.nome ?? "—"}
+                            {orgao ? ` · ${orgao.sigla}` : ""}
+                            {sub ? ` › ${sub.sigla}` : ""}
+                          </p>
+                          <div className="mt-1 flex flex-wrap gap-1">
+                            {perms.length === 0 ? (
+                              <span className="text-xs text-muted-foreground">
+                                Sem permissões avulsas
+                              </span>
+                            ) : (
+                              perms.map((p) => (
+                                <Badge key={p} variant="secondary" className="text-[11px]">
+                                  {ROTULO_PERMISSAO[p] ?? p}
+                                </Badge>
+                              ))
+                            )}
+                          </div>
+                        </div>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setPermissoesDeQuem(u)}
+                        >
+                          <ShieldCheck className="size-4" />
+                          Gerenciar
+                        </Button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </Card>
+          </TabsContent>
+        )}
+      </Tabs>
+
+      <PermissoesDialog
+        key={permissoesDeQuem?.id ?? "nenhum"}
+        pessoa={permissoesDeQuem}
+        onClose={() => setPermissoesDeQuem(null)}
+      />
 
       <UsuarioForm
         aberto={criando || editando !== null}

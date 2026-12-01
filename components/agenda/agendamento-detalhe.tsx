@@ -24,6 +24,7 @@ import { useUsuarios } from "@/lib/store/usuarios-context";
 import { useOrgaos } from "@/lib/store/orgaos-context";
 import { useAgendamentos } from "@/lib/store/agendamentos-context";
 import { usePerfil } from "@/lib/perfil-context";
+import type { Permissao } from "@/lib/permissoes";
 import { useAcesso } from "@/lib/store/acesso-context";
 import {
   proximosStatus,
@@ -138,19 +139,28 @@ export function AgendamentoDetalhe({ agendamento, onClose, onEditar }: Props) {
       : null;
 
   const inicio = new Date(agendamento.inicio);
-  // Quem gere o veículo (Master, frota geral ou responsável pela unidade dele).
-  const gereEsteVeiculo = acesso.ehMaster || (!!veiculo && acesso.gereVeiculo(veiculo));
+  // Quem gere o veículo (Master, frota geral, responsável pela unidade dele)
+  // pode tudo; com permissão avulsa (migration 0023), só o que ela cobre.
+  const noVeiculo = (perm: Permissao) =>
+    acesso.ehMaster || (!!veiculo && acesso.podeNoVeiculo(perm, veiculo));
+  const podeEditarOutros = noVeiculo("reservas_editar");
+  const podeAprovar = noVeiculo("reservas_aprovar");
+  const podeExcluirReserva = noVeiculo("reservas_excluir");
   const podeGerenciar =
-    gereEsteVeiculo ||
+    podeEditarOutros ||
     usuarioAtual.id === agendamento.solicitanteId ||
     usuarioAtual.id === agendamento.motoristaId;
 
-  // O próprio solicitante pode cancelar a reserva enquanto a viagem não começou
-  // (pendente ou confirmada). A rota /api/agendamento/cancelar já autoriza o dono.
+  // Cancelar enquanto a viagem não começou (pendente ou confirmada): o
+  // solicitante e quem edita reservas do veículo; quem só aprova, recusa as
+  // pendentes. A rota /api/agendamento/cancelar aplica a mesma regra.
   const cancelavel =
     agendamento.status === "pendente" || agendamento.status === "confirmado";
   const podeCancelarPropria =
-    usuarioAtual.id === agendamento.solicitanteId && cancelavel;
+    cancelavel &&
+    (usuarioAtual.id === agendamento.solicitanteId ||
+      podeEditarOutros ||
+      (podeAprovar && agendamento.status === "pendente"));
 
   // Comprovante para mostrar na portaria: existe quando a viagem já foi aberta
   // (em andamento = saída) ou encerrada (concluída = retorno).
@@ -169,7 +179,9 @@ export function AgendamentoDetalhe({ agendamento, onClose, onEditar }: Props) {
         if (s === "cancelado") return false;
         return true;
       })
-    : [];
+    : podeAprovar && agendamento.status === "pendente"
+      ? (["confirmado"] as const).slice()
+      : [];
   const passageiros = agendamento.passageiros ?? [];
   const mesmoLocal =
     !agendamento.localDevolucao ||
@@ -395,7 +407,10 @@ export function AgendamentoDetalhe({ agendamento, onClose, onEditar }: Props) {
           )}
         </div>
 
-        {(acoes.length > 0 || podeGerenciar) && (
+        {(acoes.length > 0 ||
+          podeGerenciar ||
+          podeCancelarPropria ||
+          podeExcluirReserva) && (
           <>
             <Separator />
             <div className="flex flex-wrap gap-2">
@@ -485,7 +500,7 @@ export function AgendamentoDetalhe({ agendamento, onClose, onEditar }: Props) {
                   Cancelar reserva
                 </Button>
               )}
-              {gereEsteVeiculo && (
+              {podeExcluirReserva && (
                 <Button
                   size="sm"
                   variant="ghost"

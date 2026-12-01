@@ -39,12 +39,13 @@ interface Secao {
  */
 export function VeiculosScreen() {
   const { veiculos } = useVeiculos();
-  const { visiveis: visiveisPara, frotaGeral, ehResponsavel } = useAcesso();
+  const { visiveis: visiveisPara, frotaGeral, temAlguma } = useAcesso();
   const { usuario } = usePerfil();
   const { orgaos, buscarPorId: buscarOrgao } = useOrgaos();
   const { superintendencias } = useSuperintendencias();
-  // Cadastra quem tem a frota geral ou é responsável por alguma unidade.
-  const podeCadastrar = frotaGeral || ehResponsavel;
+  // Cadastra quem tem a frota geral, é responsável por alguma unidade ou
+  // recebeu "cadastrar e editar veículos" (migration 0023).
+  const podeCadastrar = frotaGeral || temAlguma("veiculos_editar");
 
   const [modo, setModo] = useState<"criar" | "editar" | null>(null);
   const [editando, setEditando] = useState<Veiculo | null>(null);

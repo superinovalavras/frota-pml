@@ -62,7 +62,7 @@ export function AgendamentosScreen({ embutido, escopoInicial }: Props = {}) {
   const { veiculos } = useVeiculos();
   const { buscarPorId: buscarUsuario } = useUsuarios();
   const { usuario } = usePerfil();
-  const { visiveis: visiveisPara, gereVeiculo } = useAcesso();
+  const { visiveis: visiveisPara, podeNoVeiculo } = useAcesso();
   const paraAprovar = useReservasParaAprovar();
   const escopos = paraAprovar.length > 0 || escopoInicial === "aprovar"
     ? [...ESCOPOS, ESCOPO_APROVAR]
@@ -103,7 +103,7 @@ export function AgendamentosScreen({ embutido, escopoInicial }: Props = {}) {
     } else if (filtroEscopo === "aprovar") {
       lista = lista.filter((a) => {
         const v = veiculosVisiveis.find((x) => x.id === a.veiculoId);
-        return a.status === "pendente" && !!v && gereVeiculo(v);
+        return a.status === "pendente" && !!v && podeNoVeiculo("reservas_aprovar", v);
       });
     }
     const termo = busca.trim().toLowerCase();
@@ -124,7 +124,7 @@ export function AgendamentosScreen({ embutido, escopoInicial }: Props = {}) {
     filtroEscopo,
     busca,
     usuario.id,
-    gereVeiculo,
+    podeNoVeiculo,
   ]);
 
   return (

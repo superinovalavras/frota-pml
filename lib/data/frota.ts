@@ -17,6 +17,7 @@ import type {
   Usuario,
   Veiculo,
 } from "@/lib/mock/types";
+import type { PermissaoHistorico, PermissaoUsuario } from "@/lib/permissoes";
 import {
   unidadeResponsavelFromRow,
   agendamentoFromRow,
@@ -117,27 +118,63 @@ export async function removerResponsavel(id: string): Promise<void> {
 }
 
 // ---------------------------------------------------------------------
-// Permissões por pessoa (migration 0020). Hoje só "frota_geral".
+// Permissões por pessoa (migrations 0020 e 0023)
 // ---------------------------------------------------------------------
-export async function listarFrotaGeral(): Promise<string[]> {
+export async function listarPermissoes(): Promise<PermissaoUsuario[]> {
   const { data, error } = await supabaseBrowser()
     .from("permissoes_usuario")
-    .select("profile_id")
-    .eq("permissao", "frota_geral");
-  return check(data, error, "listarFrotaGeral").map((r) => r.profile_id);
+    .select("*");
+  return check(data, error, "listarPermissoes").map((r) => ({
+    id: r.id,
+    profileId: r.profile_id,
+    permissao: r.permissao,
+    concedidaPor: r.concedida_por,
+    secretariaId: r.secretaria_id,
+    superintendenciaId: r.superintendencia_id,
+    criadoEm: r.criado_em,
+  }));
 }
-export async function definirFrotaGeral(
+
+/** Liga/desliga uma permissão (autor e unidade são gravados pelo banco). */
+export async function definirPermissao(
   profileId: string,
+  permissao: string,
   ativo: boolean,
 ): Promise<void> {
   const tabela = supabaseBrowser().from("permissoes_usuario");
   const { error } = ativo
-    ? await tabela.insert({ profile_id: profileId, permissao: "frota_geral" })
-    : await tabela
-        .delete()
-        .eq("profile_id", profileId)
-        .eq("permissao", "frota_geral");
-  if (error) throw new Error(`definirFrotaGeral: ${error.message}`);
+    ? await tabela.insert({ profile_id: profileId, permissao })
+    : await tabela.delete().eq("profile_id", profileId).eq("permissao", permissao);
+  if (error) throw new Error(`definirPermissao: ${error.message}`);
+}
+
+export async function definirFrotaGeral(
+  profileId: string,
+  ativo: boolean,
+): Promise<void> {
+  return definirPermissao(profileId, "frota_geral", ativo);
+}
+
+/** Histórico de concessões/remoções de uma pessoa (mais recentes primeiro). */
+export async function listarHistoricoPermissoes(
+  profileId: string,
+): Promise<PermissaoHistorico[]> {
+  const { data, error } = await supabaseBrowser()
+    .from("permissoes_historico")
+    .select("*")
+    .eq("profile_id", profileId)
+    .order("em", { ascending: false })
+    .limit(200);
+  return check(data, error, "listarHistoricoPermissoes").map((r) => ({
+    id: r.id,
+    profileId: r.profile_id,
+    permissao: r.permissao,
+    acao: r.acao,
+    motivo: r.motivo,
+    feitoPor: r.feito_por,
+    concedidaPor: r.concedida_por,
+    em: r.em,
+  }));
 }
 
 // ---------------------------------------------------------------------

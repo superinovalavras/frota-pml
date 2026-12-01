@@ -157,6 +157,21 @@ where not exists (
   where profile_id = 't-frota' and permissao = 'frota_geral'
 );
 
+-- PERMISSÕES AVULSAS (0023) -------------------------------------------
+-- servidor (LAB) é o "gestor da frota" do LAB, dado pelo gestor da INOV.
+-- servidor.reg (REG) cuida de pessoas e comunicados, dado pelo secretário.
+-- motorista (raiz da SDES) reserva por outros, dado pelo secretário.
+-- A unidade de cada linha é preenchida pelo trigger (a da pessoa).
+insert into public.permissoes_usuario (profile_id, permissao, concedida_por) values
+  ('t-servidor',     'veiculos_editar',    't-gestor-sub'),
+  ('t-servidor',     'reservas_aprovar',   't-gestor-sub'),
+  ('t-servidor',     'relatorios',         't-gestor-sub'),
+  ('t-servidor-reg', 'pessoas_cadastrar',  't-gestor-sec'),
+  ('t-servidor-reg', 'pessoas_editar',     't-gestor-sec'),
+  ('t-servidor-reg', 'comunicados',        't-gestor-sec'),
+  ('t-motorista',    'reservas_por_outro', 't-gestor-sec')
+on conflict do nothing;
+
 -- VEÍCULOS -----------------------------------------------------------
 insert into public.veiculos
   (id, placa, modelo, marca, ano, cor, cnh_exigida, lugares,

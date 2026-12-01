@@ -65,6 +65,9 @@ export function Sidebar() {
     ehMaster: acesso.ehMaster,
     frotaGeral: acesso.frotaGeral,
     ehResponsavel: acesso.ehResponsavel,
+    temAlguma: acesso.temAlguma,
+    temAvulsa: acesso.temAvulsa,
+    comunicados: acesso.comunicados,
   });
   const { aberto, fechar } = useSidebarMobile();
 

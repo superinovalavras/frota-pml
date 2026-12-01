@@ -28,6 +28,8 @@ type Autorizado = {
   admin: Admin;
   atorProfileId: string;
   master: boolean;
+  /** Hierarquia da função do ator (menor = mais alta). */
+  hierarquia: number;
 };
 
 async function obterAtor(): Promise<Autorizado | { ok: false; erro: string }> {
@@ -37,7 +39,7 @@ async function obterAtor(): Promise<Autorizado | { ok: false; erro: string }> {
   const admin = criarSupabaseAdmin();
   const { data: ator } = await admin
     .from("profiles")
-    .select("id, perfil, master")
+    .select("id, perfil, master, hierarquia")
     .eq("auth_user_id", auth.user.id)
     .maybeSingle();
   if (!ator) return { ok: false, erro: "Perfil não encontrado." };
@@ -46,6 +48,7 @@ async function obterAtor(): Promise<Autorizado | { ok: false; erro: string }> {
     admin,
     atorProfileId: ator.id,
     master: ator.master === true || ator.perfil === "master",
+    hierarquia: ator.hierarquia ?? 999,
   };
 }
 
@@ -80,23 +83,48 @@ async function gereUnidade(
 const SEM_PERMISSAO_PESSOA =
   "Você só pode alterar pessoas das unidades pelas quais é responsável.";
 
-/**
- * Gestor (não Master) pode mexer nesta pessoa já cadastrada? Precisa gerir a
- * unidade dela, e ela não pode ser Master nem ter a frota geral (esses só o
- * Master altera). Como gere_unidade é sempre dentro da secretaria, isso
- * também impede mexer em gente de outra secretaria.
- */
-async function podeMexerEmPessoa(
+type PermPessoa = "pessoas_cadastrar" | "pessoas_editar" | "pessoas_desativar";
+
+/** Permissão avulsa para a unidade (migration 0023). Erro = não. */
+async function temPermissaoNaUnidade(
   aut: Autorizado,
-  alvo: {
-    id: string;
-    secretaria_id: string;
-    superintendencia_id: string | null;
-    master: boolean | null;
-    perfil: string;
-  },
-): Promise<string | null> {
-  if (aut.master) return null;
+  perm: PermPessoa,
+  sec: string,
+  sup: string | null,
+): Promise<boolean> {
+  const { data, error } = await aut.admin.rpc("pode_de", {
+    pid: aut.atorProfileId,
+    perm,
+    sec,
+    sup,
+  });
+  if (error) {
+    console.warn("pode_de falhou", error.message);
+    return false;
+  }
+  return data === true;
+}
+
+type AlvoPessoa = {
+  id: string;
+  secretaria_id: string;
+  superintendencia_id: string | null;
+  master: boolean | null;
+  perfil: string;
+  hierarquia?: number | null;
+};
+
+/**
+ * Como o ator chega a esta pessoa? "gestor" = gere a unidade dela;
+ * "permissao" = só pela permissão avulsa (com os limites da fase 3);
+ * string = motivo da recusa.
+ */
+async function acessoAPessoa(
+  aut: Autorizado,
+  alvo: AlvoPessoa,
+  perm: PermPessoa,
+): Promise<"gestor" | "permissao" | string> {
+  if (aut.master) return "gestor";
   if (alvo.master || alvo.perfil === "master") {
     return "Só o Master altera o cadastro de um Master.";
   }
@@ -109,10 +137,42 @@ async function podeMexerEmPessoa(
   if (frota && frota.length > 0) {
     return "Só o Master altera quem tem a gestão da frota geral.";
   }
-  if (!(await gereUnidade(aut, alvo.secretaria_id, alvo.superintendencia_id))) {
+  if (await gereUnidade(aut, alvo.secretaria_id, alvo.superintendencia_id)) {
+    return "gestor";
+  }
+  if (
+    !(await temPermissaoNaUnidade(
+      aut,
+      perm,
+      alvo.secretaria_id,
+      alvo.superintendencia_id,
+    ))
+  ) {
     return SEM_PERMISSAO_PESSOA;
   }
-  return null;
+  // Limites de quem só tem a permissão avulsa (decisão do Ramon, fase 3).
+  if (alvo.id === aut.atorProfileId) {
+    return "Você não pode alterar o seu próprio cadastro por aqui. Use o Perfil.";
+  }
+  const { data: resp } = await aut.admin.rpc("eh_responsavel_de", {
+    pid: alvo.id,
+  });
+  if (resp === true) {
+    return "Só quem gere a unidade altera um responsável.";
+  }
+  if ((alvo.hierarquia ?? 999) < aut.hierarquia) {
+    return "Você não pode alterar alguém de função mais alta que a sua.";
+  }
+  return "permissao";
+}
+
+/** Compat: reset de senha e edição usam a permissão de editar. */
+async function podeMexerEmPessoa(
+  aut: Autorizado,
+  alvo: AlvoPessoa,
+): Promise<string | null> {
+  const r = await acessoAPessoa(aut, alvo, "pessoas_editar");
+  return r === "gestor" || r === "permissao" ? null : r;
 }
 
 async function acharAuthPorEmail(
@@ -148,31 +208,36 @@ export async function salvarUsuarioAdmin(
   const { data: existente } = await admin
     .from("profiles")
     .select(
-      "id, auth_user_id, email, secretaria_id, superintendencia_id, master, perfil, funcao_id",
+      "id, auth_user_id, email, secretaria_id, superintendencia_id, master, perfil, funcao_id, hierarquia",
     )
     .eq("id", usuario.id)
     .maybeSingle();
 
   // Gestor: a pessoa (antes) e a unidade nova têm de estar no galho dele, e
-  // ele não dá funções de Master nem de Portaria.
+  // ele não dá funções de Master nem de Portaria. Quem só tem a permissão
+  // avulsa (cadastrar/editar pessoas) tem ainda os limites da fase 3.
   if (!aut.master) {
+    const perm: PermPessoa = existente ? "pessoas_editar" : "pessoas_cadastrar";
+    let soPermissao = !existente;
     if (existente) {
-      const motivo = await podeMexerEmPessoa(aut, existente);
-      if (motivo) return { ok: false, erro: motivo };
+      const r = await acessoAPessoa(aut, existente, perm);
+      if (r !== "gestor" && r !== "permissao") return { ok: false, erro: r };
+      soPermissao = r === "permissao";
     }
-    if (
-      !(await gereUnidade(
-        aut,
-        usuario.secretariaId,
-        usuario.superintendenciaId ?? null,
-      ))
+    const destinoSup = usuario.superintendenciaId ?? null;
+    if (await gereUnidade(aut, usuario.secretariaId, destinoSup)) {
+      if (!existente) soPermissao = false;
+    } else if (
+      !(await temPermissaoNaUnidade(aut, perm, usuario.secretariaId, destinoSup))
     ) {
       return { ok: false, erro: SEM_PERMISSAO_PESSOA };
+    } else {
+      soPermissao = true;
     }
     if (usuario.funcaoId !== existente?.funcao_id) {
       const { data: funcao } = await admin
         .from("funcoes")
-        .select("nivel_acesso, eh_master")
+        .select("nivel_acesso, eh_master, hierarquia")
         .eq("id", usuario.funcaoId)
         .maybeSingle();
       if (
@@ -184,6 +249,12 @@ export async function salvarUsuarioAdmin(
         return {
           ok: false,
           erro: "Só o Master atribui as funções de Master e de Portaria.",
+        };
+      }
+      if (soPermissao && funcao.hierarquia < aut.hierarquia) {
+        return {
+          ok: false,
+          erro: "Você não pode dar uma função mais alta que a sua.",
         };
       }
     }
@@ -255,7 +326,7 @@ export async function resetarSenhaUsuario(
   const { data: alvo } = await admin
     .from("profiles")
     .select(
-      "id, auth_user_id, email, secretaria_id, superintendencia_id, master, perfil",
+      "id, auth_user_id, email, secretaria_id, superintendencia_id, master, perfil, hierarquia",
     )
     .eq("id", usuarioId)
     .maybeSingle();
@@ -283,6 +354,52 @@ export async function resetarSenhaUsuario(
   }
 
   return { ok: true, senhaTemporaria };
+}
+
+/**
+ * Desativa/reativa uma pessoa (migration 0023). Desativada não loga: o login
+ * fica bloqueado no Auth (ban) e as permissões avulsas dela caem (trigger).
+ * Pode: Master, quem gere a unidade dela ou quem tem "desativar pessoas"
+ * (com os limites da fase 3). Ninguém desativa a si mesmo.
+ */
+export async function definirAtivoUsuario(
+  usuarioId: string,
+  ativo: boolean,
+): Promise<{ ok: true } | { ok: false; erro: string }> {
+  const aut = await obterAtor();
+  if (!aut.ok) return aut;
+  const { admin } = aut;
+  if (usuarioId === aut.atorProfileId) {
+    return { ok: false, erro: "Você não pode desativar a si mesmo." };
+  }
+  const { data: alvo } = await admin
+    .from("profiles")
+    .select(
+      "id, auth_user_id, secretaria_id, superintendencia_id, master, perfil, hierarquia",
+    )
+    .eq("id", usuarioId)
+    .maybeSingle();
+  if (!alvo) return { ok: false, erro: "Usuário não encontrado." };
+  const r = await acessoAPessoa(aut, alvo, "pessoas_desativar");
+  if (r !== "gestor" && r !== "permissao") return { ok: false, erro: r };
+
+  if (alvo.auth_user_id) {
+    const { error } = await admin.auth.admin.updateUserById(alvo.auth_user_id, {
+      // ~100 anos = bloqueado até reativar; "none" desfaz.
+      ban_duration: ativo ? "none" : "876000h",
+    });
+    if (error) {
+      return { ok: false, erro: `Falha ao bloquear o login: ${error.message}` };
+    }
+  }
+  const { error } = await admin
+    .from("profiles")
+    .update({ ativo })
+    .eq("id", usuarioId);
+  if (error) {
+    return { ok: false, erro: `Falha ao salvar: ${error.message}` };
+  }
+  return { ok: true };
 }
 
 /**

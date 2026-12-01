@@ -30,6 +30,7 @@ import { useConfirmacao } from "@/components/confirmacao-provider";
 import { useOrgaos } from "@/lib/store/orgaos-context";
 import { useUsuarios } from "@/lib/store/usuarios-context";
 import { usePerfil } from "@/lib/perfil-context";
+import { useAcesso } from "@/lib/store/acesso-context";
 import {
   listarComunicados,
   salvarComunicado,
@@ -75,7 +76,11 @@ export function ComunicadosTab() {
   const { orgaos } = useOrgaos();
   const { buscarPorId: buscarUsuario } = useUsuarios();
   const { usuario } = usePerfil();
+  const acesso = useAcesso();
   const { confirmar, avisar } = useConfirmacao();
+  // Quem não é Master (responsável pela secretaria ou permissão "comunicados")
+  // só gerencia os comunicados da própria secretaria (migration 0023).
+  const restrito = !acesso.ehMaster;
 
   const [lista, setLista] = useState<Comunicado[]>([]);
   const [carregando, setCarregando] = useState(true);
@@ -88,13 +93,18 @@ export function ComunicadosTab() {
   const recarregar = useCallback(async () => {
     setCarregando(true);
     try {
-      setLista(await listarComunicados());
+      const todos = await listarComunicados();
+      setLista(
+        restrito
+          ? todos.filter((c) => c.secretariaId === usuario.secretariaId)
+          : todos,
+      );
     } catch (e) {
       console.error(e);
     } finally {
       setCarregando(false);
     }
-  }, []);
+  }, [restrito, usuario.secretariaId]);
 
   useEffect(() => {
     recarregar();
@@ -210,6 +220,14 @@ export function ComunicadosTab() {
                 <TextoComunicado texto={c.mensagem} className="text-sm text-muted-foreground line-clamp-3" />
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
                   <span>Público: <strong className="text-foreground">{alvo}</strong></span>
+                  {c.criadoPor && (
+                    <span>
+                      Enviado por{" "}
+                      {buscarUsuario(c.criadoPor)?.nome ??
+                        orgaos.find((o) => o.id === c.secretariaId)?.sigla ??
+                        "—"}
+                    </span>
+                  )}
                   <span>De {fmtData(c.inicioEm)} até {fmtData(c.fimEm)}</span>
                   {c.exigeCiencia && (
                     <button type="button" onClick={() => verCiencias(c)} className="inline-flex items-center gap-1 text-primary hover:underline">
@@ -244,6 +262,7 @@ export function ComunicadosTab() {
         comunicado={editando}
         orgaos={orgaos}
         autorId={usuario.id}
+        secretariaFixa={restrito ? usuario.secretariaId : null}
         onClose={() => {
           setCriando(false);
           setEditando(null);
@@ -263,9 +282,12 @@ function ComunicadoForm({
   comunicado,
   orgaos,
   autorId,
+  secretariaFixa,
   onClose,
   onSalvo,
 }: {
+  /** Quem não é Master: a própria secretaria vai sempre, e não há "Todos". */
+  secretariaFixa: string | null;
   aberto: boolean;
   comunicado: Comunicado | null;
   orgaos: { id: string; nome: string; sigla: string }[];
@@ -311,17 +333,18 @@ function ComunicadoForm({
       setTitulo("");
       setMensagem("");
       setNivel("informativo");
-      setPublico("todos");
-      setSecretarias([]);
+      setPublico(secretariaFixa ? "secretarias" : "todos");
+      setSecretarias(secretariaFixa ? [secretariaFixa] : []);
       setExigeCiencia(false);
       setInicio(inputLocal(new Date().toISOString()));
       setDias("7");
     }
     setPreview(false);
     setErro(null);
-  }, [aberto, comunicado]);
+  }, [aberto, comunicado, secretariaFixa]);
 
   function toggleSecretaria(id: string) {
+    if (id === secretariaFixa) return;
     setSecretarias((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   }
 
@@ -420,7 +443,10 @@ function ComunicadoForm({
           <div className="space-y-2">
             <Label>Para quem</Label>
             <div className="flex gap-2">
-              {(["todos", "secretarias"] as const).map((p) => (
+              {(secretariaFixa
+                ? (["secretarias"] as const)
+                : (["todos", "secretarias"] as const)
+              ).map((p) => (
                 <button key={p} type="button" onClick={() => setPublico(p)}
                   className={cn("flex-1 rounded-md border px-3 py-2 text-sm transition-colors",
                     publico === p ? "border-primary bg-primary/10 font-medium text-primary" : "border-input hover:bg-muted")}>
@@ -439,6 +465,9 @@ function ComunicadoForm({
                         {sel && <span className="text-primary-foreground text-[10px]">✓</span>}
                       </span>
                       <span className={cn("text-sm truncate", sel && "font-medium")}>{o.nome}</span>
+                      {o.id === secretariaFixa && (
+                        <span className="ml-auto text-[11px] text-muted-foreground">sua secretaria</span>
+                      )}
                     </button>
                   );
                 })}

@@ -78,3 +78,36 @@ export async function gereVeiculo(
   }
   return data === true;
 }
+
+/**
+ * A pessoa pode `perm` neste veículo? Frota geral, responsável pela unidade
+ * ou permissão avulsa (migration 0023). Falha na consulta conta como "não".
+ */
+export async function podeNoVeiculo(
+  profileId: string,
+  perm: string,
+  veiculoId: string,
+): Promise<boolean> {
+  const { data, error } = await criarSupabaseAdmin().rpc("pode_no_veiculo_de", {
+    pid: profileId,
+    perm,
+    vid: veiculoId,
+  });
+  if (error) {
+    console.warn("pode_no_veiculo_de falhou", error.message);
+    return false;
+  }
+  return data === true;
+}
+
+/** Alguma das permissões no veículo? */
+export async function podeAlgumaNoVeiculo(
+  profileId: string,
+  perms: string[],
+  veiculoId: string,
+): Promise<boolean> {
+  for (const p of perms) {
+    if (await podeNoVeiculo(profileId, p, veiculoId)) return true;
+  }
+  return false;
+}
