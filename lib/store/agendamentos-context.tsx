@@ -197,10 +197,22 @@ export function AgendamentosProvider({ children }: { children: ReactNode }) {
   );
 
   const remover = useCallback((id: string) => {
-    setAgendamentos((atual) => atual.filter((a) => a.id !== id));
-    removerAgendamento(id).catch((e) =>
-      notificarFalha("Falha ao remover agendamento", e),
-    );
+    let removido: Agendamento | null = null;
+    setAgendamentos((atual) => {
+      removido = atual.find((a) => a.id === id) ?? null;
+      return atual.filter((a) => a.id !== id);
+    });
+    removerAgendamento(id).catch((e) => {
+      // O banco recusou (ex.: viagem concluída, migration 0026): devolve a
+      // reserva à tela em vez de sumir com ela até o próximo carregamento.
+      if (removido) {
+        const r = removido;
+        setAgendamentos((atual) =>
+          atual.some((a) => a.id === r.id) ? atual : [...atual, r],
+        );
+      }
+      notificarFalha("Falha ao remover agendamento", e);
+    });
   }, []);
 
   const value = useMemo<AgendamentosContextValue>(

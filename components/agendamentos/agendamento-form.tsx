@@ -427,8 +427,22 @@ export function AgendamentoForm({
       let statusSalvo: string;
       if (editando && agendamento) {
         agendamentoIdSalvo = agendamento.id;
-        statusSalvo = agendamento.status;
-        await salvar({ ...agendamento, ...v.dadosBase });
+        // Mesma regra do banco (migration 0026): trocou carro ou horário de
+        // uma reserva confirmada e quem edita não aprova reservas desse
+        // carro → ela volta a pendente.
+        const mudouCarroOuHorario =
+          v.dadosBase.veiculoId !== agendamento.veiculoId ||
+          v.dadosBase.inicio.slice(0, 16) !== agendamento.inicio.slice(0, 16) ||
+          v.dadosBase.fim.slice(0, 16) !== agendamento.fim.slice(0, 16);
+        statusSalvo =
+          agendamento.status === "confirmado" && mudouCarroOuHorario && !ehGestorOuMaster
+            ? "pendente"
+            : agendamento.status;
+        await salvar({
+          ...agendamento,
+          ...v.dadosBase,
+          status: statusSalvo as Agendamento["status"],
+        });
       } else {
         const novo = await criar({ ...v.dadosBase, status: statusInicial });
         agendamentoIdSalvo = novo.id;
@@ -870,6 +884,16 @@ export function AgendamentoForm({
                 )}
                 {motoristasDisponiveis
                   .filter((m) => m.id !== solicitanteId)
+                  // Migration 0026: motorista da secretaria do solicitante
+                  // ou da dona do carro (Master e frota geral, livres).
+                  .filter(
+                    (m) =>
+                      ehMaster ||
+                      acesso.frotaGeral ||
+                      m.id === motoristaId ||
+                      m.secretariaId === solicitante.secretariaId ||
+                      m.secretariaId === veiculo?.secretariaId,
+                  )
                   .map((m) => (
                     <SelectItem key={m.id} value={m.id}>
                       {m.nome}

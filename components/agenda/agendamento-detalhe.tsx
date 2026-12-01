@@ -145,7 +145,15 @@ export function AgendamentoDetalhe({ agendamento, onClose, onEditar }: Props) {
     acesso.ehMaster || (!!veiculo && acesso.podeNoVeiculo(perm, veiculo));
   const podeEditarOutros = noVeiculo("reservas_editar");
   const podeAprovar = noVeiculo("reservas_aprovar");
-  const podeExcluirReserva = noVeiculo("reservas_excluir");
+  // Histórico (migration 0026): viagem concluída só o Master apaga; depois
+  // que a viagem sai, só quem gere o veículo edita os dados (o solicitante e
+  // o motorista seguem com o check-in/check-out pelas ações de status).
+  const viagemJaSaiu =
+    agendamento.status === "em_andamento" || agendamento.status === "concluido";
+  const podeExcluirReserva =
+    noVeiculo("reservas_excluir") &&
+    (agendamento.status !== "concluido" || acesso.ehMaster);
+  const podeEditarDados = viagemJaSaiu ? podeEditarOutros : true;
   const podeGerenciar =
     podeEditarOutros ||
     usuarioAtual.id === agendamento.solicitanteId ||
@@ -478,7 +486,7 @@ export function AgendamentoDetalhe({ agendamento, onClose, onEditar }: Props) {
                   </Button>
                 );
               })}
-              {podeGerenciar && onEditar && (
+              {podeGerenciar && podeEditarDados && onEditar && (
                 <Button
                   size="sm"
                   variant="ghost"
