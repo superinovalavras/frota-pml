@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import type { Database } from "./types";
+import { precisaTrocarSenha } from "@/lib/auth/marca-senha";
 
 /** Rotas que funcionam sem sessão (o resto vai para /login). */
 const ROTAS_PUBLICAS = ["/login", "/esqueci-senha"];
@@ -56,8 +57,32 @@ export async function atualizarSessao(request: NextRequest) {
     const destino = request.nextUrl.clone();
     destino.pathname = "/login";
     destino.search = "";
-    return NextResponse.redirect(destino);
+    return redirecionarComCookies(destino, response);
+  }
+
+  // Senha provisória (cadastro, reset ou a antiga 123456): só entra no
+  // sistema depois de criar a própria senha em /nova-senha.
+  if (user && precisaTrocarSenha(user) && path !== "/nova-senha") {
+    if (path.startsWith("/api")) {
+      return NextResponse.json(
+        { erro: "Crie a sua senha antes de continuar." },
+        { status: 403 },
+      );
+    }
+    if (!path.startsWith("/auth/")) {
+      const destino = request.nextUrl.clone();
+      destino.pathname = "/nova-senha";
+      destino.search = "";
+      return redirecionarComCookies(destino, response);
+    }
   }
 
   return response;
+}
+
+/** Redireciona sem perder os cookies da sessão renovada nesta requisição. */
+function redirecionarComCookies(destino: URL, base: NextResponse) {
+  const r = NextResponse.redirect(destino);
+  for (const c of base.cookies.getAll()) r.cookies.set(c);
+  return r;
 }

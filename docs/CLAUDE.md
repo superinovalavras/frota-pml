@@ -220,7 +220,7 @@ Vindas da revisão de segurança/integridade:
   restrito ao alcance de visibilidade do autor.
 
 ### Operacional
-- Senha padrão de contas criadas: `Frota@Lavras2026` — **orientar a trocar**.
+- Senha de contas criadas/resetadas: **provisória sorteada** (`lib/auth/senha-provisoria.ts`), mostrada uma vez a quem cadastrou. A conta fica marcada (`app_metadata.trocar_senha`) e o proxy leva a pessoa a `/nova-senha` até ela criar a própria. Quem ainda loga com a antiga `123456` é marcado no login.
 - `vercel.json` tem cron diário em `/api/keep-alive` (Supabase não pausar) e
   `/api/email/dispatch` (protegido por `CRON_SECRET`, inerte enquanto e-mail off).
 

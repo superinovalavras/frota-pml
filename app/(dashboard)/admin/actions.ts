@@ -5,17 +5,16 @@ import { criarSupabaseAdmin, criarSupabaseServer } from "@/lib/supabase/server";
 import { usuarioToRow } from "@/lib/data/mappers";
 import type { Database } from "@/lib/supabase/types";
 import type { Usuario } from "@/lib/mock/types";
+import {
+  gerarSenhaProvisoria,
+  MARCA_TROCAR_SENHA,
+} from "@/lib/auth/senha-provisoria";
 
 /**
- * Senha inicial de contas novas e do reset pelo Master. Simples e fixa por
- * decisão da operação: o Master dita por telefone/WhatsApp e avisa a pessoa
- * para trocá-la no Perfil.
- *
- * Restrição que o código não mostra: enquanto o repositório for PÚBLICO, esta
- * senha é pública — e o login aceita o "usuário" (parte antes do @, deduzível
- * do nome). Fechar o repositório é o que a tira do alcance de qualquer um.
+ * Contas novas e senhas resetadas recebem uma senha provisória sorteada
+ * (lib/auth/senha-provisoria.ts), entregue por quem cadastrou/resetou. A
+ * conta fica marcada e a pessoa cria a própria senha no primeiro acesso.
  */
-const SENHA_PADRAO = "123456";
 
 export type ResultadoUsuario =
   | { ok: true; senhaInicial?: string }
@@ -308,17 +307,19 @@ export async function salvarUsuarioAdmin(
       if (achado) {
         authUserId = achado;
       } else {
+        const provisoria = gerarSenhaProvisoria();
         const { data, error } = await admin.auth.admin.createUser({
           email,
-          password: SENHA_PADRAO,
+          password: provisoria,
           email_confirm: true,
           user_metadata: { nome: usuario.nome },
+          app_metadata: { [MARCA_TROCAR_SENHA]: true },
         });
         if (error) {
           return { ok: false, erro: `Falha ao criar o login: ${error.message}` };
         }
         authUserId = data.user.id;
-        senhaInicial = SENHA_PADRAO;
+        senhaInicial = provisoria;
       }
     } else if ((existente?.email ?? "").toLowerCase() !== email) {
       const { error } = await admin.auth.admin.updateUserById(authUserId, {
@@ -348,11 +349,11 @@ export type ResultadoReset =
   | { ok: false; erro: string };
 
 /**
- * Reseta a senha de alguém pelo Master, devolvendo-a à SENHA_PADRAO.
+ * Reseta a senha de alguém: sorteia uma senha provisória, que a pessoa troca
+ * no primeiro acesso.
  *
  * É o plano B do "Esqueci minha senha": atende quem não consegue abrir a
- * própria caixa de e-mail. O Master avisa a pessoa, que troca no Perfil
- * depois de entrar.
+ * própria caixa de e-mail. Quem resetou dita a senha à pessoa.
  */
 export async function resetarSenhaUsuario(
   usuarioId: string,
@@ -383,9 +384,10 @@ export async function resetarSenhaUsuario(
     };
   }
 
-  const senhaTemporaria = SENHA_PADRAO;
+  const senhaTemporaria = gerarSenhaProvisoria();
   const { error } = await admin.auth.admin.updateUserById(alvo.auth_user_id, {
     password: senhaTemporaria,
+    app_metadata: { [MARCA_TROCAR_SENHA]: true },
   });
   if (error) {
     return { ok: false, erro: `Falha ao redefinir a senha: ${error.message}` };

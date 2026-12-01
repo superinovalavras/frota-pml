@@ -191,6 +191,9 @@ export async function trocarMinhaSenha(
   if (!novaSenha || novaSenha.length < 6) {
     return { ok: false, erro: "A nova senha precisa ter ao menos 6 caracteres." };
   }
+  if (novaSenha === "123456") {
+    return { ok: false, erro: "Essa senha é a antiga, igual para todos. Escolha outra." };
+  }
   if (novaSenha === senhaAtual) {
     return { ok: false, erro: "A nova senha deve ser diferente da atual." };
   }

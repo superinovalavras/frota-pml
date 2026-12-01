@@ -412,7 +412,7 @@ export function EquipeScreen() {
       }
       await avisar({
         titulo: "Senha temporária gerada",
-        mensagem: `Entregue esta senha a ${u.nome.split(" ")[0]}:\n\n${r.senhaTemporaria}\n\nAnote agora — ela não será exibida de novo. Oriente a pessoa a trocá-la no Perfil.`,
+        mensagem: `Entregue esta senha a ${u.nome.split(" ")[0]}:\n\n${r.senhaTemporaria}\n\nAnote agora, ela não aparece de novo. Ela vale só para o primeiro acesso: ao entrar, a pessoa cria a própria senha.`,
       });
     } catch {
       await avisar({

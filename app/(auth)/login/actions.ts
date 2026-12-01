@@ -1,6 +1,10 @@
 "use server";
 
-import { criarSupabaseServer } from "@/lib/supabase/server";
+import { criarSupabaseAdmin, criarSupabaseServer } from "@/lib/supabase/server";
+import {
+  MARCA_TROCAR_SENHA,
+  SENHA_ANTIGA_PADRAO,
+} from "@/lib/auth/senha-provisoria";
 import { resolverEmailDoIdentificador } from "@/lib/auth/identificador";
 
 export type EstadoLogin = { erro: string } | { ok: true } | null;
@@ -20,12 +24,8 @@ export async function entrar(
   try {
     const r = await resolverEmailDoIdentificador(identificador);
     if (!r.email) {
-      return {
-        erro:
-          r.tipo === "cpf_masp"
-            ? "CPF/MASP não encontrado."
-            : "Usuário não encontrado. Tente o e-mail completo.",
-      };
+      // Mesma mensagem de senha errada: não revela se o CPF/usuário existe.
+      return { erro: "Identificador ou senha inválidos." };
     }
     email = r.email;
   } catch {
@@ -35,11 +35,19 @@ export async function entrar(
   }
 
   const supabase = await criarSupabaseServer();
-  const { error } = await supabase.auth.signInWithPassword({
+  const { data, error } = await supabase.auth.signInWithPassword({
     email,
     password: senha,
   });
   if (error) return { erro: "Identificador ou senha inválidos." };
+
+  // Ainda com a senha antiga, igual para todos: marca a conta para criar a
+  // própria senha (o proxy leva para /nova-senha).
+  if (senha === SENHA_ANTIGA_PADRAO && data.user) {
+    await criarSupabaseAdmin().auth.admin.updateUserById(data.user.id, {
+      app_metadata: { [MARCA_TROCAR_SENHA]: true },
+    });
+  }
 
   // Não usamos redirect() aqui de propósito: o redirect de server action faz
   // navegação "suave" (sem recarregar), e os providers do layout raiz — que

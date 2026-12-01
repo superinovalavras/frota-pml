@@ -606,7 +606,8 @@ export function UsuarioForm({ aberto, usuario, onClose, funcaoInicialId }: Props
                 <span className="font-mono font-semibold text-foreground">
                   {senhaNova}
                 </span>
-                . Oriente a pessoa a entrar e trocar a senha em “Meu perfil”.
+                . Anote agora, ela não aparece de novo. No primeiro acesso, a
+                pessoa cria a própria senha.
               </p>
             </div>
           </div>
