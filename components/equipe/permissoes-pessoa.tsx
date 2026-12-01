@@ -145,7 +145,7 @@ export function PermissoesPainel({ pessoa }: { pessoa: Usuario }) {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between gap-3 rounded-lg border bg-muted/30 p-3">
+      <div className="flex items-center justify-between gap-3 rounded-lg border border-primary/30 bg-accent p-3">
         <div className="flex items-start gap-2.5 min-w-0">
           <Truck className="size-4 mt-0.5 text-primary shrink-0" />
           <div className="min-w-0">
@@ -168,10 +168,10 @@ export function PermissoesPainel({ pessoa }: { pessoa: Usuario }) {
 
       {GRUPOS_PERMISSAO.map((g) => (
         <section key={g.id} className="space-y-1">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <h3 className="rounded-md bg-muted px-2.5 py-1.5 text-xs font-bold uppercase tracking-wide text-foreground">
             {g.rotulo}
           </h3>
-          <ul className="divide-y rounded-lg border">
+          <ul className="divide-y rounded-lg border bg-card">
             {g.itens.map((i) => {
               const ligada = ativas.has(i.id);
               const pode = podeConceder(pessoa, i.id);
@@ -208,7 +208,7 @@ export function PermissoesPainel({ pessoa }: { pessoa: Usuario }) {
       ))}
 
       <section className="space-y-2">
-        <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        <h3 className="flex items-center gap-1.5 rounded-md bg-muted px-2.5 py-1.5 text-xs font-bold uppercase tracking-wide text-foreground">
           <History className="size-3.5" /> Histórico
         </h3>
         {historico === null ? (

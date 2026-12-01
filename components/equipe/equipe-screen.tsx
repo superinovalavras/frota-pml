@@ -425,10 +425,10 @@ export function EquipeScreen() {
   }
 
   return (
-    <div className="p-4 md:p-6 space-y-6">
+    <div className="min-h-full bg-muted/50 p-4 md:p-6 space-y-6">
       <div className="flex items-end justify-between gap-3 flex-wrap">
         <div>
-          <h1 className="text-2xl font-semibold">Equipe</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Equipe</h1>
           <p className="text-sm text-muted-foreground">
             {acesso.ehMaster
               ? "Todas as secretarias, por unidade."
@@ -448,7 +448,7 @@ export function EquipeScreen() {
 
       <Tabs value={aba} onValueChange={setAba} className="space-y-4">
         {mostraAbaPermissoes && (
-          <TabsList className="h-auto p-1">
+          <TabsList className="h-auto border bg-card p-1 shadow-xs">
             <TabsTrigger value="pessoas" className="gap-2 px-3 sm:px-4 py-2">
               <Users className="size-4" />
               Pessoas
@@ -461,7 +461,7 @@ export function EquipeScreen() {
         )}
 
         <TabsContent value="pessoas" className="space-y-6 mt-0">
-          <div className="space-y-3">
+          <div className="space-y-3 rounded-xl border bg-card p-3 shadow-xs">
             <div className="flex flex-wrap gap-2 items-center">
               <div className="relative flex-1 min-w-[220px] max-w-sm">
                 <Search className="size-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
@@ -497,10 +497,13 @@ export function EquipeScreen() {
               )}
             </div>
             <div
-              className="flex flex-wrap gap-1.5"
+              className="flex flex-wrap items-center gap-1.5 border-t pt-3"
               role="group"
               aria-label="Filtros rápidos"
             >
+              <span className="mr-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                Mostrar só
+              </span>
               {FILTROS.map((f) => {
                 const ativo = filtro === f.id;
                 const qtd = naUnidadeEBusca.filter((u) =>
@@ -557,7 +560,9 @@ export function EquipeScreen() {
                     </AvatarFallback>
                   </Avatar>
                   <span className="flex-1 min-w-0">
-                    <span className="block font-medium truncate">{u.nome}</span>
+                    <span className="block font-semibold text-foreground truncate">
+                      {u.nome}
+                    </span>
                     <span className="flex items-center gap-1 text-xs text-muted-foreground">
                       {funcao?.ehMotorista && (
                         <Car className="size-3 shrink-0" />

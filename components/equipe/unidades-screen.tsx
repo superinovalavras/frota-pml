@@ -260,7 +260,8 @@ export function UnidadesScreen() {
                   <p className="text-xs text-muted-foreground mt-0.5">
                     {qtdUsuarios} usuário{qtdUsuarios === 1 ? "" : "s"} ·{" "}
                     {qtdVeiculos} veículo{qtdVeiculos === 1 ? "" : "s"} ·{" "}
-                    {supers.length} {supers.length === 1 ? "subdivisão" : "subdivisões"}
+                    {supers.length}{" "}
+                    {supers.length === 1 ? "subdivisão" : "subdivisões"}
                   </p>
                   <LinhaResponsaveis nomes={nomesResponsaveis(o.id, null)} />
                 </div>

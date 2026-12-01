@@ -149,42 +149,64 @@ export function ArvoreEquipe({
 
   function cabecalho(no: No, nivel: number) {
     const ab = aberto(no, nivel);
+    const raiz = nivel === 0;
     return (
       <button
         type="button"
         onClick={() => alternar(no.chave)}
         aria-expanded={ab}
-        className={`flex w-full items-center gap-2 text-left transition-colors hover:bg-muted/50 ${
-          nivel === 0 ? "px-3 py-3" : "px-3 py-2"
+        className={`flex w-full items-center gap-2.5 text-left transition-colors ${
+          raiz
+            ? "bg-primary px-4 py-3 text-primary-foreground hover:bg-primary/90"
+            : "bg-accent px-3 py-2.5 text-foreground hover:bg-accent/70"
         }`}
       >
         <ChevronRight
-          className={`size-4 shrink-0 text-muted-foreground transition-transform ${
+          className={`size-4 shrink-0 transition-transform ${
             ab ? "rotate-90" : ""
-          }`}
+          } ${raiz ? "text-primary-foreground/80" : "text-primary"}`}
         />
-        {nivel === 0 && <Building2 className="size-4 shrink-0 text-primary" />}
+        {raiz && <Building2 className="size-5 shrink-0" />}
         <span className="min-w-0 flex-1">
           <span
             className={`block truncate ${
-              nivel === 0 ? "font-semibold" : "text-sm font-medium"
+              raiz ? "text-base font-semibold" : "text-sm font-semibold"
             }`}
           >
             {no.nome}
             {no.sigla && (
-              <span className="ml-1.5 text-xs font-normal text-muted-foreground">
+              <span
+                className={`ml-2 text-xs font-medium ${
+                  raiz ? "text-primary-foreground/75" : "text-muted-foreground"
+                }`}
+              >
                 {no.sigla}
               </span>
             )}
           </span>
           {no.responsaveis.length > 0 && (
-            <span className="flex items-center gap-1 truncate text-xs text-muted-foreground">
-              <Crown className="size-3 shrink-0 text-primary" />
-              {no.responsaveis.join(", ")}
+            <span
+              className={`mt-0.5 flex items-center gap-1 truncate text-xs ${
+                raiz ? "text-primary-foreground/85" : "text-muted-foreground"
+              }`}
+            >
+              <Crown
+                className={`size-3 shrink-0 ${
+                  raiz ? "text-secondary" : "text-primary"
+                }`}
+              />
+              Responsável: {no.responsaveis.join(", ")}
             </span>
           )}
         </span>
-        <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs tabular-nums text-muted-foreground">
+        <span
+          className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums ${
+            raiz
+              ? "bg-primary-foreground/20 text-primary-foreground"
+              : "bg-card text-foreground ring-1 ring-border"
+          }`}
+          aria-label={`${no.total} pessoa${no.total === 1 ? "" : "s"}`}
+        >
           {no.total}
         </span>
       </button>
@@ -193,9 +215,9 @@ export function ArvoreEquipe({
 
   function corpo(no: No, nivel: number): ReactNode {
     return (
-      <>
+      <div className="space-y-2 p-2 sm:p-3">
         {no.pessoas.length > 0 && (
-          <ul className="divide-y">
+          <ul className="divide-y overflow-hidden rounded-lg border bg-card shadow-xs">
             {no.pessoas.map((u) => (
               <li key={u.id}>{linha(u)}</li>
             ))}
@@ -204,15 +226,15 @@ export function ArvoreEquipe({
         {no.filhos.map((f) => (
           <div
             key={f.chave}
-            className={`border-t ${nivel === 0 ? "" : "ml-3 border-l"}`}
+            className={`overflow-hidden rounded-lg border border-l-4 bg-muted/60 ${
+              nivel === 0 ? "border-l-primary" : "border-l-primary/50"
+            }`}
           >
             {cabecalho(f, nivel + 1)}
-            {aberto(f, nivel + 1) && (
-              <div className="pl-3">{corpo(f, nivel + 1)}</div>
-            )}
+            {aberto(f, nivel + 1) && corpo(f, nivel + 1)}
           </div>
         ))}
-      </>
+      </div>
     );
   }
 
@@ -225,11 +247,14 @@ export function ArvoreEquipe({
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {secretarias.map((s) => (
-        <Card key={s.chave} className="gap-0 p-0 overflow-hidden">
+        <Card
+          key={s.chave}
+          className="gap-0 overflow-hidden border-primary/30 bg-muted/40 p-0 shadow-sm"
+        >
           {cabecalho(s, 0)}
-          {aberto(s, 0) && <div className="border-t">{corpo(s, 0)}</div>}
+          {aberto(s, 0) && corpo(s, 0)}
         </Card>
       ))}
     </div>

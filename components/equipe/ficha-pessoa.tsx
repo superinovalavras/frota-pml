@@ -16,7 +16,6 @@ import {
   UserX,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
 import {
   Sheet,
   SheetContent,
@@ -95,35 +94,37 @@ export function FichaPessoa({
     <Sheet open={u !== null} onOpenChange={(o) => !o && onClose()}>
       <SheetContent
         side="right"
-        className="w-full sm:max-w-lg gap-0 p-0 overflow-y-auto"
+        className="w-full sm:max-w-lg gap-0 bg-muted p-0 overflow-y-auto [&>[data-slot=sheet-close]]:text-primary-foreground"
       >
         {u && acoes && (
           <>
-            <SheetHeader className="border-b p-5 pr-12">
+            <SheetHeader className="bg-primary p-5 pr-12 text-primary-foreground">
               <div className="flex items-center gap-3">
-                <Avatar className="size-14">
+                <Avatar className="size-14 ring-2 ring-primary-foreground/70">
                   {u.fotoUrl && <AvatarImage src={u.fotoUrl} alt={u.nome} />}
                   <AvatarFallback className="bg-primary/10 text-primary font-semibold">
                     {iniciaisDe(u.nome)}
                   </AvatarFallback>
                 </Avatar>
                 <div className="min-w-0">
-                  <SheetTitle className="text-lg leading-tight">
+                  <SheetTitle className="text-lg leading-tight text-primary-foreground">
                     {u.nome}
                   </SheetTitle>
-                  <SheetDescription className="mt-0.5">
+                  <SheetDescription className="mt-0.5 text-primary-foreground/80">
                     {funcao}
                     {u.cargo ? ` · ${u.cargo}` : ""}
                   </SheetDescription>
                 </div>
               </div>
-              <div className="mt-3 flex flex-wrap gap-1.5">{selos}</div>
+              <div className="mt-3 flex flex-wrap gap-1.5 rounded-lg bg-card/95 p-2 empty:hidden">
+                {selos}
+              </div>
             </SheetHeader>
 
-            <div className="space-y-6 p-5">
+            <div className="space-y-4 p-4">
               {/* Ações com nome. Excluir fica à parte, no fim. */}
               {(acoes.podeEditar || acoes.podeAtivar) && (
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2 rounded-xl border bg-card p-3 shadow-xs">
                   {acoes.podeEditar && (
                     <Button size="sm" onClick={acoes.onEditar}>
                       <Pencil className="size-4" /> Editar
@@ -171,16 +172,13 @@ export function FichaPessoa({
               {!acoes.podeEditar &&
                 !acoes.podeAtivar &&
                 !acoes.podeConceder && (
-                  <p className="rounded-md bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+                  <p className="rounded-xl border bg-card px-3 py-2.5 text-sm text-muted-foreground shadow-xs">
                     Só consulta: você não pode alterar esta pessoa.
                   </p>
                 )}
 
-              <section className="space-y-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Dados
-                </h3>
-                <dl className="divide-y rounded-lg border text-sm">
+              <Secao titulo="Dados" icone={<IdCard className="size-4" />}>
+                <dl className="divide-y text-sm">
                   <Linha
                     icone={<Network className="size-4" />}
                     rotulo="Unidade"
@@ -218,22 +216,22 @@ export function FichaPessoa({
                     </Linha>
                   )}
                 </dl>
-              </section>
+              </Secao>
 
-              <section className="space-y-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Responsável por
-                </h3>
+              <Secao
+                titulo="Responsável por"
+                icone={<Crown className="size-4" />}
+              >
                 {responsavelPor.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">
+                  <p className="px-4 py-3 text-sm text-muted-foreground">
                     Não é responsável por nenhuma unidade.
                   </p>
                 ) : (
-                  <ul className="space-y-1.5">
+                  <ul className="divide-y">
                     {responsavelPor.map((r) => (
                       <li
                         key={r}
-                        className="flex items-start gap-2 rounded-md border px-3 py-2 text-sm"
+                        className="flex items-start gap-2 px-4 py-2.5 text-sm font-medium"
                       >
                         <Crown className="size-4 mt-0.5 shrink-0 text-primary" />
                         {r}
@@ -241,26 +239,27 @@ export function FichaPessoa({
                     ))}
                   </ul>
                 )}
-              </section>
+              </Secao>
 
               {acoes.podeConceder && (
-                <section className="space-y-2">
-                  <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    <ShieldCheck className="size-3.5" /> Permissões avulsas
-                  </h3>
-                  <p className="text-xs text-muted-foreground">
-                    Valem para a unidade da pessoa e as de baixo. Se você deixar
-                    de ser responsável pela unidade, as permissões que você deu
-                    caem junto.
-                  </p>
-                  <PermissoesPainel key={u.id} pessoa={u} />
-                </section>
+                <Secao
+                  titulo="Permissões avulsas"
+                  icone={<ShieldCheck className="size-4" />}
+                >
+                  <div className="space-y-3 p-4">
+                    <p className="text-xs text-muted-foreground">
+                      Valem para a unidade da pessoa e as de baixo. Se você
+                      deixar de ser responsável pela unidade, as permissões que
+                      você deu caem junto.
+                    </p>
+                    <PermissoesPainel key={u.id} pessoa={u} />
+                  </div>
+                </Secao>
               )}
 
               {acoes.podeExcluir && (
                 <>
-                  <Separator />
-                  <section className="space-y-2 rounded-lg border border-destructive/30 p-3">
+                  <section className="space-y-2 rounded-xl border border-destructive/40 bg-card p-4 shadow-xs">
                     <p className="text-sm font-medium text-destructive">
                       Excluir cadastro
                     </p>
@@ -292,6 +291,26 @@ export function FichaPessoa({
   );
 }
 
+function Secao({
+  titulo,
+  icone,
+  children,
+}: {
+  titulo: string;
+  icone: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section className="overflow-hidden rounded-xl border bg-card shadow-xs">
+      <h3 className="flex items-center gap-2 border-b bg-accent px-4 py-2.5 text-sm font-semibold text-foreground">
+        <span className="text-primary">{icone}</span>
+        {titulo}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
 function Linha({
   icone,
   rotulo,
@@ -302,10 +321,10 @@ function Linha({
   children: ReactNode;
 }) {
   return (
-    <div className="flex items-start gap-3 px-3 py-2.5">
+    <div className="flex items-start gap-3 px-4 py-2.5">
       <span className="mt-0.5 text-muted-foreground">{icone}</span>
       <dt className="w-20 shrink-0 text-muted-foreground">{rotulo}</dt>
-      <dd className="min-w-0 flex-1 break-words">{children}</dd>
+      <dd className="min-w-0 flex-1 break-words font-medium">{children}</dd>
     </div>
   );
 }
