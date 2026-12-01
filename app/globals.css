@@ -49,6 +49,26 @@
 
   --color-pml-blue: var(--pml-blue);
   --color-pml-yellow: var(--pml-yellow);
+
+  /* Cores de ESTADO — separadas das cores da marca. Sempre com ícone + texto. */
+  --color-st-livre: var(--st-livre);
+  --color-st-livre-bg: var(--st-livre-bg);
+  --color-st-livre-borda: var(--st-livre-borda);
+  --color-st-aguardando: var(--st-aguardando);
+  --color-st-aguardando-bg: var(--st-aguardando-bg);
+  --color-st-aguardando-borda: var(--st-aguardando-borda);
+  --color-st-emuso: var(--st-emuso);
+  --color-st-emuso-bg: var(--st-emuso-bg);
+  --color-st-emuso-borda: var(--st-emuso-borda);
+  --color-st-manutencao: var(--st-manutencao);
+  --color-st-manutencao-bg: var(--st-manutencao-bg);
+  --color-st-manutencao-borda: var(--st-manutencao-borda);
+  --color-st-indisponivel: var(--st-indisponivel);
+  --color-st-indisponivel-bg: var(--st-indisponivel-bg);
+  --color-st-indisponivel-borda: var(--st-indisponivel-borda);
+  --color-st-encerrada: var(--st-encerrada);
+  --color-st-encerrada-bg: var(--st-encerrada-bg);
+  --color-st-encerrada-borda: var(--st-encerrada-borda);
 }
 
 /* ===== Tema FROTA PML — conforme manual de marca da Prefeitura =====
@@ -58,7 +78,8 @@
  * Tipografia: Outfit (Black para títulos, Regular para parágrafos).
  */
 :root {
-  --background: oklch(0.99 0.005 250);
+  /* Fundo da página (canvas) separado do card branco */
+  --background: #f2f4f8;
   --foreground: oklch(0.18 0.04 264);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.18 0.04 264);
@@ -69,11 +90,12 @@
   --primary: #2039EF;
   --primary-foreground: oklch(0.99 0 0);
 
-  /* AMARELO LAVRAS #FEEE00 */
-  --secondary: #FEEE00;
-  --secondary-foreground: oklch(0.2 0.04 264);
+  /* Secundário NEUTRO. O amarelo Lavras fica só em --pml-yellow
+   * (faixa institucional, destaques sobre azul); nunca texto nem estado. */
+  --secondary: oklch(0.94 0.012 255);
+  --secondary-foreground: oklch(0.25 0.04 264);
 
-  --muted: oklch(0.96 0.01 250);
+  --muted: oklch(0.955 0.01 250);
   --muted-foreground: oklch(0.48 0.03 264);
 
   --accent: oklch(0.95 0.04 264);
@@ -81,8 +103,8 @@
 
   --destructive: oklch(0.58 0.22 27);
 
-  --border: oklch(0.91 0.012 250);
-  --input: oklch(0.91 0.012 250);
+  --border: oklch(0.89 0.014 255);
+  --input: oklch(0.86 0.016 255);
   --ring: #2039EF;
 
   --chart-1: #2039EF;
@@ -93,23 +115,45 @@
 
   --radius: 0.75rem;
 
-  --sidebar: oklch(0.99 0.005 250);
+  --sidebar: oklch(1 0 0);
   --sidebar-foreground: oklch(0.2 0.04 264);
   --sidebar-primary: #2039EF;
   --sidebar-primary-foreground: oklch(0.99 0 0);
   --sidebar-accent: oklch(0.95 0.04 264);
   --sidebar-accent-foreground: #2039EF;
-  --sidebar-border: oklch(0.91 0.012 250);
+  --sidebar-border: oklch(0.89 0.014 255);
   --sidebar-ring: #2039EF;
 
   /* Tokens institucionais (uso em stripes / faixas / destaques) */
   --pml-blue: #2039EF;
   --pml-yellow: #FEEE00;
+
+  /* Estados (texto sobre o -bg ≥ 6,8:1; borda/ponto sobre branco ≥ 3:1) */
+  --st-livre: #065f46;
+  --st-livre-bg: #ecfdf5;
+  --st-livre-borda: #059669;
+  --st-aguardando: #78350f;
+  --st-aguardando-bg: #fffbeb;
+  --st-aguardando-borda: #d97706;
+  --st-emuso: #075985;
+  --st-emuso-bg: #f0f9ff;
+  --st-emuso-borda: #0284c7;
+  --st-manutencao: #9a3412;
+  --st-manutencao-bg: #fff7ed;
+  --st-manutencao-borda: #ea580c;
+  --st-indisponivel: #9f1239;
+  --st-indisponivel-bg: #fff1f2;
+  --st-indisponivel-borda: #e11d48;
+  --st-encerrada: #334155;
+  --st-encerrada-bg: #f1f5f9;
+  --st-encerrada-borda: #64748b;
+
+  --sombra-card: 0 1px 2px rgb(20 40 160 / 0.05), 0 2px 8px rgb(20 40 160 / 0.04);
 }
 
 .dark {
-  --background: oklch(0.16 0.03 264);
-  --foreground: oklch(0.98 0 0);
+  --background: oklch(0.15 0.03 264);
+  --foreground: oklch(0.97 0.005 250);
   --card: oklch(0.22 0.03 264);
   --card-foreground: oklch(0.98 0 0);
   --popover: oklch(0.22 0.03 264);
@@ -118,11 +162,11 @@
   --primary: #4F62F4;
   --primary-foreground: oklch(0.99 0 0);
 
-  --secondary: #FEEE00;
-  --secondary-foreground: oklch(0.2 0.04 264);
+  --secondary: oklch(0.3 0.035 264);
+  --secondary-foreground: oklch(0.95 0.01 250);
 
   --muted: oklch(0.27 0.03 264);
-  --muted-foreground: oklch(0.7 0.02 250);
+  --muted-foreground: oklch(0.76 0.02 250);
 
   --accent: oklch(0.32 0.07 264);
   --accent-foreground: oklch(0.92 0.05 264);
@@ -150,6 +194,27 @@
 
   --pml-blue: #4F62F4;
   --pml-yellow: #FEEE00;
+
+  --st-livre: #6ee7b7;
+  --st-livre-bg: rgb(16 185 129 / 0.14);
+  --st-livre-borda: #34d399;
+  --st-aguardando: #fcd34d;
+  --st-aguardando-bg: rgb(245 158 11 / 0.14);
+  --st-aguardando-borda: #fbbf24;
+  --st-emuso: #7dd3fc;
+  --st-emuso-bg: rgb(14 165 233 / 0.14);
+  --st-emuso-borda: #38bdf8;
+  --st-manutencao: #fdba74;
+  --st-manutencao-bg: rgb(249 115 22 / 0.14);
+  --st-manutencao-borda: #fb923c;
+  --st-indisponivel: #fda4af;
+  --st-indisponivel-bg: rgb(244 63 94 / 0.14);
+  --st-indisponivel-borda: #fb7185;
+  --st-encerrada: #cbd5e1;
+  --st-encerrada-bg: rgb(148 163 184 / 0.14);
+  --st-encerrada-borda: #94a3b8;
+
+  --sombra-card: 0 1px 2px rgb(0 0 0 / 0.3);
 }
 
 @layer base {
@@ -163,9 +228,25 @@
     @apply font-sans;
   }
   /* Outfit Black para títulos H1/H2 — segue manual da marca */
-  h1, h2 {
+  h1 {
     font-weight: 800;
     letter-spacing: -0.01em;
+  }
+  h2 {
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }
 

@@ -1,3 +1,9 @@
+import { cn } from "@/lib/utils";
+import {
+  CLASSE_TOM,
+  VISUAL_AGENDAMENTO,
+  VISUAL_VEICULO,
+} from "@/lib/status-visual";
 import type {
   NivelAcesso,
   StatusAgendamento,
@@ -77,26 +83,15 @@ export function rotuloStatusVeiculo(s: StatusVeiculo): string {
   return m[s];
 }
 
+/** Classes do bloco da agenda (fundo claro + borda à esquerda + texto). */
 export function corStatusAgendamento(s: StatusAgendamento): string {
-  const m: Record<StatusAgendamento, string> = {
-    pendente: "bg-amber-100 text-amber-900 border-amber-300",
-    confirmado: "bg-sky-100 text-sky-900 border-sky-300",
-    em_andamento: "bg-emerald-100 text-emerald-900 border-emerald-400",
-    concluido: "bg-zinc-100 text-zinc-700 border-zinc-300",
-    cancelado: "bg-rose-50 text-rose-900 border-rose-300 line-through",
-    substituido: "bg-violet-100 text-violet-900 border-violet-300",
-  };
-  return m[s];
+  const tom = VISUAL_AGENDAMENTO[s].tom;
+  return cn(CLASSE_TOM[tom].bloco, s === "cancelado" && "line-through");
 }
 
+/** Classe do ponto de cor do veículo (≥ 3:1 sobre o card). */
 export function corStatusVeiculo(s: StatusVeiculo): string {
-  const m: Record<StatusVeiculo, string> = {
-    disponivel: "bg-emerald-500",
-    em_uso: "bg-sky-500",
-    manutencao: "bg-amber-500",
-    indisponivel: "bg-rose-500",
-  };
-  return m[s];
+  return CLASSE_TOM[VISUAL_VEICULO[s].tom].ponto;
 }
 
 export function rotuloPerfil(

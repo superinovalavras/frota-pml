@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Outfit, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { SCRIPT_TEMA } from "@/lib/tema-script";
 import { FuncoesProvider } from "@/lib/store/funcoes-context";
 import { OrgaosProvider } from "@/lib/store/orgaos-context";
 import { SuperintendenciasProvider } from "@/lib/store/superintendencias-context";
@@ -36,7 +37,13 @@ export default function RootLayout({
     <html
       lang="pt-BR"
       className={`${outfit.variable} ${geistMono.variable} h-full antialiased`}
+      // O script de tema põe/tira a classe "dark" antes da hidratação.
+      suppressHydrationWarning
     >
+      <head>
+        {/* Aplica o tema salvo antes de pintar (evita piscar branco). */}
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} />
+      </head>
       <body className="min-h-full bg-background text-foreground">
         <BrandingProvider>
           <FuncoesProvider>

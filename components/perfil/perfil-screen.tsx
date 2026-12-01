@@ -26,6 +26,7 @@ import { useVeiculos } from "@/lib/store/veiculos-context";
 import { useSuperintendencias } from "@/lib/store/superintendencias-context";
 import { EditarPerfilDialog } from "./editar-perfil-dialog";
 import { TrocarSenhaDialog } from "./trocar-senha-dialog";
+import { SeletorTema } from "@/components/seletor-tema";
 import {
   formatHora,
   formatDataCurta,
@@ -298,6 +299,18 @@ export function PerfilScreen() {
               })}
             </ul>
           )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="p-6 space-y-3">
+          <div>
+            <h2 className="text-lg font-bold">Aparência</h2>
+            <p className="text-sm text-muted-foreground">
+              Escolha como o sistema aparece neste aparelho.
+            </p>
+          </div>
+          <SeletorTema />
         </CardContent>
       </Card>
 

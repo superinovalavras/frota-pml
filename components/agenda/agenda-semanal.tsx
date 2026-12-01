@@ -39,7 +39,13 @@ import {
 import { formatDuracao } from "@/lib/agendamento-utils";
 import { AgendamentoDetalhe } from "./agendamento-detalhe";
 import { AgendamentoForm } from "@/components/agendamentos/agendamento-form";
-import type { Agendamento, Usuario, Veiculo } from "@/lib/mock/types";
+import type {
+  Agendamento,
+  StatusAgendamento,
+  Usuario,
+  Veiculo,
+} from "@/lib/mock/types";
+import { StatusChip } from "@/components/status-chip";
 
 const HORA_INICIO = 6;
 const HORA_FIM = 20;
@@ -826,22 +832,19 @@ function FiltroVeiculo({
 }
 
 export function LegendaStatus() {
-  const itens: { label: string; classe: string }[] = [
-    { label: "Confirmado", classe: "bg-sky-100 border-sky-300" },
-    { label: "Pendente", classe: "bg-amber-100 border-amber-300" },
-    { label: "Em andamento", classe: "bg-emerald-100 border-emerald-400" },
-    { label: "Concluído", classe: "bg-zinc-100 border-zinc-300" },
-    { label: "Cancelado", classe: "bg-rose-50 border-rose-300" },
-    { label: "Substituído", classe: "bg-violet-100 border-violet-300" },
+  const itens: StatusAgendamento[] = [
+    "pendente",
+    "confirmado",
+    "em_andamento",
+    "concluido",
+    "cancelado",
+    "substituido",
   ];
   return (
-    <div className="flex flex-wrap items-center gap-3 px-4 md:px-6 pb-4">
-      <span className="text-xs text-muted-foreground">Status:</span>
-      {itens.map((i) => (
-        <span key={i.label} className="flex items-center gap-1.5 text-xs">
-          <span className={cn("size-3 rounded border-l-4", i.classe)} />
-          {i.label}
-        </span>
+    <div className="flex flex-wrap items-center gap-2 px-4 md:px-6 pb-4">
+      <span className="text-sm text-muted-foreground">O que cada cor quer dizer:</span>
+      {itens.map((s) => (
+        <StatusChip key={s} agendamento={s} tamanho="sm" />
       ))}
     </div>
   );

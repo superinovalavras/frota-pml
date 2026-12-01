@@ -405,7 +405,7 @@ function LinhaResponsaveis({
       }`}
     >
       <UserCog
-        className={`size-3 shrink-0 ${claro ? "text-secondary" : "text-primary"}`}
+        className={`size-3 shrink-0 ${claro ? "text-pml-yellow" : "text-primary"}`}
       />
       <span className="truncate">Responsável: {nomes.join(", ")}</span>
     </p>

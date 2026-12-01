@@ -192,7 +192,7 @@ export function ArvoreEquipe({
             >
               <Crown
                 className={`size-3 shrink-0 ${
-                  raiz ? "text-secondary" : "text-primary"
+                  raiz ? "text-pml-yellow" : "text-primary"
                 }`}
               />
               Responsável: {no.responsaveis.join(", ")}

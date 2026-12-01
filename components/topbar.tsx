@@ -14,9 +14,13 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { OPCOES_TEMA } from "@/components/seletor-tema";
+import { useTema, type Tema } from "@/lib/tema";
 import { temCnhValida } from "@/lib/agendamento-utils";
 import { useSidebarMobile } from "@/components/sidebar";
 
@@ -28,6 +32,7 @@ export function Topbar() {
     usePerfil();
   const router = useRouter();
   const pathname = usePathname();
+  const [tema, setTema] = useTema();
   // Telas que mostram o próprio título na barra de cima (em destaque).
   const itemTitulo = TITULO_NA_BARRA.has(pathname)
     ? navItemDaRota(pathname)
@@ -135,6 +140,21 @@ export function Topbar() {
             <UserIcon className="size-4" />
             Meu perfil
           </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">
+            Aparência
+          </DropdownMenuLabel>
+          <DropdownMenuRadioGroup
+            value={tema}
+            onValueChange={(v) => setTema(v as Tema)}
+          >
+            {OPCOES_TEMA.map(({ valor, rotulo, icone: Icone }) => (
+              <DropdownMenuRadioItem key={valor} value={valor}>
+                <Icone className="size-4" />
+                {rotulo}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={() => void sair()}>
             <LogOut className="size-4" />
