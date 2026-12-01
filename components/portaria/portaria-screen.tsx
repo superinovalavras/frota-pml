@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  DoorOpen,
   AlertTriangle,
   RefreshCw,
   CircleAlert,
@@ -90,6 +89,10 @@ function nomeVeiculo(v: Veiculo | undefined): string {
 const AGUARDANDO_SAIDA = new Set(["pendente", "confirmado"]);
 
 type Etiqueta = { texto: string; tom: "rose" | "amber" | "neutro" | "emerald" };
+
+/** Aba ativa em azul, como o seletor da Equipe. */
+const ABA =
+  "gap-2 px-3 py-2 sm:px-4 data-active:bg-primary data-active:text-primary-foreground dark:data-active:bg-primary dark:data-active:text-primary-foreground";
 
 type Linha = {
   a: Agendamento;
@@ -301,46 +304,35 @@ export function PortariaScreen() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
-      {/* Cabeçalho */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <DoorOpen className="size-6 text-primary" />
-          <div>
-            <h1 className="text-lg font-semibold leading-tight">Portaria</h1>
-            <p className="text-xs text-muted-foreground">
-              Frota em tempo real · só monitoramento
-            </p>
+      <Tabs value={aba} onValueChange={setAba} className="space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <TabsList className="h-auto border bg-card p-1 shadow-xs">
+            <TabsTrigger value="hoje" className={ABA}>
+              <CalendarClock className="size-4" />
+              Hoje
+            </TabsTrigger>
+            <TabsTrigger value="historico" className={ABA}>
+              <History className="size-4" />
+              Histórico
+            </TabsTrigger>
+          </TabsList>
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-muted-foreground">
+              Atualizado às {formatHora(atualizadoEm.toISOString())}
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void atualizar()}
+              disabled={atualizando}
+            >
+              <RefreshCw
+                className={cn("size-4", atualizando && "animate-spin")}
+              />
+              Atualizar
+            </Button>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-muted-foreground">
-            Atualizado às {formatHora(atualizadoEm.toISOString())}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => void atualizar()}
-            disabled={atualizando}
-          >
-            <RefreshCw
-              className={cn("size-4", atualizando && "animate-spin")}
-            />
-            Atualizar
-          </Button>
-        </div>
-      </div>
-
-      <Tabs value={aba} onValueChange={setAba} className="space-y-6">
-        <TabsList className="h-auto border bg-card p-1 shadow-xs">
-          <TabsTrigger value="hoje" className="gap-2 px-3 py-2 sm:px-4">
-            <CalendarClock className="size-4" />
-            Hoje
-          </TabsTrigger>
-          <TabsTrigger value="historico" className="gap-2 px-3 py-2 sm:px-4">
-            <History className="size-4" />
-            Histórico
-          </TabsTrigger>
-        </TabsList>
 
         <TabsContent value="hoje" className="space-y-6">
           {/* Contadores */}
@@ -366,6 +358,7 @@ export function PortariaScreen() {
 
           <div className="grid gap-6 lg:grid-cols-3">
             <Coluna
+              tom="passado"
               titulo="Já encerradas hoje"
               explicacao="Voltaram ou nunca tiveram a corrida aberta. Nas sem corrida, confira se o carro está no pátio."
             >
@@ -373,6 +366,7 @@ export function PortariaScreen() {
             </Coluna>
 
             <Coluna
+              tom="agora"
               titulo="Agora"
               explicacao="Carros na rua e reservas no horário que ninguém abriu."
             >
@@ -385,6 +379,7 @@ export function PortariaScreen() {
             </Coluna>
 
             <Coluna
+              tom="futuro"
               titulo="Próximas de hoje"
               explicacao="Saídas que ainda vão acontecer hoje."
             >
@@ -461,29 +456,38 @@ export function PortariaScreen() {
   );
 }
 
+const TOM_COLUNA = {
+  passado: "bg-slate-600 text-white dark:bg-slate-700",
+  agora: "bg-primary text-primary-foreground",
+  futuro: "bg-sky-700 text-white dark:bg-sky-800",
+} as const;
+
+/** Painel de uma coluna do dia: faixa de título colorida e fundo tingido. */
 function Coluna({
+  tom,
   titulo,
   explicacao,
   children,
 }: {
+  tom: keyof typeof TOM_COLUNA;
   titulo: string;
   explicacao: string;
   children: React.ReactNode;
 }) {
   return (
-    <section className="space-y-3">
-      <div>
-        <h2 className="text-sm font-semibold">{titulo}</h2>
-        <p className="text-xs text-muted-foreground">{explicacao}</p>
+    <section className="overflow-hidden rounded-xl border bg-muted shadow-xs">
+      <div className={cn("px-4 py-3", TOM_COLUNA[tom])}>
+        <h2 className="text-base font-semibold">{titulo}</h2>
+        <p className="text-xs opacity-85">{explicacao}</p>
       </div>
-      {children}
+      <div className="space-y-3 p-3">{children}</div>
     </section>
   );
 }
 
 function Subtitulo({ children }: { children: React.ReactNode }) {
   return (
-    <h3 className="pt-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+    <h3 className="rounded-md bg-accent px-2.5 py-1.5 text-xs font-bold uppercase tracking-wide text-foreground">
       {children}
     </h3>
   );
@@ -514,7 +518,7 @@ function ListaDia({
 }) {
   if (itens.length === 0) {
     return (
-      <p className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">
+      <p className="rounded-lg border border-dashed bg-card/60 p-4 text-center text-sm text-muted-foreground">
         {vazio}
       </p>
     );
@@ -530,11 +534,11 @@ function ListaDia({
             className={cn(
               "rounded-xl border p-3.5",
               alerta
-                ? "border-rose-300 bg-rose-50 dark:border-rose-500/40 dark:bg-rose-500/10"
-                : "bg-card",
+                ? "border-rose-300 bg-rose-50 shadow-xs dark:border-rose-500/40 dark:bg-rose-500/10"
+                : "bg-card shadow-xs",
             )}
           >
-            <div className="text-sm font-medium">
+            <div className="text-sm font-semibold">
               {nomeVeiculo(v)}
               {v?.placa && (
                 <span className="ml-1.5 font-mono text-xs text-muted-foreground">

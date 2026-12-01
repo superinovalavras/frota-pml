@@ -1,6 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { navItemDaRota } from "@/lib/navigation";
 import { BadgeCheck, LogOut, Menu, User as UserIcon } from "lucide-react";
 import { usePerfil } from "@/lib/perfil-context";
 import { SeletorPerfil } from "@/components/seletor-perfil";
@@ -19,10 +20,19 @@ import {
 import { temCnhValida } from "@/lib/agendamento-utils";
 import { useSidebarMobile } from "@/components/sidebar";
 
+/** Rotas cujo título vai para a barra de cima, no lugar do cabeçalho da página. */
+const TITULO_NA_BARRA = new Set(["/portaria"]);
+
 export function Topbar() {
   const { usuario, funcao, secretaria, superintendencia, sair, logado } =
     usePerfil();
   const router = useRouter();
+  const pathname = usePathname();
+  // Telas que mostram o próprio título na barra de cima (em destaque).
+  const itemTitulo = TITULO_NA_BARRA.has(pathname)
+    ? navItemDaRota(pathname)
+    : undefined;
+  const IconeTitulo = itemTitulo?.icon;
   const { abrir: abrirSidebar } = useSidebarMobile();
   const iniciais = (usuario.nome || "?")
     .split(" ")
@@ -46,6 +56,16 @@ export function Topbar() {
         </Button>
         {/* Seletor de perfil é uma ferramenta do modo demonstração — some
             quando há sessão real (cada um vê o próprio perfil). */}
+        {itemTitulo && IconeTitulo && (
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
+              <IconeTitulo className="size-5" />
+            </span>
+            <span className="truncate text-xl font-bold tracking-tight">
+              {itemTitulo.label}
+            </span>
+          </div>
+        )}
         {!logado && (
           <div className="min-w-0 flex-1">
             <SeletorPerfil />
