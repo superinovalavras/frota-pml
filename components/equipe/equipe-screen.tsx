@@ -149,13 +149,32 @@ export function EquipeScreen() {
   }
 
   /**
+   * Responsável só é alterado por quem gere uma unidade ESTRITAMENTE acima
+   * de cada unidade dele (ou o Master) — espelho do servidor.
+   */
+  function gereAcimaDosCargos(u: Usuario): boolean {
+    if (acesso.ehMaster) return true;
+    return acesso.dados.responsaveis
+      .filter((x) => x.profileId === u.id)
+      .every((x) => {
+        if (!x.superintendenciaId) return false;
+        const pai =
+          superintendencias.find((s) => s.id === x.superintendenciaId)
+            ?.parentId ?? null;
+        return acesso.gereUnidade(x.secretariaId, pai);
+      });
+  }
+
+  /**
    * Pode `perm` nesta pessoa? Quem gere a unidade dela, sim. Só com a
    * permissão avulsa: não em si mesmo, em responsável nem em função mais
    * alta. O servidor confere de novo (admin/actions.ts).
    */
   function podeNaPessoa(u: Usuario, perm: Permissao): boolean {
     if (protegido(u)) return false;
-    if (acesso.gereUnidade(u.secretariaId, u.superintendenciaId)) return true;
+    if (acesso.gereUnidade(u.secretariaId, u.superintendenciaId)) {
+      return gereAcimaDosCargos(u);
+    }
     if (!acesso.pode(perm, u.secretariaId, u.superintendenciaId)) return false;
     if (u.id === eu.id) return false;
     if (acesso.dados.responsaveis.some((x) => x.profileId === u.id)) return false;

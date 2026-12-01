@@ -105,6 +105,41 @@ async function temPermissaoNaUnidade(
   return data === true;
 }
 
+/**
+ * Se a pessoa é responsável por alguma unidade, o ator gere uma unidade
+ * ESTRITAMENTE acima de cada uma delas? (Mesma regra de quem nomeia
+ * responsáveis, 0019.) Assim um corresponsável não edita o colega nem a si
+ * mesmo, e o gestor de baixo não edita o de cima. Quem não é responsável
+ * passa direto. Erro na consulta = não.
+ */
+async function gereAcimaDosCargos(
+  aut: Autorizado,
+  alvoId: string,
+): Promise<boolean> {
+  if (aut.master) return true;
+  const { data: cargos, error } = await aut.admin
+    .from("unidade_responsaveis")
+    .select("secretaria_id, superintendencia_id")
+    .eq("profile_id", alvoId);
+  if (error) {
+    console.warn("unidade_responsaveis falhou", error.message);
+    return false;
+  }
+  for (const c of cargos ?? []) {
+    // Responsável pela secretaria inteira: só o Master.
+    if (!c.superintendencia_id) return false;
+    const { data: sup } = await aut.admin
+      .from("superintendencias")
+      .select("parent_id")
+      .eq("id", c.superintendencia_id)
+      .maybeSingle();
+    if (!(await gereUnidade(aut, c.secretaria_id, sup?.parent_id ?? null))) {
+      return false;
+    }
+  }
+  return true;
+}
+
 type AlvoPessoa = {
   id: string;
   secretaria_id: string;
@@ -138,6 +173,9 @@ async function acessoAPessoa(
     return "Só o Master altera quem tem a gestão da frota geral.";
   }
   if (await gereUnidade(aut, alvo.secretaria_id, alvo.superintendencia_id)) {
+    if (!(await gereAcimaDosCargos(aut, alvo.id))) {
+      return "Só quem gere a unidade de cima altera um responsável (ou o Master).";
+    }
     return "gestor";
   }
   if (
