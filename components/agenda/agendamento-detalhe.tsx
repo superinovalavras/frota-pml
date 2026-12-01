@@ -192,17 +192,10 @@ export function AgendamentoDetalhe({ agendamento, onClose, onEditar }: Props) {
   // Solicitante e motorista podem mover o próprio fluxo, INCLUSIVE confirmar a
   // própria viagem. A RLS + o trigger guard_agendamento_status garantem a regra
   // real no banco (solicitante / motorista / gestor do veículo / master).
-  const reservaDeFora =
-    !!veiculo &&
-    !!solicitante &&
-    solicitante.secretariaId !== veiculo.secretariaId;
   const acoes = podeGerenciar
     ? proximosStatus(agendamento.status).filter((s) => {
         // Cancelar tem botão próprio (com motivo), fora desta lista.
         if (s === "cancelado") return false;
-        // Carro de outra secretaria (0029): quem é de fora não confirma a
-        // própria; a secretaria dona (ou o Transporte, ou o Master) aprova.
-        if (s === "confirmado" && reservaDeFora && !podeAprovar) return false;
         return true;
       })
     : podeAprovar && agendamento.status === "pendente"

@@ -183,11 +183,6 @@ export function AgendamentoForm({
     [acesso, veiculos, solicitante, agendamento?.veiculoId],
   );
   const veiculo = veiculos.find((v) => v.id === veiculoId);
-  // Quem gere o veículo escolhido já cria a reserva confirmada. Sem veículo
-  // escolhido ainda, o texto assume o caso de quem gere alguma unidade.
-  const ehGestorOuMaster = veiculo
-    ? acesso.podeNoVeiculo("reservas_aprovar", veiculo)
-    : acesso.frotaGeral || acesso.temAlguma("reservas_aprovar");
 
   // Se o veículo selecionado deixou de ser visível (trocou solicitante), limpa
   // e avisa — para o usuário não salvar uma reserva sem veículo sem perceber.
@@ -420,29 +415,17 @@ export function AgendamentoForm({
       return;
     }
 
-    const statusInicial = ehGestorOuMaster ? "confirmado" : "pendente";
+    // Sem aprovação no Frota (decisão de 01/12/2026, migration 0030): a
+    // reserva já nasce confirmada.
+    const statusInicial = "confirmado";
     setProcessando(true);
     try {
       let agendamentoIdSalvo: string;
       let statusSalvo: string;
       if (editando && agendamento) {
         agendamentoIdSalvo = agendamento.id;
-        // Mesma regra do banco (migration 0026): trocou carro ou horário de
-        // uma reserva confirmada e quem edita não aprova reservas desse
-        // carro → ela volta a pendente.
-        const mudouCarroOuHorario =
-          v.dadosBase.veiculoId !== agendamento.veiculoId ||
-          v.dadosBase.inicio.slice(0, 16) !== agendamento.inicio.slice(0, 16) ||
-          v.dadosBase.fim.slice(0, 16) !== agendamento.fim.slice(0, 16);
-        statusSalvo =
-          agendamento.status === "confirmado" && mudouCarroOuHorario && !ehGestorOuMaster
-            ? "pendente"
-            : agendamento.status;
-        await salvar({
-          ...agendamento,
-          ...v.dadosBase,
-          status: statusSalvo as Agendamento["status"],
-        });
+        statusSalvo = agendamento.status;
+        await salvar({ ...agendamento, ...v.dadosBase });
       } else {
         const novo = await criar({ ...v.dadosBase, status: statusInicial });
         agendamentoIdSalvo = novo.id;
@@ -568,11 +551,7 @@ export function AgendamentoForm({
           <DialogDescription>
             {editando
               ? "Edite os detalhes da reserva."
-              : ehGestorOuMaster
-                ? "A reserva será criada já confirmada."
-                : veiculo && veiculo.secretariaId !== solicitante.secretariaId
-                  ? "Este veículo é de outra secretaria: a reserva fica pendente até a secretaria dona aprovar."
-                  : "A reserva fica pendente. Você mesmo pode confirmá-la depois, na própria reserva."}
+              : "A reserva será criada já confirmada."}
           </DialogDescription>
         </DialogHeader>
 

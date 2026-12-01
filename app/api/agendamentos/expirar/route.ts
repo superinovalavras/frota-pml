@@ -9,6 +9,7 @@
  *     "concluído": a viagem não foi registrada);
  *   - em andamento cujo horário de volta passou → "concluido" (o carro saiu
  *     e ninguém registrou a devolução).
+ * E faz a faxina das fotos que nenhum registro usa mais.
  *
  * Disparado pelo Vercel Cron (ver vercel.json). É idempotente: rodar de novo
  * não muda nada além das que venceram desde a última passada.
@@ -18,6 +19,7 @@
  */
 import { NextResponse } from "next/server";
 import { criarSupabaseAdmin } from "@/lib/supabase/server";
+import { apagarFotosOrfasDoStorage } from "@/lib/storage/faxina-fotos";
 
 export const dynamic = "force-dynamic";
 
@@ -57,10 +59,21 @@ export async function GET(req: Request) {
       .select("id");
     if (errConf) throw errConf;
 
+    // Faxina das fotos: apaga as que nenhum registro usa mais (foto antiga
+    // de carro, perfil ou logo, trocada há mais de 24 h). Falha aqui não
+    // derruba o resto do robô.
+    let fotos: { apagadas: number; bytes: number } | { erro: string };
+    try {
+      fotos = await apagarFotosOrfasDoStorage(admin);
+    } catch (e) {
+      fotos = { erro: e instanceof Error ? e.message : "erro" };
+    }
+
     return NextResponse.json({
       ok: true,
       concluidas: concluidas?.length ?? 0,
       confirmadas: confirmadas?.length ?? 0,
+      fotos,
       em: agora,
     });
   } catch (e) {
