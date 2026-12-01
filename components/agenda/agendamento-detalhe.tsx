@@ -153,7 +153,12 @@ export function AgendamentoDetalhe({ agendamento, onClose, onEditar }: Props) {
   const podeExcluirReserva =
     noVeiculo("reservas_excluir") &&
     (agendamento.status !== "concluido" || acesso.ehMaster);
-  const podeEditarDados = viagemJaSaiu ? podeEditarOutros : true;
+  // Migration 0027: chegou o horário de saída, a reserva vira histórico de
+  // quem reservou — só quem gere o veículo edita, cancela ou apaga.
+  // eslint-disable-next-line react-hooks/purity
+  const horarioChegou = new Date(agendamento.inicio).getTime() <= Date.now();
+  const podeEditarDados =
+    viagemJaSaiu || horarioChegou ? podeEditarOutros : true;
   const podeGerenciar =
     podeEditarOutros ||
     usuarioAtual.id === agendamento.solicitanteId ||
@@ -166,8 +171,8 @@ export function AgendamentoDetalhe({ agendamento, onClose, onEditar }: Props) {
     agendamento.status === "pendente" || agendamento.status === "confirmado";
   const podeCancelarPropria =
     cancelavel &&
-    (usuarioAtual.id === agendamento.solicitanteId ||
-      podeEditarOutros ||
+    (podeEditarOutros ||
+      (usuarioAtual.id === agendamento.solicitanteId && !horarioChegou) ||
       (podeAprovar && agendamento.status === "pendente"));
 
   // Comprovante para mostrar na portaria: existe quando a viagem já foi aberta

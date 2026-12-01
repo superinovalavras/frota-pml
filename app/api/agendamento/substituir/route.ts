@@ -200,6 +200,29 @@ export async function POST(req: Request) {
     );
   }
 
+  // Viagem na rua não se substitui: o carro já saiu.
+  if (existente.status === "em_andamento") {
+    return NextResponse.json(
+      { erro: "Esta viagem já está em andamento: o veículo já saiu e não pode ser substituído." },
+      { status: 409 },
+    );
+  }
+
+  // Só se toma a vaga de um carro que o novo solicitante enxerga (da
+  // secretaria dele ou compartilhado com ela). Decisão de 01/12/2026.
+  {
+    const { data: visivel, error: errVis } = await admin.rpc(
+      "veiculo_visivel_de",
+      { pid: novo.solicitanteId, vid: veiculo.id },
+    );
+    if (errVis || visivel !== true) {
+      return NextResponse.json(
+        { erro: "Este veículo não é da secretaria do solicitante nem compartilhado com ela." },
+        { status: 403 },
+      );
+    }
+  }
+
   // Autorização por hierarquia: só master ignora; caso contrário a nova
   // hierarquia precisa ser estritamente menor (= maior prioridade).
   // Importante: null coage para 0 em comparações JS, o que dava `null >= 1` =

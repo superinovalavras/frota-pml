@@ -268,8 +268,15 @@ export function PortariaScreen() {
 
   const historico = useMemo(() => {
     const q = busca.trim().toLowerCase();
+    // Concluídas + reservas cujo horário passou sem a corrida ser aberta
+    // (ficam no nome de quem reservou — decisão de 01/12/2026).
     const base = agendamentos
-      .filter((a) => a.status === "concluido")
+      .filter(
+        (a) =>
+          a.status === "concluido" ||
+          (a.status === "confirmado" &&
+            new Date(a.fim).getTime() < agora.getTime()),
+      )
       .sort((x, y) =>
         (y.checkoutEm ?? y.fim).localeCompare(x.checkoutEm ?? x.fim),
       );
@@ -286,7 +293,7 @@ export function PortariaScreen() {
       })
       .slice(0, 30);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [agendamentos, busca, veiculoPorId]);
+  }, [agendamentos, busca, veiculoPorId, agora]);
 
   if (carA || carV) {
     return <div className="p-6 text-sm text-muted-foreground">Carregando…</div>;
@@ -438,6 +445,11 @@ export function PortariaScreen() {
                         {u?.nome ?? "—"}
                         {a.destino ? ` · ${a.destino}` : ""}
                       </div>
+                      {a.status === "confirmado" && (
+                        <span className="mt-1 inline-block rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-medium text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
+                          corrida não aberta
+                        </span>
+                      )}
                     </div>
                     <div className="shrink-0 text-right text-xs text-muted-foreground">
                       <div className="font-medium text-foreground">

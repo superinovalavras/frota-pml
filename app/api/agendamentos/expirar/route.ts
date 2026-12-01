@@ -1,10 +1,14 @@
 /**
  * /api/agendamentos/expirar  (GET)
  *
- * Fecha automaticamente as reservas cujo horário JÁ PASSOU e que ninguém
- * encerrou:
- *   - confirmada / em andamento (a viagem ocorreu) → "concluido";
- *   - pendente (nunca aprovada) → "cancelado".
+ * Arruma as reservas cujo horário JÁ CHEGOU (decisão de 01/12/2026):
+ *   - pendente cujo horário de saída chegou → "confirmado". A reserva que
+ *     não foi excluída antes do horário fica no nome de quem reservou e vai
+ *     para o histórico (aparece como "corrida não aberta");
+ *   - confirmada que nunca saiu → continua "confirmado" (não vira mais
+ *     "concluído": a viagem não foi registrada);
+ *   - em andamento cujo horário de volta passou → "concluido" (o carro saiu
+ *     e ninguém registrou a devolução).
  *
  * Disparado pelo Vercel Cron (ver vercel.json). É idempotente: rodar de novo
  * não muda nada além das que venceram desde a última passada.
@@ -33,29 +37,30 @@ export async function GET(req: Request) {
   const agora = new Date().toISOString();
   const admin = criarSupabaseAdmin();
   try {
-    // Confirmadas / em andamento que já terminaram → concluídas.
-    // (O service_role passa direto pela trigger de guarda de status.)
+    // Em andamento cujo horário de volta passou → concluídas.
+    // (O service_role passa direto pelas travas do banco.)
     const { data: concluidas, error: errConcl } = await admin
       .from("agendamentos")
       .update({ status: "concluido" })
-      .in("status", ["confirmado", "em_andamento"])
+      .eq("status", "em_andamento")
       .lt("fim", agora)
       .select("id");
     if (errConcl) throw errConcl;
 
-    // Pendentes que já terminaram (nunca aprovadas) → canceladas.
-    const { data: canceladas, error: errCanc } = await admin
+    // Pendentes cujo horário de saída chegou → confirmadas (histórico de
+    // quem reservou).
+    const { data: confirmadas, error: errConf } = await admin
       .from("agendamentos")
-      .update({ status: "cancelado" })
+      .update({ status: "confirmado" })
       .eq("status", "pendente")
-      .lt("fim", agora)
+      .lte("inicio", agora)
       .select("id");
-    if (errCanc) throw errCanc;
+    if (errConf) throw errConf;
 
     return NextResponse.json({
       ok: true,
       concluidas: concluidas?.length ?? 0,
-      canceladas: canceladas?.length ?? 0,
+      confirmadas: confirmadas?.length ?? 0,
       em: agora,
     });
   } catch (e) {

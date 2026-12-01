@@ -16,7 +16,11 @@
  */
 import { NextResponse } from "next/server";
 import { criarSupabaseAdmin } from "@/lib/supabase/server";
-import { obterAtor, podeAlgumaNoVeiculo } from "@/lib/api/autenticar";
+import {
+  obterAtor,
+  podeAlgumaNoVeiculo,
+  podeNoVeiculo,
+} from "@/lib/api/autenticar";
 import { enfileirarEmailLote } from "@/lib/email/outbox";
 import { processarFila } from "@/lib/email/dispatcher";
 import { inserirNotificacoes, resumoReservaServer } from "@/lib/notificar-server";
@@ -86,6 +90,42 @@ export async function POST(req: Request) {
       { erro: `Reserva já está com status "${reserva.status}".` },
       { status: 409 },
     );
+  }
+
+  // Viagem na rua não se cancela: ela termina com a devolução (ou o gestor
+  // corrige). Só o Master passa.
+  const ehMaster = ator.perfil === "master";
+  if (reserva.status === "em_andamento" && !ehMaster) {
+    return NextResponse.json(
+      { erro: "A viagem já está em andamento: ela termina com a devolução do veículo." },
+      { status: 409 },
+    );
+  }
+
+  // Quem pode editar as reservas do veículo cancela qualquer uma que ainda
+  // não saiu. Os demais têm limites (iguais aos da tela):
+  //   • quem só aprova: só recusa pendente;
+  //   • o solicitante: só antes do horário de saída (depois, a reserva é
+  //     histórico — migration 0027).
+  if (
+    !ehMaster &&
+    !(await podeNoVeiculo(ator.profileId, "reservas_editar", reserva.veiculo_id))
+  ) {
+    const horarioChegou = new Date(reserva.inicio).getTime() <= Date.now();
+    const podeComoDono = ehDono && !horarioChegou;
+    const podeComoAprovador =
+      reserva.status === "pendente" &&
+      (await podeNoVeiculo(ator.profileId, "reservas_aprovar", reserva.veiculo_id));
+    if (!podeComoDono && !podeComoAprovador) {
+      return NextResponse.json(
+        {
+          erro: horarioChegou
+            ? "O horário desta reserva já chegou: só quem gere o veículo pode cancelá-la."
+            : "Quem só aprova reservas pode recusar as pendentes, não cancelar as confirmadas.",
+        },
+        { status: 403 },
+      );
+    }
   }
 
   // Atualiza status + appenda observação. O .eq("status", reserva.status)

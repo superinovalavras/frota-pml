@@ -318,9 +318,17 @@ export function RelatoriosScreen() {
   const km = ags.reduce((t, a) => t + kmDe(a), 0);
   const concluidas = ags.filter((a) => a.status === "concluido").length;
   const canceladas = ags.filter((a) => a.status === "cancelado").length;
-  const ativas = ags.filter((a) =>
-    ["pendente", "confirmado", "em_andamento"].includes(a.status),
+  // Confirmada cujo horário já passou sem a corrida ser aberta: fica no
+  // histórico de quem reservou (decisão de 01/12/2026), não é "ativa".
+  // eslint-disable-next-line react-hooks/purity
+  const agoraMs = Date.now();
+  const semCorrida = ags.filter(
+    (a) => a.status === "confirmado" && new Date(a.fim).getTime() < agoraMs,
   ).length;
+  const ativas =
+    ags.filter((a) =>
+      ["pendente", "confirmado", "em_andamento"].includes(a.status),
+    ).length - semCorrida;
 
   /** Na visão equipe: o carro é de fora do galho (emprestado)? */
   const deFora = (a: Agendamento) => {
@@ -649,7 +657,11 @@ export function RelatoriosScreen() {
           icon={TrendingUp}
           label="Concluídas"
           valor={concluidas}
-          sub={`${canceladas} canceladas`}
+          sub={
+            semCorrida > 0
+              ? `${semCorrida} sem corrida · ${canceladas} canceladas`
+              : `${canceladas} canceladas`
+          }
         />
         {visao === "frota" ? (
           <Kpi

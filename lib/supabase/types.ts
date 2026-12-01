@@ -307,6 +307,7 @@ export type Database = {
       novo_id: { Args: Record<string, never>; Returns: string };
       // Migration 0020 — só para o servidor (service role).
       gere_veiculo_de: { Args: { pid: string; vid: string }; Returns: boolean };
+      veiculo_visivel_de: { Args: { pid: string; vid: string }; Returns: boolean };
       eh_responsavel_de: { Args: { pid: string }; Returns: boolean };
       gere_unidade_de: {
         Args: { pid: string; sec: string; sup: string | null };
