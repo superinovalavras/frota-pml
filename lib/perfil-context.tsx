@@ -7,6 +7,7 @@ import {
   useEffect,
   useMemo,
   useState,
+  useSyncExternalStore,
 } from "react";
 import type { ReactNode } from "react";
 import { useUsuarios } from "@/lib/store/usuarios-context";
@@ -71,13 +72,27 @@ function gravarUsuarioAtivoLocal(id: string) {
   }
 }
 
+// O localStorage não avisa mudanças feitas nesta mesma aba; setUsuarioId já
+// atualiza o estado local, então não há o que assinar.
+const semInscricao = () => () => {};
+
 export function PerfilProvider({ children }: { children: ReactNode }) {
   const { usuarios } = useUsuarios();
   const { orgaos } = useOrgaos();
   const { superintendencias } = useSuperintendencias();
   const { funcoes } = useFuncoes();
 
-  const [usuarioId, setUsuarioIdState] = useState<string | null>(null);
+  const [usuarioIdEscolhido, setUsuarioIdState] = useState<string | null>(
+    null,
+  );
+  // Seleção persistida (modo demonstração). No servidor e na hidratação vale
+  // null; no navegador, o que estiver salvo no localStorage.
+  const usuarioIdSalvo = useSyncExternalStore(
+    semInscricao,
+    lerUsuarioAtivoLocal,
+    () => null,
+  );
+  const usuarioId = usuarioIdEscolhido ?? usuarioIdSalvo;
   const [authUserId, setAuthUserId] = useState<string | null>(null);
 
   // Sessão autenticada (se houver)
@@ -93,19 +108,6 @@ export function PerfilProvider({ children }: { children: ReactNode }) {
       vivo = false;
     };
   }, []);
-
-  // Seleção persistida (modo demonstração)
-  useEffect(() => {
-    const salvo = lerUsuarioAtivoLocal();
-    if (salvo) setUsuarioIdState(salvo);
-  }, []);
-
-  // Se logado, fixa o usuário ativo no perfil vinculado à conta
-  useEffect(() => {
-    if (!authUserId || usuarios.length === 0) return;
-    const meu = usuarios.find((u) => u.authUserId === authUserId);
-    if (meu) setUsuarioIdState(meu.id);
-  }, [authUserId, usuarios]);
 
   const setUsuarioId = useCallback((id: string) => {
     setUsuarioIdState(id);

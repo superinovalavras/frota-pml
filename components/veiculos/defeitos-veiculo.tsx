@@ -58,20 +58,25 @@ export function DefeitosVeiculo({
     (!!veiculo && acesso.podeNoVeiculo("veiculos_manutencao", veiculo));
   const podeExcluir = usuario.perfil === "master";
 
+  // A carga inicial (no effect) só mexe no estado depois do await; quem
+  // recarrega depois de uma ação passa por recarregar(), que liga o "carregando".
+  const buscar = useCallback(
+    () =>
+      listarRelatos(veiculoId)
+        .then(setRelatos)
+        .catch((e) => console.error(e))
+        .finally(() => setCarregando(false)),
+    [veiculoId],
+  );
+
   const recarregar = useCallback(async () => {
     setCarregando(true);
-    try {
-      setRelatos(await listarRelatos(veiculoId));
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setCarregando(false);
-    }
-  }, [veiculoId]);
+    await buscar();
+  }, [buscar]);
 
   useEffect(() => {
-    recarregar();
-  }, [recarregar]);
+    buscar();
+  }, [buscar]);
 
   async function relatar() {
     const d = texto.trim();

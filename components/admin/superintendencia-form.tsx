@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useAoMudar } from "@/lib/use-ao-mudar";
 import { AlertTriangle } from "lucide-react";
 import {
   Dialog,
@@ -72,7 +73,7 @@ export function SuperintendenciaForm({
   const [tipo, setTipo] = useState<TipoSubdivisao>("superintendencia");
   const [erro, setErro] = useState<string | null>(null);
 
-  useEffect(() => {
+  useAoMudar([aberto, superintendencia, secretariaInicialId, parentInicialId, orgaos], () => {
     if (!aberto) return;
     if (superintendencia) {
       setNome(superintendencia.nome);
@@ -88,7 +89,7 @@ export function SuperintendenciaForm({
       setTipo("superintendencia");
     }
     setErro(null);
-  }, [aberto, superintendencia, secretariaInicialId, parentInicialId, orgaos]);
+  });
 
   // Onde ela pode ficar: qualquer subdivisão da mesma secretaria, menos ela
   // mesma e as que estão abaixo dela (evita ciclo).

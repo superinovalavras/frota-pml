@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useAoMudar } from "@/lib/use-ao-mudar";
 import {
   AlertTriangle,
   Camera,
@@ -138,7 +139,7 @@ export function VeiculoForm({ veiculo, modo, onClose }: Props) {
   const [manutAtiva, setManutAtiva] = useState<Manutencao | null>(null);
 
   // Resetar campos ao abrir
-  useEffect(() => {
+  useAoMudar([aberto, modo, veiculo], () => {
     if (!aberto) return;
     if (modo === "editar" && veiculo) {
       const nomeCompleto = [veiculo.marca, veiculo.modelo]
@@ -181,15 +182,14 @@ export function VeiculoForm({ veiculo, modo, onClose }: Props) {
     setErro(null);
     setManutAberta(false);
     setManutAtiva(null);
-  }, [aberto, modo, veiculo]);
+  });
 
   // Busca a manutenção ativa quando o veículo está marcado como "manutencao"
   useEffect(() => {
     if (!aberto || modo !== "editar" || !veiculo) return;
-    if (veiculo.status !== "manutencao") {
-      setManutAtiva(null);
-      return;
-    }
+    // Fora de manutenção não há o que buscar; o reset acima (que roda quando
+    // o veículo muda) já deixou manutAtiva em null.
+    if (veiculo.status !== "manutencao") return;
     let vivo = true;
     buscarManutencaoAtiva(veiculo.id)
       .then((m) => {

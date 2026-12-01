@@ -86,27 +86,33 @@ export function MedidorArmazenamento() {
   const [erro, setErro] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(true);
 
+  // A carga inicial (no effect) só mexe no estado depois do await; quem
+  // recarrega depois de uma ação passa por carregar(), que liga o "carregando".
+  const buscar = useCallback(
+    () =>
+      usoArmazenamento()
+        .then((r) => {
+          if (r.ok) {
+            setDados(r);
+          } else {
+            setErro(r.erro);
+            setDados(null);
+          }
+        })
+        .catch(() => setErro("Não foi possível medir o armazenamento."))
+        .finally(() => setCarregando(false)),
+    [],
+  );
+
   const carregar = useCallback(async () => {
     setCarregando(true);
     setErro(null);
-    try {
-      const r = await usoArmazenamento();
-      if (r.ok) {
-        setDados(r);
-      } else {
-        setErro(r.erro);
-        setDados(null);
-      }
-    } catch {
-      setErro("Não foi possível medir o armazenamento.");
-    } finally {
-      setCarregando(false);
-    }
-  }, []);
+    await buscar();
+  }, [buscar]);
 
   useEffect(() => {
-    carregar();
-  }, [carregar]);
+    buscar();
+  }, [buscar]);
 
   const [orfas, setOrfas] = useState<ResumoFotosOrfas | null>(null);
   const [trabalhando, setTrabalhando] = useState(false);

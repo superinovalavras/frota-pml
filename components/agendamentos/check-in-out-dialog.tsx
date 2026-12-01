@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { useAoMudar } from "@/lib/use-ao-mudar";
 import { Camera, Gauge, Loader2, X } from "lucide-react";
 import {
   Dialog,
@@ -58,14 +59,13 @@ export function CheckInOutDialog({
       : (veiculo?.kmAtual ?? 0);
 
   // Reset ao abrir
-  useEffect(() => {
+  useAoMudar([aberto, agendamento?.id, tipo], () => {
     if (!aberto || !agendamento) return;
     setKm("");
     setFotoUrl(undefined);
     setObservacoes("");
     setErro(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [aberto, agendamento?.id, tipo]);
+  });
 
   async function aoSelecionarFoto(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];

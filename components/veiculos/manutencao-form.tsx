@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useAoMudar } from "@/lib/use-ao-mudar";
 import { AlertTriangle, Loader2, Wrench } from "lucide-react";
 import {
   Dialog,
@@ -53,14 +54,14 @@ export function ManutencaoForm({
   const [processando, setProcessando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
-  useEffect(() => {
+  useAoMudar([aberto], () => {
     if (!aberto) return;
     setMotivo("");
     setPrevisao("");
     setSemPrevisao(false);
     setProcessando(false);
     setErro(null);
-  }, [aberto]);
+  });
 
   // Reservas que seriam canceladas se a manutenção fosse criada agora com
   // a previsão informada. Atualiza ao vivo conforme a data muda.

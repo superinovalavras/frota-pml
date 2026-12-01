@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { useAoMudar } from "@/lib/use-ao-mudar";
 import {
   AlertTriangle,
   Camera,
@@ -112,7 +113,7 @@ export function UsuarioForm({ aberto, usuario, onClose, funcaoInicialId }: Props
   const [processando, setProcessando] = useState(false);
   const [senhaNova, setSenhaNova] = useState<string | null>(null);
 
-  useEffect(() => {
+  useAoMudar([aberto, usuario, funcaoInicialId], () => {
     if (!aberto) return;
     if (usuario) {
       setNome(usuario.nome);
@@ -160,8 +161,7 @@ export function UsuarioForm({ aberto, usuario, onClose, funcaoInicialId }: Props
     setSenhaNova(null);
     setProcessando(false);
     // Só ao abrir: as listas permitidas mudam de identidade a cada render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [aberto, usuario, funcaoInicialId]);
+  });
 
   async function aoSelecionarFoto(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -196,12 +196,14 @@ export function UsuarioForm({ aberto, usuario, onClose, funcaoInicialId }: Props
 
   // Se trocar de órgão e a superintendência atual não pertencer mais ao órgão,
   // limpa para evitar registro órfão.
-  useEffect(() => {
-    if (!superintendenciaId) return;
-    if (!supDoOrgao.some((s) => s.id === superintendenciaId)) {
-      setSuperintendenciaId("");
-    }
-  }, [secretariaId, supDoOrgao, superintendenciaId]);
+  // Feito durante o render (e não num effect): depois de limpar, a condição
+  // deixa de valer, então o ajuste acontece uma vez só.
+  if (
+    superintendenciaId &&
+    !supDoOrgao.some((s) => s.id === superintendenciaId)
+  ) {
+    setSuperintendenciaId("");
+  }
 
   async function aoSalvar() {
     setErro(null);

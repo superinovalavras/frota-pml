@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Megaphone, Info, AlertTriangle, Siren, type LucideIcon } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -34,8 +34,11 @@ export function AvisosScreen() {
   const { todos, carregando } = useComunicados();
   const { orgaos } = useOrgaos();
 
+  // Momento de referência para "ativo agora", lido uma vez ao abrir a tela
+  // (ler o relógio durante o render não é permitido).
+  const [agora] = useState(() => Date.now());
+
   const meus = useMemo(() => {
-    const agora = Date.now();
     return todos
       .filter(
         (c) =>
@@ -53,7 +56,7 @@ export function AvisosScreen() {
         (a, b) =>
           new Date(b.c.inicioEm).getTime() - new Date(a.c.inicioEm).getTime(),
       );
-  }, [todos, usuario.secretariaId]);
+  }, [todos, usuario.secretariaId, agora]);
 
   return (
     <div className="p-4 md:p-6 space-y-6 max-w-3xl">

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
+import { useAoMudar } from "@/lib/use-ao-mudar";
 import { AlertTriangle, Camera, Loader2, X } from "lucide-react";
 import {
   Dialog,
@@ -67,7 +68,7 @@ export function EditarPerfilDialog({ aberto, usuario, onClose }: Props) {
   const [erro, setErro] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  useEffect(() => {
+  useAoMudar([aberto, usuario], () => {
     if (!aberto) return;
     setNome(usuario.nome ?? "");
     setCpf(usuario.cpf ?? "");
@@ -81,7 +82,7 @@ export function EditarPerfilDialog({ aberto, usuario, onClose }: Props) {
     setCnhValidade(usuario.cnhValidade ?? "");
     setImagemParaRecortar(null);
     setErro(null);
-  }, [aberto, usuario]);
+  });
 
   const iniciais = (usuario.nome || "?")
     .split(" ")

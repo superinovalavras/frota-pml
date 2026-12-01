@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useAoMudar } from "@/lib/use-ao-mudar";
 import { AlertTriangle } from "lucide-react";
 import {
   Dialog,
@@ -40,7 +41,7 @@ export function FuncaoForm({ aberto, funcao, onClose }: Props) {
   const [ehMotorista, setEhMotorista] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
-  useEffect(() => {
+  useAoMudar([aberto, funcao], () => {
     if (!aberto) return;
     if (funcao) {
       setNome(funcao.nome);
@@ -52,7 +53,7 @@ export function FuncaoForm({ aberto, funcao, onClose }: Props) {
       setEhMotorista(false);
     }
     setErro(null);
-  }, [aberto, funcao]);
+  });
 
   function aoSalvar() {
     setErro(null);

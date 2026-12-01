@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
+import { useAoMudar } from "@/lib/use-ao-mudar";
 import Cropper from "react-easy-crop";
 import { ZoomIn, ZoomOut, Loader2 } from "lucide-react";
 import {
@@ -66,11 +67,11 @@ export function RecortadorFoto({
   const zoomMin = livre ? 0.3 : 1;
 
   // Reset quando uma imagem nova entra
-  useEffect(() => {
+  useAoMudar([imagemSrc], () => {
     setCrop({ x: 0, y: 0 });
     setZoom(1);
     setAreaPixels(null);
-  }, [imagemSrc]);
+  });
 
   const onCropComplete = useCallback((_area: Area, pixels: Area) => {
     setAreaPixels(pixels);

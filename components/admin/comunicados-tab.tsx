@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useAoMudar } from "@/lib/use-ao-mudar";
 import {
   Plus,
   Megaphone,
@@ -90,27 +91,37 @@ export function ComunicadosTab() {
     Record<string, { profileId: string; cienteEm: string | null }[]>
   >({});
 
+  // Momento de referência para "Agendado/Ativo/Expirado": atualizado a cada
+  // carga da lista (ler o relógio durante o render não é permitido).
+  const [agora, setAgora] = useState(() => Date.now());
+
+  // A carga inicial (no effect) só mexe no estado depois do await; quem
+  // recarrega depois de uma ação passa por recarregar(), que liga o "carregando".
+  const buscar = useCallback(
+    () =>
+      listarComunicados()
+        .then((todos) => {
+          setAgora(Date.now());
+          setLista(
+            restrito
+              ? todos.filter((c) => c.secretariaId === usuario.secretariaId)
+              : todos,
+          );
+        })
+        .catch((e) => console.error(e))
+        .finally(() => setCarregando(false)),
+    [restrito, usuario.secretariaId],
+  );
+
   const recarregar = useCallback(async () => {
     setCarregando(true);
-    try {
-      const todos = await listarComunicados();
-      setLista(
-        restrito
-          ? todos.filter((c) => c.secretariaId === usuario.secretariaId)
-          : todos,
-      );
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setCarregando(false);
-    }
-  }, [restrito, usuario.secretariaId]);
+    await buscar();
+  }, [buscar]);
 
   useEffect(() => {
-    recarregar();
-  }, [recarregar]);
+    buscar();
+  }, [buscar]);
 
-  const agora = Date.now();
   function situacao(c: Comunicado): { rotulo: string; cls: string } {
     if (!c.ativo) return { rotulo: "Encerrado", cls: "bg-muted text-muted-foreground" };
     if (new Date(c.inicioEm).getTime() > agora)
@@ -310,7 +321,7 @@ function ComunicadoForm({
   const [erro, setErro] = useState<string | null>(null);
   const [processando, setProcessando] = useState(false);
 
-  useEffect(() => {
+  useAoMudar([aberto, comunicado, secretariaFixa], () => {
     if (!aberto) return;
     if (comunicado) {
       setTitulo(comunicado.titulo);
@@ -341,7 +352,7 @@ function ComunicadoForm({
     }
     setPreview(false);
     setErro(null);
-  }, [aberto, comunicado, secretariaFixa]);
+  });
 
   function toggleSecretaria(id: string) {
     if (id === secretariaFixa) return;
@@ -488,7 +499,7 @@ function ComunicadoForm({
 
           <label className="flex items-center justify-between rounded-md border p-3 bg-muted/20">
             <span>
-              <span className="text-sm font-medium block">Exigir "Li e estou ciente"</span>
+              <span className="text-sm font-medium block">Exigir &quot;Li e estou ciente&quot;</span>
               <span className="text-xs text-muted-foreground">A pessoa precisa confirmar; você vê quem confirmou.</span>
             </span>
             <Switch checked={exigeCiencia} onCheckedChange={setExigeCiencia} />

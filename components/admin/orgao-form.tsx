@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useAoMudar } from "@/lib/use-ao-mudar";
 import { AlertTriangle } from "lucide-react";
 import {
   Dialog,
@@ -30,7 +31,7 @@ export function OrgaoForm({ aberto, orgao, onClose }: Props) {
   const [sigla, setSigla] = useState("");
   const [erro, setErro] = useState<string | null>(null);
 
-  useEffect(() => {
+  useAoMudar([aberto, orgao], () => {
     if (!aberto) return;
     if (orgao) {
       setNome(orgao.nome);
@@ -40,7 +41,7 @@ export function OrgaoForm({ aberto, orgao, onClose }: Props) {
       setSigla("");
     }
     setErro(null);
-  }, [aberto, orgao]);
+  });
 
   function aoSalvar() {
     setErro(null);

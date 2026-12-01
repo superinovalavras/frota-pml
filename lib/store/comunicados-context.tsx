@@ -50,28 +50,32 @@ export function ComunicadosProvider({ children }: { children: ReactNode }) {
   const [fechadosSessao, setFechadosSessao] = useState<Set<string>>(new Set());
   const [carregando, setCarregando] = useState(true);
 
+  // A carga inicial (no effect) só mexe no estado depois do await; quem
+  // recarrega depois de uma ação passa por recarregar(), que liga o "carregando".
+  const buscar = useCallback(async () => {
+    if (!logado) return;
+    await Promise.all([listarComunicados(), listarMeusVistos()])
+      .then(([lista, vistos]) => {
+        setTodos(lista);
+        setDispensados(
+          new Set(
+            vistos.filter((v) => v.dispensado).map((v) => v.comunicadoId),
+          ),
+        );
+      })
+      .catch((e) => console.error("Falha ao carregar comunicados", e))
+      .finally(() => setCarregando(false));
+  }, [logado]);
+
   const recarregar = useCallback(async () => {
     if (!logado) return;
     setCarregando(true);
-    try {
-      const [lista, vistos] = await Promise.all([
-        listarComunicados(),
-        listarMeusVistos(),
-      ]);
-      setTodos(lista);
-      setDispensados(
-        new Set(vistos.filter((v) => v.dispensado).map((v) => v.comunicadoId)),
-      );
-    } catch (e) {
-      console.error("Falha ao carregar comunicados", e);
-    } finally {
-      setCarregando(false);
-    }
-  }, [logado]);
+    await buscar();
+  }, [logado, buscar]);
 
   useEffect(() => {
-    if (logado) recarregar();
-  }, [logado, recarregar]);
+    if (logado) buscar();
+  }, [logado, buscar]);
 
   const pendentes = useMemo(() => {
     return todos.filter(

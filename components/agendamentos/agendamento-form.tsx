@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { useAoMudar } from "@/lib/use-ao-mudar";
 import { AlertTriangle, ArrowUpFromDot, Car, MapPin, Mail, Loader2 } from "lucide-react";
 import {
   Dialog,
@@ -109,64 +110,67 @@ export function AgendamentoForm({
   const [erro, setErro] = useState<string | null>(null);
   const [processando, setProcessando] = useState(false);
 
-  useEffect(() => {
-    if (!aberto) return;
-    if (agendamento) {
-      setSolicitanteId(agendamento.solicitanteId);
-      setVeiculoId(agendamento.veiculoId);
-      setDiaTodo(!!agendamento.diaTodo);
-      setData(dataIsoDeIso(agendamento.inicio));
-      setDataFim(dataIsoDeIso(agendamento.fim));
-      setInicio(isoParaInputLocal(agendamento.inicio));
-      setFim(isoParaInputLocal(agendamento.fim));
-      setLocalPartida(agendamento.localPartida ?? "");
-      setLocalDevolucao(agendamento.localDevolucao ?? "");
-      setMesmoLocalDevolucao(
-        !agendamento.localDevolucao ||
-          agendamento.localDevolucao === agendamento.localPartida,
-      );
-      setDestino(agendamento.destino);
-      setFinalidade(agendamento.finalidade);
-      // Resolver motoristaId inicial:
-      // - null → "sem motorista designado": se o solicitante tem CNH, é "eu"; senão "_none"
-      // - igual ao solicitante → "eu"
-      // - outro id → próprio id
-      if (agendamento.motoristaId === null) {
-        setMotoristaId(usuarioAtual.cnhCategoria ? MOTORISTA_EU : SEM_VALOR);
-      } else if (agendamento.motoristaId === agendamento.solicitanteId) {
-        setMotoristaId(MOTORISTA_EU);
+  useAoMudar(
+    [
+      aberto,
+      agendamento,
+      inicialVeiculoId,
+      inicialInicio,
+      inicialFim,
+      usuarioAtual.id,
+      usuarioAtual.cnhCategoria,
+    ],
+    () => {
+      if (!aberto) return;
+      if (agendamento) {
+        setSolicitanteId(agendamento.solicitanteId);
+        setVeiculoId(agendamento.veiculoId);
+        setDiaTodo(!!agendamento.diaTodo);
+        setData(dataIsoDeIso(agendamento.inicio));
+        setDataFim(dataIsoDeIso(agendamento.fim));
+        setInicio(isoParaInputLocal(agendamento.inicio));
+        setFim(isoParaInputLocal(agendamento.fim));
+        setLocalPartida(agendamento.localPartida ?? "");
+        setLocalDevolucao(agendamento.localDevolucao ?? "");
+        setMesmoLocalDevolucao(
+          !agendamento.localDevolucao ||
+            agendamento.localDevolucao === agendamento.localPartida,
+        );
+        setDestino(agendamento.destino);
+        setFinalidade(agendamento.finalidade);
+        // Resolver motoristaId inicial:
+        // - null → "sem motorista designado": se o solicitante tem CNH, é "eu"; senão "_none"
+        // - igual ao solicitante → "eu"
+        // - outro id → próprio id
+        if (agendamento.motoristaId === null) {
+          setMotoristaId(usuarioAtual.cnhCategoria ? MOTORISTA_EU : SEM_VALOR);
+        } else if (agendamento.motoristaId === agendamento.solicitanteId) {
+          setMotoristaId(MOTORISTA_EU);
+        } else {
+          setMotoristaId(agendamento.motoristaId);
+        }
+        setPassageiros(agendamento.passageiros ?? []);
+        setObservacoes(agendamento.observacoes ?? "");
       } else {
-        setMotoristaId(agendamento.motoristaId);
+        setSolicitanteId(usuarioAtual.id);
+        setVeiculoId(inicialVeiculoId ?? "");
+        setDiaTodo(false);
+        setData(inicialInicio ? dataIsoDeIso(inicialInicio) : "");
+        setDataFim(inicialInicio ? dataIsoDeIso(inicialInicio) : "");
+        setInicio(inicialInicio ?? "");
+        setFim(inicialFim ?? "");
+        setLocalPartida("");
+        setMesmoLocalDevolucao(true);
+        setLocalDevolucao("");
+        setDestino("");
+        setFinalidade("");
+        setMotoristaId(usuarioAtual.cnhCategoria ? MOTORISTA_EU : SEM_VALOR);
+        setPassageiros([]);
+        setObservacoes("");
       }
-      setPassageiros(agendamento.passageiros ?? []);
-      setObservacoes(agendamento.observacoes ?? "");
-    } else {
-      setSolicitanteId(usuarioAtual.id);
-      setVeiculoId(inicialVeiculoId ?? "");
-      setDiaTodo(false);
-      setData(inicialInicio ? dataIsoDeIso(inicialInicio) : "");
-      setDataFim(inicialInicio ? dataIsoDeIso(inicialInicio) : "");
-      setInicio(inicialInicio ?? "");
-      setFim(inicialFim ?? "");
-      setLocalPartida("");
-      setMesmoLocalDevolucao(true);
-      setLocalDevolucao("");
-      setDestino("");
-      setFinalidade("");
-      setMotoristaId(usuarioAtual.cnhCategoria ? MOTORISTA_EU : SEM_VALOR);
-      setPassageiros([]);
-      setObservacoes("");
-    }
-    setErro(null);
-  }, [
-    aberto,
-    agendamento,
-    inicialVeiculoId,
-    inicialInicio,
-    inicialFim,
-    usuarioAtual.id,
-    usuarioAtual.cnhCategoria,
-  ]);
+      setErro(null);
+    },
+  );
 
   const solicitante = buscarUsuario(solicitanteId) ?? usuarioAtual;
   const veiculosVisiveis = useMemo(
@@ -186,15 +190,14 @@ export function AgendamentoForm({
 
   // Se o veículo selecionado deixou de ser visível (trocou solicitante), limpa
   // e avisa — para o usuário não salvar uma reserva sem veículo sem perceber.
-  useEffect(() => {
-    if (!aberto || !veiculoId) return;
-    if (!veiculosVisiveis.some((v) => v.id === veiculoId)) {
-      setVeiculoId("");
-      setErro(
-        "O veículo selecionado não é visível para o novo solicitante — escolha outro veículo.",
-      );
-    }
-  }, [aberto, veiculoId, veiculosVisiveis]);
+  // Feito durante o render (e não num effect): depois de limpar, a condição
+  // deixa de valer, então o ajuste acontece uma vez só.
+  if (aberto && veiculoId && !veiculosVisiveis.some((v) => v.id === veiculoId)) {
+    setVeiculoId("");
+    setErro(
+      "O veículo selecionado não é visível para o novo solicitante — escolha outro veículo.",
+    );
+  }
 
   // Calcula intervalo final em função de diaTodo
   const intervalo = useMemo(() => {

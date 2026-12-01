@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useAoMudar } from "@/lib/use-ao-mudar";
 import { AlertTriangle, CheckCircle2, KeyRound, Loader2 } from "lucide-react";
 import {
   Dialog,
@@ -28,7 +29,7 @@ export function TrocarSenhaDialog({ aberto, onClose }: Props) {
   const [sucesso, setSucesso] = useState(false);
   const [processando, setProcessando] = useState(false);
 
-  useEffect(() => {
+  useAoMudar([aberto], () => {
     if (aberto) {
       setAtual("");
       setNova("");
@@ -37,7 +38,7 @@ export function TrocarSenhaDialog({ aberto, onClose }: Props) {
       setSucesso(false);
       setProcessando(false);
     }
-  }, [aberto]);
+  });
 
   async function aoSalvar() {
     setErro(null);
