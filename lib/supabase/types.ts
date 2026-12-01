@@ -340,6 +340,25 @@ export type Database = {
           cnh_validade: string | null;
         }[];
       };
+      // Migration 0024 — pessoas de todas as secretarias (frota geral).
+      pessoas_frota_geral: {
+        Args: Record<string, never>;
+        Returns: {
+          id: string;
+          nome: string;
+          cargo: string | null;
+          telefone: string | null;
+          foto_url: string | null;
+          secretaria_id: string;
+          superintendencia_id: string | null;
+          funcao_id: string;
+          perfil: string;
+          hierarquia: number;
+          cnh_categoria: string | null;
+          cnh_validade: string | null;
+          ativo: boolean;
+        }[];
+      };
       contatos_reservas: {
         Args: Record<string, never>;
         Returns: {

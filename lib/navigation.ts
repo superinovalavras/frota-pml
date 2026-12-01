@@ -93,13 +93,9 @@ export const navItems: NavItem[] = [
     label: "Equipe",
     icon: Users,
     bloco: "gestao",
-    dependeDoAcesso: true,
-    pode: (a) =>
-      a.ehMaster ||
-      a.ehResponsavel ||
-      a.temAlguma("pessoas_cadastrar") ||
-      a.temAlguma("pessoas_editar") ||
-      a.temAlguma("pessoas_desativar"),
+    // Todos menos a portaria: quem não gere pessoas só consulta a própria
+    // secretaria (o Transporte, todas).
+    pode: naoPortaria,
   },
   {
     href: "/unidades",

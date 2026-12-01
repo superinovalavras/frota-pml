@@ -246,6 +246,35 @@ export async function listarMotoristasFrotaGeral(): Promise<Usuario[]> {
   }));
 }
 
+/**
+ * Pessoas de TODAS as secretarias, para a Equipe da frota geral (migration
+ * 0024). Só consulta: contato, unidade e CNH, sem CPF, MASP nem e-mail. Para
+ * os demais a função devolve vazio.
+ */
+export async function listarPessoasFrotaGeral(): Promise<Usuario[]> {
+  const { data, error } = await supabaseBrowser().rpc("pessoas_frota_geral");
+  if (error) throw new Error(`listarPessoasFrotaGeral: ${error.message}`);
+  return (data ?? []).map((r) => ({
+    id: r.id,
+    nome: r.nome,
+    cpf: "",
+    masp: "",
+    email: "",
+    cargo: r.cargo ?? "",
+    funcaoId: r.funcao_id,
+    perfil: r.perfil as Usuario["perfil"],
+    hierarquia: r.hierarquia,
+    secretariaId: r.secretaria_id,
+    superintendenciaId: r.superintendencia_id,
+    telefone: r.telefone ?? "",
+    fotoUrl: r.foto_url ?? undefined,
+    cnhCategoria: (r.cnh_categoria as Usuario["cnhCategoria"]) ?? undefined,
+    cnhValidade: r.cnh_validade ?? undefined,
+    authUserId: null,
+    ativo: r.ativo,
+  }));
+}
+
 export async function listarContatosReservas(): Promise<Usuario[]> {
   const { data, error } = await supabaseBrowser().rpc("contatos_reservas");
   if (error) throw new Error(`listarContatosReservas: ${error.message}`);

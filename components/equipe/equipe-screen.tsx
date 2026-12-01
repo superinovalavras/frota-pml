@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import {
   Plus,
@@ -20,7 +20,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { temCnhValida } from "@/lib/agendamento-utils";
 import { useConfirmacao } from "@/components/confirmacao-provider";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -48,14 +47,21 @@ import {
 } from "@/components/equipe/permissoes-pessoa";
 import type { Permissao } from "@/lib/permissoes";
 import { AbaPermissoes } from "@/components/equipe/aba-permissoes";
-import { FichaPessoa, iniciaisDe } from "@/components/equipe/ficha-pessoa";
+import {
+  FichaPessoa,
+  iniciaisDe,
+  type NivelDados,
+} from "@/components/equipe/ficha-pessoa";
+import { listarPessoasFrotaGeral } from "@/lib/data/frota";
+import { ArvoreEquipe } from "@/components/equipe/arvore-equipe";
 import { USUARIO_MASTER_ID } from "@/lib/mock/usuarios";
 import { chaveUnidade, opcoesDeUnidade } from "@/lib/unidades";
 import type { Usuario } from "@/lib/mock/types";
 
 const TODAS = "_todas";
 
-type FiltroRapido = "responsaveis" | "permissoes" | "motoristas" | "desativados";
+type FiltroRapido =
+  "responsaveis" | "permissoes" | "motoristas" | "desativados";
 const FILTROS: { id: FiltroRapido; rotulo: string }[] = [
   { id: "responsaveis", rotulo: "Responsáveis" },
   { id: "permissoes", rotulo: "Com permissões" },
@@ -98,25 +104,67 @@ export function EquipeScreen() {
   const [filtro, setFiltro] = useState<FiltroRapido | null>(null);
   const [fichaId, setFichaId] = useState<string | null>(null);
 
-  // Vê a pessoa: gere a unidade dela ou tem alguma permissão de pessoas.
+  // Transporte (frota geral): as pessoas das outras secretarias vêm de uma
+  // função à parte (migration 0024), só com dados de consulta.
+  const veTodas = acesso.ehMaster || acesso.frotaGeral;
+  const [deFora, setDeFora] = useState<Usuario[]>([]);
+  const buscarDeFora = acesso.frotaGeral && !acesso.ehMaster;
+  useEffect(() => {
+    if (!buscarDeFora) return;
+    let vivo = true;
+    listarPessoasFrotaGeral()
+      .then((l) => {
+        if (vivo) setDeFora(l);
+      })
+      .catch((e) => console.warn("Falha ao carregar pessoas", e));
+    return () => {
+      vivo = false;
+    };
+  }, [buscarDeFora]);
+
+  const todos = useMemo(() => {
+    if (!buscarDeFora) return usuarios;
+    const ids = new Set(usuarios.map((u) => u.id));
+    return [...usuarios, ...deFora.filter((u) => !ids.has(u.id))];
+  }, [usuarios, deFora, buscarDeFora]);
+
+  /**
+   * Quem aparece: Master e Transporte veem todas as secretarias; os demais,
+   * só a própria (inteira, mesmo quem gere só um galho dela).
+   */
   const doGalho = useMemo(
     () =>
-      acesso.ehMaster
-        ? usuarios
-        : usuarios.filter((u) =>
-            PERMS_PESSOAS.some((p) =>
-              acesso.pode(p, u.secretariaId, u.superintendenciaId),
-            ),
-          ),
-    [usuarios, acesso],
+      veTodas ? todos : todos.filter((u) => u.secretariaId === eu.secretariaId),
+    [todos, veTodas, eu.secretariaId],
   );
 
+  /**
+   * Vê os dados completos (e-mail, MASP, CPF): Master, a própria pessoa e
+   * quem gere a unidade dela ou tem permissão de pessoas nela. Os demais só
+   * consultam nome, função, unidade e telefone (o Transporte, também a CNH).
+   */
+  function gerencia(u: Usuario): boolean {
+    return (
+      acesso.ehMaster ||
+      u.id === eu.id ||
+      PERMS_PESSOAS.some((p) =>
+        acesso.pode(p, u.secretariaId, u.superintendenciaId),
+      )
+    );
+  }
+  const nivelDados = (u: Usuario): NivelDados =>
+    gerencia(u) ? "completo" : acesso.frotaGeral ? "frota" : "basico";
+
+  const secretariasVisiveis = useMemo(
+    () => new Set(doGalho.map((u) => u.secretariaId)),
+    [doGalho],
+  );
   const opcoesUnidade = useMemo(
     () =>
-      opcoesDeUnidade(orgaos, superintendencias, (sec, sup) =>
-        PERMS_PESSOAS.some((p) => acesso.pode(p, sec, sup)),
+      opcoesDeUnidade(orgaos, superintendencias, (sec) =>
+        secretariasVisiveis.has(sec),
       ),
-    [orgaos, superintendencias, acesso],
+    [orgaos, superintendencias, secretariasVisiveis],
   );
 
   /** Aba Permissões: quem eu posso dar permissão (responsável pela unidade). */
@@ -128,12 +176,11 @@ export function EquipeScreen() {
     [doGalho, podeConceder],
   );
   const mostraAbaPermissoes = acesso.ehMaster || acesso.ehResponsavel;
-  const podeCadastrar = acesso.ehMaster || acesso.temAlguma("pessoas_cadastrar");
+  const podeCadastrar =
+    acesso.ehMaster || acesso.temAlguma("pessoas_cadastrar");
 
   // A ficha segue a pessoa na lista atual (recarregar atualiza os dados).
-  const ficha = fichaId
-    ? (usuarios.find((u) => u.id === fichaId) ?? null)
-    : null;
+  const ficha = fichaId ? (todos.find((u) => u.id === fichaId) ?? null) : null;
 
   /** Unidades (secretaria, sub) pelas quais cada pessoa é responsável. */
   const cargosPorPessoa = useMemo(() => {
@@ -162,22 +209,21 @@ export function EquipeScreen() {
     }
   }
 
-  const naUnidadeEBusca = useMemo(() => {
-    const termo = busca.trim().toLowerCase();
-    return doGalho
-      .filter(
-        (u) =>
-          unidade === TODAS ||
-          chaveUnidade(u.secretariaId, u.superintendenciaId) === unidade,
-      )
-      .filter(
-        (u) =>
-          !termo ||
-          [u.nome, u.cpf, u.masp, u.email, u.cargo].some((v) =>
-            (v ?? "").toLowerCase().includes(termo),
-          ),
-      );
-  }, [doGalho, busca, unidade]);
+  const termo = busca.trim().toLowerCase();
+  const naUnidadeEBusca = doGalho
+    .filter(
+      (u) =>
+        unidade === TODAS ||
+        chaveUnidade(u.secretariaId, u.superintendenciaId) === unidade,
+    )
+    .filter(
+      (u) =>
+        !termo ||
+        (gerencia(u)
+          ? [u.nome, u.cpf, u.masp, u.email, u.cargo]
+          : [u.nome, u.cargo]
+        ).some((v) => (v ?? "").toLowerCase().includes(termo)),
+    );
 
   // Ordem alfabética; desativados no fim.
   const filtrados = naUnidadeEBusca
@@ -204,6 +250,7 @@ export function EquipeScreen() {
   }
 
   function selosDe(u: Usuario): ReactNode {
+    const verCnh = nivelDados(u) !== "basico";
     const cargos = cargosPorPessoa.get(u.id)?.length ?? 0;
     const n = nPermissoes(u.id);
     const cnhOk = temCnhValida(u);
@@ -242,7 +289,7 @@ export function EquipeScreen() {
             {n === 1 ? "permissão" : "permissões"}
           </Badge>
         )}
-        {u.cnhCategoria && (
+        {verCnh && u.cnhCategoria && (
           <Badge
             variant="outline"
             className={
@@ -295,7 +342,8 @@ export function EquipeScreen() {
     }
     if (!acesso.pode(perm, u.secretariaId, u.superintendenciaId)) return false;
     if (u.id === eu.id) return false;
-    if (acesso.dados.responsaveis.some((x) => x.profileId === u.id)) return false;
+    if (acesso.dados.responsaveis.some((x) => x.profileId === u.id))
+      return false;
     return u.hierarquia >= eu.hierarquia;
   }
 
@@ -383,10 +431,10 @@ export function EquipeScreen() {
           <h1 className="text-2xl font-semibold">Equipe</h1>
           <p className="text-sm text-muted-foreground">
             {acesso.ehMaster
-              ? "Todas as pessoas cadastradas."
-              : acesso.ehResponsavel
-                ? "As pessoas das unidades pelas quais você é responsável."
-                : "As pessoas da sua unidade e das de baixo."}{" "}
+              ? "Todas as secretarias, por unidade."
+              : acesso.frotaGeral
+                ? "Todas as secretarias, por unidade. Fora da sua, só consulta."
+                : "As pessoas da sua secretaria, por unidade."}{" "}
             {doGalho.length} pessoa{doGalho.length === 1 ? "" : "s"}.
           </p>
         </div>
@@ -413,7 +461,6 @@ export function EquipeScreen() {
         )}
 
         <TabsContent value="pessoas" className="space-y-6 mt-0">
-
           <div className="space-y-3">
             <div className="flex flex-wrap gap-2 items-center">
               <div className="relative flex-1 min-w-[220px] max-w-sm">
@@ -436,7 +483,10 @@ export function EquipeScreen() {
                     {opcoesUnidade.map((o) => (
                       <SelectItem
                         key={chaveUnidade(o.secretariaId, o.superintendenciaId)}
-                        value={chaveUnidade(o.secretariaId, o.superintendenciaId)}
+                        value={chaveUnidade(
+                          o.secretariaId,
+                          o.superintendenciaId,
+                        )}
                       >
                         {"  ".repeat(o.nivel)}
                         {o.rotulo}
@@ -481,56 +531,51 @@ export function EquipeScreen() {
             </div>
           </div>
 
-          <Card className="p-0 overflow-hidden">
-            {filtrados.length === 0 ? (
-              <div className="py-16 text-center text-sm text-muted-foreground">
-                Ninguém encontrado.
-              </div>
-            ) : (
-              <ul className="divide-y">
-                {filtrados.map((u) => {
-                  const funcao = buscarFuncao(u.funcaoId);
-                  return (
-                    <li key={u.id}>
-                      <button
-                        type="button"
-                        onClick={() => setFichaId(u.id)}
-                        className={`flex w-full items-center gap-3 p-3 text-left transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none ${
-                          u.ativo === false ? "opacity-60" : ""
-                        }`}
-                        aria-label={`Abrir ficha de ${u.nome}`}
-                      >
-                        <Avatar className="size-10">
-                          {u.fotoUrl && <AvatarImage src={u.fotoUrl} alt="" />}
-                          <AvatarFallback className="bg-primary/10 text-primary text-xs font-semibold">
-                            {iniciaisDe(u.nome)}
-                          </AvatarFallback>
-                        </Avatar>
-                        <span className="flex-1 min-w-0">
-                          <span className="block font-medium truncate">
-                            {u.nome}
-                          </span>
-                          <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                            {funcao?.ehMotorista && (
-                              <Car className="size-3 shrink-0" />
-                            )}
-                            <span className="truncate">
-                              {funcao?.nome ?? "—"} ·{" "}
-                              {caminho(u.secretariaId, u.superintendenciaId)}
-                            </span>
-                          </span>
-                          <span className="mt-1 flex flex-wrap gap-1 empty:hidden">
-                            {selosDe(u)}
-                          </span>
-                        </span>
-                        <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </Card>
+          <ArvoreEquipe
+            key={termo || filtro || unidade !== TODAS ? "aberta" : "normal"}
+            pessoas={filtrados}
+            orgaos={orgaos}
+            superintendencias={superintendencias}
+            responsaveis={acesso.dados.responsaveis}
+            minhaSecretaria={eu.secretariaId}
+            abrirTudo={!!termo || !!filtro || unidade !== TODAS}
+            linha={(u) => {
+              const funcao = buscarFuncao(u.funcaoId);
+              return (
+                <button
+                  type="button"
+                  onClick={() => setFichaId(u.id)}
+                  className={`flex w-full items-center gap-3 p-3 text-left transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none ${
+                    u.ativo === false ? "opacity-60" : ""
+                  }`}
+                  aria-label={`Abrir ficha de ${u.nome}`}
+                >
+                  <Avatar className="size-9">
+                    {u.fotoUrl && <AvatarImage src={u.fotoUrl} alt="" />}
+                    <AvatarFallback className="bg-primary/10 text-primary text-xs font-semibold">
+                      {iniciaisDe(u.nome)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <span className="flex-1 min-w-0">
+                    <span className="block font-medium truncate">{u.nome}</span>
+                    <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                      {funcao?.ehMotorista && (
+                        <Car className="size-3 shrink-0" />
+                      )}
+                      <span className="truncate">
+                        {funcao?.nome ?? "—"}
+                        {u.cargo ? ` · ${u.cargo}` : ""}
+                      </span>
+                    </span>
+                    <span className="mt-1 flex flex-wrap gap-1 empty:hidden">
+                      {selosDe(u)}
+                    </span>
+                  </span>
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                </button>
+              );
+            }}
+          />
         </TabsContent>
 
         {mostraAbaPermissoes && (
@@ -543,7 +588,6 @@ export function EquipeScreen() {
           </TabsContent>
         )}
       </Tabs>
-
 
       <FichaPessoa
         pessoa={ficha}
@@ -562,6 +606,7 @@ export function EquipeScreen() {
             : []
         }
         selos={ficha ? selosDe(ficha) : null}
+        nivel={ficha ? nivelDados(ficha) : "basico"}
         acoes={
           ficha
             ? {

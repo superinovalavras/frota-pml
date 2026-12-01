@@ -47,6 +47,12 @@ function fmtDia(iso?: string): string {
   return a && m && d ? `${d}/${m}/${a}` : iso;
 }
 
+/**
+ * Quanto da pessoa quem está logado vê: tudo (gere a pessoa), o da frota
+ * geral (contato e CNH) ou o básico (nome, função, unidade e telefone).
+ */
+export type NivelDados = "completo" | "frota" | "basico";
+
 /** Ações da ficha já resolvidas pela tela (quem pode o quê). */
 export interface AcoesFicha {
   podeEditar: boolean;
@@ -71,7 +77,9 @@ export function FichaPessoa({
   responsavelPor,
   selos,
   acoes,
+  nivel,
 }: {
+  nivel: NivelDados;
   pessoa: Usuario | null;
   onClose: () => void;
   funcao: string;
@@ -160,44 +168,55 @@ export function FichaPessoa({
                   )}
                 </div>
               )}
-              {!acoes.podeEditar && !acoes.podeAtivar && !acoes.podeConceder && (
-                <p className="rounded-md bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
-                  Só consulta: você não pode alterar esta pessoa.
-                </p>
-              )}
+              {!acoes.podeEditar &&
+                !acoes.podeAtivar &&
+                !acoes.podeConceder && (
+                  <p className="rounded-md bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+                    Só consulta: você não pode alterar esta pessoa.
+                  </p>
+                )}
 
               <section className="space-y-2">
                 <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   Dados
                 </h3>
                 <dl className="divide-y rounded-lg border text-sm">
-                  <Linha icone={<Network className="size-4" />} rotulo="Unidade">
+                  <Linha
+                    icone={<Network className="size-4" />}
+                    rotulo="Unidade"
+                  >
                     {unidade}
                   </Linha>
-                  <Linha icone={<Mail className="size-4" />} rotulo="E-mail">
-                    {u.email || "Sem e-mail (não tem login)"}
-                  </Linha>
+                  {nivel === "completo" && (
+                    <Linha icone={<Mail className="size-4" />} rotulo="E-mail">
+                      {u.email || "Sem e-mail (não tem login)"}
+                    </Linha>
+                  )}
                   <Linha icone={<Phone className="size-4" />} rotulo="Telefone">
                     {u.telefone || "—"}
                   </Linha>
-                  <Linha icone={<IdCard className="size-4" />} rotulo="MASP">
-                    {u.masp || "—"}
-                  </Linha>
-                  <Linha icone={<IdCard className="size-4" />} rotulo="CNH">
-                    {u.cnhCategoria ? (
-                      <span
-                        className={
-                          temCnhValida(u) ? undefined : "text-destructive"
-                        }
-                      >
-                        Categoria {u.cnhCategoria} · validade{" "}
-                        {fmtDia(u.cnhValidade)}
-                        {temCnhValida(u) ? "" : " (vencida)"}
-                      </span>
-                    ) : (
-                      "Não habilitado"
-                    )}
-                  </Linha>
+                  {nivel === "completo" && (
+                    <Linha icone={<IdCard className="size-4" />} rotulo="MASP">
+                      {u.masp || "—"}
+                    </Linha>
+                  )}
+                  {nivel !== "basico" && (
+                    <Linha icone={<IdCard className="size-4" />} rotulo="CNH">
+                      {u.cnhCategoria ? (
+                        <span
+                          className={
+                            temCnhValida(u) ? undefined : "text-destructive"
+                          }
+                        >
+                          Categoria {u.cnhCategoria} · validade{" "}
+                          {fmtDia(u.cnhValidade)}
+                          {temCnhValida(u) ? "" : " (vencida)"}
+                        </span>
+                      ) : (
+                        "Não habilitado"
+                      )}
+                    </Linha>
+                  )}
                 </dl>
               </section>
 
