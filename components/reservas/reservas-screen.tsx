@@ -1,15 +1,22 @@
 "use client";
 
+import { useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { CalendarDays, List, Hourglass } from "lucide-react";
+import { CalendarDays, List, Hourglass, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/page-header";
+import { Segmentado } from "@/components/segmentado";
 import {
   AgendaSemanal,
   LegendaStatus,
   ResumoFrota,
 } from "@/components/agenda/agenda-semanal";
 import { AgendamentosScreen } from "@/components/agendamentos/agendamentos-screen";
+import { AgendamentoForm } from "@/components/agendamentos/agendamento-form";
 import { useReservasParaAprovar } from "@/lib/store/reservas-pendentes";
+import { useAcesso } from "@/lib/store/acesso-context";
+import { CLASSE_TOM } from "@/lib/status-visual";
 
 type Modo = "calendario" | "lista";
 
@@ -25,6 +32,12 @@ export function ReservasScreen() {
   const modo: Modo = params.get("modo") === "lista" ? "lista" : "calendario";
   const filtro = params.get("filtro") ?? undefined;
   const pendentes = useReservasParaAprovar().length;
+  const { pronto, temAlguma } = useAcesso();
+  const [criando, setCriando] = useState(false);
+
+  // Quem não aprova nada começa vendo só as próprias reservas.
+  const soMinhas = pronto && !temAlguma("reservas_aprovar");
+  const chaveVisao = pronto ? (soMinhas ? "minhas" : "todas") : "carregando";
 
   function ir(novoModo: Modo, novoFiltro?: string) {
     const q = new URLSearchParams();
@@ -35,88 +48,86 @@ export function ReservasScreen() {
   }
 
   return (
-    <div>
-      <div className="px-4 md:px-6 pt-6 pb-4 flex items-end justify-between gap-3 flex-wrap">
-        <div>
-          <h1 className="text-2xl font-semibold">Reservas</h1>
-          <p className="text-sm text-muted-foreground">
-            {modo === "calendario"
-              ? "Semana da frota no calendário."
-              : "Lista detalhada, com filtros."}
-          </p>
-        </div>
-        <div className="flex items-center gap-2 flex-wrap">
-          {pendentes > 0 && (
-            <button
-              type="button"
-              onClick={() => ir("lista", "aprovar")}
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full border border-amber-300 bg-amber-50 text-amber-900 text-sm font-medium hover:bg-amber-100 transition-colors dark:bg-amber-500/10 dark:text-amber-200 dark:border-amber-500/30"
+    <div className="pb-24 md:pb-0">
+      <PageHeader
+        className="px-4 md:px-6 pt-6 pb-4"
+        titulo="Reservas"
+        descricao={
+          modo === "calendario"
+            ? "Veja a semana dos veículos e peça uma reserva."
+            : "Todas as reservas em lista, com filtros."
+        }
+        acao={
+          <>
+            {pendentes > 0 && (
+              <button
+                type="button"
+                onClick={() => ir("lista", "aprovar")}
+                className={cn(
+                  "inline-flex h-11 sm:h-10 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors outline-none hover:brightness-95 focus-visible:ring-3 focus-visible:ring-ring/50",
+                  CLASSE_TOM.aguardando.chip,
+                )}
+              >
+                <Hourglass className="size-4" aria-hidden />
+                {pendentes} aguardando sua aprovação
+              </button>
+            )}
+            <Button
+              size="lg"
+              className="hidden md:inline-flex"
+              onClick={() => setCriando(true)}
             >
-              <Hourglass className="size-4" />
-              {pendentes} aguardando sua aprovação
-            </button>
-          )}
-          <div
-            role="tablist"
-            aria-label="Modo de exibição"
-            className="inline-flex rounded-full border bg-muted/40 p-1"
-          >
-            <BotaoModo
-              ativo={modo === "calendario"}
-              onClick={() => ir("calendario")}
-              icon={CalendarDays}
-              rotulo="Calendário"
-            />
-            <BotaoModo
-              ativo={modo === "lista"}
-              onClick={() => ir("lista")}
-              icon={List}
-              rotulo="Lista"
-            />
-          </div>
-        </div>
+              <Plus />
+              Nova reserva
+            </Button>
+          </>
+        }
+      />
+
+      <div className="px-4 md:px-6 pb-2">
+        <Segmentado
+          rotulo="Modo de exibição"
+          valor={modo}
+          onChange={(m) => ir(m)}
+          className="w-full sm:w-auto"
+          opcoes={[
+            { valor: "calendario", rotulo: "Calendário", icone: CalendarDays },
+            { valor: "lista", rotulo: "Lista", icone: List },
+          ]}
+        />
       </div>
 
       {modo === "calendario" ? (
         <>
           <ResumoFrota />
-          <AgendaSemanal />
+          <AgendaSemanal
+            key={chaveVisao}
+            escopoInicial={soMinhas ? "minhas" : "todas"}
+          />
           <LegendaStatus />
         </>
       ) : (
         // key: trocar o atalho (filtro) reabre a lista já filtrada.
-        <AgendamentosScreen key={filtro ?? "todos"} embutido escopoInicial={filtro} />
+        <AgendamentosScreen
+          key={`${filtro ?? "padrao"}-${chaveVisao}`}
+          embutido
+          escopoInicial={filtro ?? (soMinhas ? "minhas" : undefined)}
+        />
       )}
-    </div>
-  );
-}
 
-function BotaoModo({
-  ativo,
-  onClick,
-  icon: Icon,
-  rotulo,
-}: {
-  ativo: boolean;
-  onClick: () => void;
-  icon: React.ComponentType<{ className?: string }>;
-  rotulo: string;
-}) {
-  return (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={ativo}
-      onClick={onClick}
-      className={cn(
-        "inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-sm font-medium transition-colors",
-        ativo
-          ? "bg-background text-primary shadow-sm"
-          : "text-muted-foreground hover:text-foreground",
-      )}
-    >
-      <Icon className="size-4" />
-      {rotulo}
-    </button>
+      {/* Celular: o botão principal fica sempre à mão, embaixo. */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
+        <Button size="lg" className="w-full" onClick={() => setCriando(true)}>
+          <Plus />
+          Nova reserva
+        </Button>
+      </div>
+
+      <AgendamentoForm
+        aberto={criando}
+        agendamento={null}
+        onClose={() => setCriando(false)}
+      />
+    </div>
   );
 }

@@ -1,17 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import {
-  Plus,
-  Search,
-  Calendar,
-  Car,
-  IdCard,
-  Filter,
-  Sun,
-  Users,
-  MapPin,
-} from "lucide-react";
+import { Plus, Search, Filter, Sun, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -24,13 +14,14 @@ import {
 } from "@/components/ui/select";
 import { useAgendamentos } from "@/lib/store/agendamentos-context";
 import { useVeiculos } from "@/lib/store/veiculos-context";
-import { useUsuarios } from "@/lib/store/usuarios-context";
 import { usePerfil } from "@/lib/perfil-context";
 import { useAcesso } from "@/lib/store/acesso-context";
 import { useReservasParaAprovar } from "@/lib/store/reservas-pendentes";
 import { formatHora, formatDataCurta } from "@/lib/formatters";
-import { formatDuracao } from "@/lib/agendamento-utils";
-import { StatusBadge } from "@/components/agenda/status-badge";
+import { StatusChip } from "@/components/status-chip";
+import { Placa } from "@/components/placa";
+import { PageHeader } from "@/components/page-header";
+import { ReguaReserva } from "@/components/reservas/regua-reserva";
 import { AgendamentoForm } from "./agendamento-form";
 import { AgendamentoDetalhe } from "@/components/agenda/agendamento-detalhe";
 import type { Agendamento } from "@/lib/mock/types";
@@ -60,7 +51,6 @@ interface Props {
 export function AgendamentosScreen({ embutido, escopoInicial }: Props = {}) {
   const { agendamentos } = useAgendamentos();
   const { veiculos } = useVeiculos();
-  const { buscarPorId: buscarUsuario } = useUsuarios();
   const { usuario } = usePerfil();
   const { visiveis: visiveisPara, podeNoVeiculo } = useAcesso();
   const paraAprovar = useReservasParaAprovar();
@@ -128,35 +118,33 @@ export function AgendamentosScreen({ embutido, escopoInicial }: Props = {}) {
   ]);
 
   return (
-    <div className={embutido ? "px-4 md:px-6 pb-6 space-y-6" : "p-4 md:p-6 space-y-6"}>
-      <div className="flex items-end justify-between gap-3 flex-wrap">
-        {!embutido && (
-          <div>
-            <h1 className="text-2xl font-semibold">Reservas</h1>
-            <p className="text-sm text-muted-foreground">
-              Lista detalhada de reservas. Use os filtros para focar no que
-              importa.
-            </p>
-          </div>
-        )}
-        <Button onClick={() => setCriando(true)} className={embutido ? "ml-auto" : undefined}>
-          <Plus className="size-4" />
-          Nova reserva
-        </Button>
-      </div>
+    <div className={embutido ? "px-4 md:px-6 pb-6 pt-2 space-y-4" : "p-4 md:p-6 space-y-6"}>
+      {!embutido && (
+        <PageHeader
+          titulo="Reservas"
+          descricao="Lista de reservas. Use os filtros para achar o que procura."
+          acao={
+            <Button size="lg" onClick={() => setCriando(true)}>
+              <Plus />
+              Nova reserva
+            </Button>
+          }
+        />
+      )}
 
       <div className="flex flex-wrap gap-2 items-center">
         <div className="relative flex-1 min-w-[220px] max-w-sm">
-          <Search className="size-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+          <Search className="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
           <Input
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
             placeholder="Buscar destino, finalidade…"
-            className="pl-8"
+            aria-label="Buscar reserva"
+            className="h-11 sm:h-10 pl-9"
           />
         </div>
         <Select value={filtroStatus} onValueChange={setFiltroStatus}>
-          <SelectTrigger className="w-[170px]">
+          <SelectTrigger className="w-[180px] !h-11 sm:!h-10" aria-label="Filtrar por situação">
             <Filter className="size-4 mr-1" />
             <SelectValue />
           </SelectTrigger>
@@ -169,7 +157,7 @@ export function AgendamentosScreen({ embutido, escopoInicial }: Props = {}) {
           </SelectContent>
         </Select>
         <Select value={filtroEscopo} onValueChange={setFiltroEscopo}>
-          <SelectTrigger className="w-[230px]">
+          <SelectTrigger className="w-[240px] !h-11 sm:!h-10" aria-label="De quem são as reservas">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -184,86 +172,74 @@ export function AgendamentosScreen({ embutido, escopoInicial }: Props = {}) {
 
       <Card className="p-0 overflow-hidden">
         {filtrados.length === 0 ? (
-          <div className="py-16 text-center text-sm text-muted-foreground">
-            Nenhum agendamento encontrado.
+          <div className="py-16 px-4 text-center">
+            <p className="font-semibold">Nenhuma reserva encontrada.</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Mude os filtros ou peça uma nova reserva.
+            </p>
           </div>
         ) : (
           <ul className="divide-y">
             {filtrados.map((a) => {
               const veiculo = veiculos.find((v) => v.id === a.veiculoId);
-              const solicitante = buscarUsuario(a.solicitanteId);
-              const motorista = a.motoristaId
-                ? buscarUsuario(a.motoristaId)
-                : null;
+              const inicio = new Date(a.inicio);
               return (
-                <li
-                  key={a.id}
-                  className="flex items-center gap-3 p-3 hover:bg-muted/30 cursor-pointer transition-colors"
-                  onClick={() => setDetalhe(a)}
-                >
-                  <div className="flex flex-col items-center justify-center size-14 rounded-md bg-primary/5 text-primary shrink-0 relative">
-                    <span className="text-[10px] uppercase font-semibold">
-                      {new Date(a.inicio).toLocaleDateString("pt-BR", {
-                        month: "short",
-                      }).replace(".", "")}
-                    </span>
-                    <span className="text-lg font-bold leading-none">
-                      {new Date(a.inicio).getDate().toString().padStart(2, "0")}
-                    </span>
-                    {a.diaTodo && (
-                      <Sun className="absolute -top-1 -right-1 size-4 bg-background text-primary rounded-full p-0.5 ring-1 ring-primary/30" />
-                    )}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-medium truncate">{a.destino}</span>
-                      <StatusBadge status={a.status} />
-                      {a.diaTodo && (
-                        <span className="text-[10px] text-muted-foreground inline-flex items-center gap-0.5">
-                          <Sun className="size-3" /> dia todo
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs text-muted-foreground flex items-center gap-3 flex-wrap mt-0.5">
-                      <span className="flex items-center gap-1">
-                        <Calendar className="size-3" />
-                        {formatDataCurta(new Date(a.inicio))}
-                        {!a.diaTodo &&
-                          ` · ${formatHora(a.inicio)}–${formatHora(a.fim)} (${formatDuracao(a.inicio, a.fim)})`}
+                <li key={a.id}>
+                  <button
+                    type="button"
+                    onClick={() => setDetalhe(a)}
+                    className="flex w-full items-center gap-3 px-3 py-3 sm:px-4 text-left transition-colors outline-none hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/50"
+                  >
+                    <div className="relative flex size-14 shrink-0 flex-col items-center justify-center rounded-xl bg-primary/8 text-primary">
+                      <span className="text-xs font-bold uppercase">
+                        {inicio
+                          .toLocaleDateString("pt-BR", { month: "short" })
+                          .replace(".", "")}
                       </span>
-                      {veiculo && (
-                        <span className="flex items-center gap-1">
-                          <Car className="size-3" />
-                          {veiculo.placa}
+                      <span className="text-xl font-extrabold leading-none">
+                        {inicio.getDate().toString().padStart(2, "0")}
+                      </span>
+                    </div>
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="truncate text-base font-semibold">
+                          {a.destino}
                         </span>
-                      )}
-                      {motorista && (
-                        <span className="flex items-center gap-1">
-                          <IdCard className="size-3" />
-                          {motorista.nome}
+                        <StatusChip
+                          agendamento={a.status}
+                          tamanho="sm"
+                          className="hidden sm:inline-flex"
+                        />
+                      </div>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+                        <span className="inline-flex items-center gap-1">
+                          {a.diaTodo ? (
+                            <>
+                              <Sun className="size-4" aria-hidden />
+                              {formatDataCurta(inicio)} · dia todo
+                            </>
+                          ) : (
+                            `${formatDataCurta(inicio)} · ${formatHora(a.inicio)}–${formatHora(a.fim)}`
+                          )}
                         </span>
-                      )}
-                      {a.passageiros && a.passageiros.length > 0 && (
-                        <span className="flex items-center gap-1">
-                          <Users className="size-3" />
-                          {a.passageiros.length} passageiro
-                          {a.passageiros.length === 1 ? "" : "s"}
-                        </span>
-                      )}
-                      {a.localPartida && (
-                        <span className="flex items-center gap-1 truncate">
-                          <MapPin className="size-3" />
-                          <span className="truncate">{a.localPartida}</span>
-                        </span>
-                      )}
-                    </p>
-                    <p className="text-xs text-muted-foreground/70 truncate mt-0.5">
-                      {a.finalidade}
-                      {solicitante
-                        ? ` · solicitado por ${solicitante.nome}`
-                        : ""}
-                    </p>
-                  </div>
+                        {veiculo && <Placa placa={veiculo.placa} tamanho="sm" />}
+                        <StatusChip
+                          agendamento={a.status}
+                          tamanho="sm"
+                          className="sm:hidden"
+                        />
+                      </div>
+                    </div>
+                    <ReguaReserva
+                      status={a.status}
+                      variante="compacta"
+                      className="hidden md:inline-flex"
+                    />
+                    <ChevronRight
+                      className="size-5 shrink-0 text-muted-foreground"
+                      aria-hidden
+                    />
+                  </button>
                 </li>
               );
             })}

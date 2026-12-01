@@ -5,7 +5,6 @@ import {
   ChevronLeft,
   ChevronRight,
   CalendarDays,
-  Plus,
   Sun,
   MousePointerClick,
   Car,
@@ -46,6 +45,9 @@ import type {
   Veiculo,
 } from "@/lib/mock/types";
 import { StatusChip } from "@/components/status-chip";
+import { Placa } from "@/components/placa";
+import { Segmentado } from "@/components/segmentado";
+import { CLASSE_TOM, VISUAL_AGENDAMENTO } from "@/lib/status-visual";
 
 const HORA_INICIO = 6;
 const HORA_FIM = 20;
@@ -116,7 +118,12 @@ function formatDataHoraTooltip(iso: string): string {
   return `${dataStr} · ${horaStr}`;
 }
 
-export function AgendaSemanal() {
+export function AgendaSemanal({
+  escopoInicial = "todas",
+}: {
+  /** Quem não aprova nada começa em "minhas". */
+  escopoInicial?: "todas" | "minhas";
+} = {}) {
   const { usuario } = usePerfil();
   const { visiveis: visiveisPara } = useAcesso();
   const { veiculos } = useVeiculos();
@@ -125,7 +132,7 @@ export function AgendaSemanal() {
 
   const [referencia, setReferencia] = useState<Date>(new Date());
   const [veiculoSelecionado, setVeiculoSelecionado] = useState<string>("todos");
-  const [filtroEscopo, setFiltroEscopo] = useState<"todas" | "minhas">("todas");
+  const [filtroEscopo, setFiltroEscopo] = useState<"todas" | "minhas">(escopoInicial);
   const [detalhe, setDetalhe] = useState<Agendamento | null>(null);
   const [criando, setCriando] = useState(false);
   const [editando, setEditando] = useState<Agendamento | null>(null);
@@ -272,14 +279,12 @@ export function AgendaSemanal() {
             </Button>
             <Button
               variant="outline"
-              size="sm"
               onClick={() => setReferencia(new Date())}
-              className="gap-2"
             >
               <CalendarDays className="size-4" />
               Hoje
             </Button>
-            <div className="ml-2 text-sm font-medium">
+            <div className="ml-1 text-base font-semibold">
               {inicioSemana.toLocaleDateString("pt-BR", {
                 day: "2-digit",
                 month: "short",
@@ -299,56 +304,44 @@ export function AgendaSemanal() {
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
-            <div className="flex rounded-md border bg-background p-0.5">
-              <button
-                type="button"
-                onClick={() => setFiltroEscopo("todas")}
-                className={cn(
-                  "px-3 py-1 text-xs rounded transition-colors",
-                  filtroEscopo === "todas"
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                Todas
-              </button>
-              <button
-                type="button"
-                onClick={() => setFiltroEscopo("minhas")}
-                className={cn(
-                  "px-3 py-1 text-xs rounded transition-colors",
-                  filtroEscopo === "minhas"
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                Minhas
-              </button>
-            </div>
+            <Segmentado
+              rotulo="De quem são as reservas"
+              valor={filtroEscopo}
+              onChange={setFiltroEscopo}
+              opcoes={[
+                { valor: "minhas", rotulo: "Minhas" },
+                { valor: "todas", rotulo: "Todas" },
+              ]}
+            />
             <FiltroVeiculo
               veiculos={veiculosVisiveis}
               valor={veiculoSelecionado}
               onChange={setVeiculoSelecionado}
             />
-            <Button onClick={() => setCriando(true)}>
-              <Plus className="size-4" />
-              Novo agendamento
-            </Button>
           </div>
         </div>
 
-        <div className="hidden md:flex items-center gap-2 text-xs text-muted-foreground px-6">
-          <MousePointerClick className="size-3.5" />
+        <div className="hidden md:flex items-center gap-2 text-sm text-muted-foreground px-6">
+          <MousePointerClick className="size-4" aria-hidden />
           Dica: clique em um horário vazio para criar uma reserva já com o
           horário preenchido. Passe o mouse sobre uma reserva para ver detalhes.
         </div>
 
+        {/* Celular: lista por dia (a grade de 7 colunas não cabe). */}
+        <AgendaListaDias
+          dias={dias}
+          hoje={hoje}
+          agendamentos={agendamentosNaSemana}
+          veiculos={veiculos}
+          onSelect={setDetalhe}
+        />
+
         {/* Calendário — sem scroll interno; rola junto com a página */}
-        <Card className="mx-2 sm:mx-4 md:mx-6 p-0 overflow-hidden">
+        <Card className="hidden md:block mx-6 p-0 overflow-hidden">
 
           {/* Cabeçalho dos dias — responsivo: os 7 dias cabem na tela do
               celular (rótulo abreviado, números menores). */}
-          <div className="grid grid-cols-[38px_repeat(7,1fr)] md:grid-cols-[60px_repeat(7,1fr)] border-b bg-muted/30">
+          <div className="grid grid-cols-[60px_repeat(7,1fr)] border-b bg-muted/30">
             <div className="border-r" />
             {dias.map((dia, i) => {
               const ehHoje = isSameDay(dia, hoje);
@@ -359,24 +352,23 @@ export function AgendaSemanal() {
                 <div
                   key={i}
                   className={cn(
-                    "px-0.5 md:px-2 py-1.5 md:py-3 text-center border-r last:border-r-0",
+                    "px-2 py-3 text-center border-r last:border-r-0",
                     ehHoje && "bg-primary/5",
                   )}
                 >
-                  <div className="text-[9px] md:text-xs uppercase text-muted-foreground tracking-wide truncate">
-                    <span className="md:hidden">{DIAS_SEMANA[i].slice(0, 3)}</span>
-                    <span className="hidden md:inline">{DIAS_SEMANA[i]}</span>
+                  <div className="text-xs font-semibold uppercase text-muted-foreground tracking-wide truncate">
+                    {DIAS_SEMANA[i]}
                   </div>
                   <div
                     className={cn(
-                      "text-sm md:text-lg font-semibold inline-flex items-center justify-center min-w-[22px] md:min-w-[28px] h-6 md:h-7 rounded-full",
+                      "text-lg font-bold inline-flex items-center justify-center min-w-8 h-8 px-1 rounded-full",
                       ehHoje && "bg-primary text-primary-foreground",
                     )}
                   >
                     {dia.getDate().toString().padStart(2, "0")}
                   </div>
                   {qtd > 0 && (
-                    <div className="hidden md:block text-[10px] text-muted-foreground mt-0.5">
+                    <div className="text-xs text-muted-foreground mt-0.5">
                       {qtd} reserva{qtd === 1 ? "" : "s"}
                     </div>
                   )}
@@ -386,16 +378,15 @@ export function AgendaSemanal() {
           </div>
 
           {/* Grade horária — sem scroll interno */}
-          <div className="relative grid grid-cols-[38px_repeat(7,1fr)] md:grid-cols-[60px_repeat(7,1fr)]">
+          <div className="relative grid grid-cols-[60px_repeat(7,1fr)]">
             <div className="border-r">
               {horas.map((h) => (
                 <div
                   key={h}
-                  className="text-[10px] md:text-xs text-muted-foreground px-1 md:px-2 text-right relative -top-2"
+                  className="text-xs text-muted-foreground px-2 text-right relative -top-2"
                   style={{ height: ALTURA_HORA }}
                 >
-                  {h.toString().padStart(2, "0")}
-                  <span className="hidden md:inline">:00</span>
+                  {h.toString().padStart(2, "0")}:00
                 </div>
               ))}
             </div>
@@ -530,9 +521,9 @@ function DiaColuna({
           className="absolute left-0 right-0 z-10 pointer-events-none"
           style={{ top: (minutosAgora / 60) * ALTURA_HORA }}
         >
-          <div className="relative h-px bg-red-500 shadow-sm">
-            <div className="absolute -left-1.5 -top-1.5 size-3 rounded-full bg-red-500 ring-2 ring-background" />
-            <div className="absolute right-1 -top-3 text-[10px] font-semibold text-red-600 bg-background px-1 rounded">
+          <div className="relative h-0.5 bg-st-indisponivel-borda shadow-sm">
+            <div className="absolute -left-1.5 -top-[5px] size-3 rounded-full bg-st-indisponivel-borda ring-2 ring-background" />
+            <div className="absolute right-1 -top-3.5 text-xs font-semibold text-st-indisponivel bg-background px-1 rounded">
               agora
             </div>
           </div>
@@ -652,8 +643,8 @@ function EventoCard({
           data-evento-bloco
           onClick={onClick}
           className={cn(
-            "absolute rounded-md border-l-2 md:border-l-4 overflow-hidden text-left",
-            "shadow-sm hover:shadow-md hover:z-20 hover:ring-2 hover:ring-primary/30 transition-all cursor-pointer",
+            "absolute rounded-md border-l-4 overflow-hidden text-left outline-none",
+            "shadow-sm hover:shadow-md hover:z-20 hover:ring-2 hover:ring-primary/30 focus-visible:z-20 focus-visible:ring-3 focus-visible:ring-ring/60 transition-all cursor-pointer",
             posClass,
             corStatusAgendamento(a.status),
             foto && "text-white",
@@ -689,29 +680,27 @@ function EventoCard({
               className={cn(
                 "leading-tight truncate flex items-center gap-1",
                 isDiaTodo
-                  ? "text-[10px] font-semibold uppercase tracking-wide"
-                  : "text-[11px] font-semibold",
+                  ? "text-xs font-semibold uppercase tracking-wide"
+                  : "text-xs font-semibold",
               )}
             >
               {isDiaTodo && <Sun className="size-3 shrink-0" />}
               {tempo}
             </div>
 
-            <div className="text-xs font-semibold leading-tight truncate">
+            <div className="text-[13px] font-bold leading-tight truncate">
               {a.destino}
             </div>
 
-            {/* No celular (coluna estreita) mostramos só hora + destino;
-                veículo/volta/solicitante aparecem a partir do md. */}
             {altura > 60 && (
-              <div className="hidden md:flex items-center gap-1 text-[10px] opacity-90 leading-tight truncate">
+              <div className="flex items-center gap-1 text-xs opacity-90 leading-tight truncate">
                 <Car className="size-3 shrink-0" />
                 <span className="truncate">{nomeVeic}</span>
               </div>
             )}
 
             {(isDiaTodo || multiDia) && (
-              <div className="hidden md:flex items-center gap-1 text-[10px] opacity-90 leading-tight truncate">
+              <div className="flex items-center gap-1 text-xs opacity-90 leading-tight truncate">
                 <Clock className="size-3 shrink-0" />
                 {multiDia
                   ? `Devolve ${a.fim.slice(8, 10)}/${a.fim.slice(5, 7)} ${a.fim.slice(11, 16)}`
@@ -720,7 +709,7 @@ function EventoCard({
             )}
 
             {altura > 88 && solicitante && (
-              <div className="hidden md:flex items-center gap-1 text-[10px] italic opacity-80 leading-tight truncate">
+              <div className="flex items-center gap-1 text-xs italic opacity-90 leading-tight truncate">
                 <IdCard className="size-3 shrink-0" />
                 <span className="truncate">{solicitante.nome}</span>
               </div>
@@ -788,7 +777,7 @@ function TooltipContentRico({
             </span>
           </div>
         </div>
-        <div className="border-t border-background/20 pt-1.5 opacity-60 text-[11px]">
+        <div className="border-t border-background/20 pt-1.5 opacity-75 text-xs">
           Solicitante: {solicitante?.nome ?? "—"}
           {solicitante?.telefone
             ? ` · ${formatTelefone(solicitante.telefone)}`
@@ -814,7 +803,8 @@ function FiltroVeiculo({
     <select
       value={valor}
       onChange={(e) => onChange(e.target.value)}
-      className="h-9 w-full sm:w-auto sm:max-w-[220px] rounded-md border border-input bg-background px-3 text-sm"
+      aria-label="Filtrar por veículo"
+      className="h-11 sm:h-10 w-full sm:w-auto sm:max-w-[240px] rounded-lg border border-input bg-card px-3 text-sm"
     >
       <option value="todos">Filtrar por veículo</option>
       {veiculos.map((v) => {
@@ -889,6 +879,105 @@ export function ResumoFrota() {
           </div>
         </Card>
       ))}
+    </div>
+  );
+}
+
+/**
+ * Celular (abaixo de md): a semana vira uma lista por dia. Cada reserva é
+ * um botão com 2 linhas (hora + destino; placa + situação).
+ */
+function AgendaListaDias({
+  dias,
+  hoje,
+  agendamentos,
+  veiculos,
+  onSelect,
+}: {
+  dias: Date[];
+  hoje: Date;
+  agendamentos: Agendamento[];
+  veiculos: Veiculo[];
+  onSelect: (a: Agendamento) => void;
+}) {
+  return (
+    <div className="space-y-4 px-4 md:hidden">
+      {dias.map((dia, i) => {
+        const doDia = agendamentos
+          .filter((a) => ocupaDia(a, dia))
+          .sort((x, y) => x.inicio.localeCompare(y.inicio));
+        const ehHoje = isSameDay(dia, hoje);
+        return (
+          <section key={i}>
+            <h2 className="mb-2 flex items-center gap-2 text-base font-bold">
+              {DIAS_SEMANA[i]}
+              <span className="font-semibold text-muted-foreground">
+                {dia.toLocaleDateString("pt-BR", {
+                  day: "2-digit",
+                  month: "2-digit",
+                })}
+              </span>
+              {ehHoje && (
+                <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground">
+                  Hoje
+                </span>
+              )}
+            </h2>
+            {doDia.length === 0 ? (
+              <p className="rounded-xl border border-dashed px-4 py-3 text-sm text-muted-foreground">
+                Nenhuma reserva neste dia.
+              </p>
+            ) : (
+              <ul className="space-y-2">
+                {doDia.map((a) => {
+                  const veiculo = veiculos.find((v) => v.id === a.veiculoId);
+                  const multiDia =
+                    a.inicio.slice(0, 10) !== a.fim.slice(0, 10);
+                  const hora = a.diaTodo
+                    ? "Dia todo"
+                    : multiDia
+                      ? "Vários dias"
+                      : `${formatHora(a.inicio)}–${formatHora(a.fim)}`;
+                  return (
+                    <li key={a.id}>
+                      <button
+                        type="button"
+                        onClick={() => onSelect(a)}
+                        className={cn(
+                          "flex w-full items-center gap-3 rounded-xl border border-l-4 bg-card p-3 text-left shadow-sm outline-none transition-colors",
+                          "hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50",
+                          CLASSE_TOM[VISUAL_AGENDAMENTO[a.status].tom].borda,
+                        )}
+                      >
+                        <div className="min-w-0 flex-1 space-y-1.5">
+                          <div className="flex items-baseline gap-2">
+                            <span className="shrink-0 text-sm font-bold tabular-nums">
+                              {hora}
+                            </span>
+                            <span className="truncate text-base font-semibold">
+                              {a.destino}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            {veiculo && (
+                              <Placa placa={veiculo.placa} tamanho="sm" />
+                            )}
+                            <StatusChip agendamento={a.status} tamanho="sm" />
+                          </div>
+                        </div>
+                        <ChevronRight
+                          className="size-5 shrink-0 text-muted-foreground"
+                          aria-hidden
+                        />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        );
+      })}
     </div>
   );
 }
