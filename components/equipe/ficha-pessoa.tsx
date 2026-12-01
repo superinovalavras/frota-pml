@@ -94,7 +94,9 @@ export function FichaPessoa({
     <Sheet open={u !== null} onOpenChange={(o) => !o && onClose()}>
       <SheetContent
         side="right"
-        className="w-full sm:max-w-lg gap-0 bg-muted p-0 overflow-y-auto [&>[data-slot=sheet-close]]:text-primary-foreground"
+        className={`w-full data-[side=right]:w-full gap-0 bg-muted p-0 overflow-y-auto [&>[data-slot=sheet-close]]:text-primary-foreground ${
+          acoes?.podeConceder ? "data-[side=right]:sm:max-w-2xl data-[side=right]:lg:max-w-5xl" : "data-[side=right]:sm:max-w-xl"
+        }`}
       >
         {u && acoes && (
           <>
@@ -121,125 +123,171 @@ export function FichaPessoa({
               </div>
             </SheetHeader>
 
-            <div className="space-y-4 p-4">
-              {/* Ações com nome. Excluir fica à parte, no fim. */}
-              {(acoes.podeEditar || acoes.podeAtivar) && (
-                <div className="flex flex-wrap gap-2 rounded-xl border bg-card p-3 shadow-xs">
-                  {acoes.podeEditar && (
-                    <Button size="sm" onClick={acoes.onEditar}>
-                      <Pencil className="size-4" /> Editar
-                    </Button>
-                  )}
-                  {acoes.podeEditar && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={acoes.onResetarSenha}
-                      disabled={acoes.resetando || !u.email}
-                      title={
-                        u.email
-                          ? "Gera uma senha temporária"
-                          : "Sem e-mail cadastrado: não tem login"
-                      }
-                    >
-                      {acoes.resetando ? (
-                        <Loader2 className="size-4 animate-spin" />
-                      ) : (
-                        <KeyRound className="size-4" />
-                      )}
-                      Resetar senha
-                    </Button>
-                  )}
-                  {acoes.podeAtivar && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={acoes.onAlternarAtivo}
-                      disabled={acoes.mudandoAtivo}
-                    >
-                      {acoes.mudandoAtivo ? (
-                        <Loader2 className="size-4 animate-spin" />
-                      ) : u.ativo === false ? (
-                        <UserCheck className="size-4" />
-                      ) : (
-                        <UserX className="size-4" />
-                      )}
-                      {u.ativo === false ? "Reativar" : "Desativar"}
-                    </Button>
-                  )}
-                </div>
-              )}
-              {!acoes.podeEditar &&
-                !acoes.podeAtivar &&
-                !acoes.podeConceder && (
-                  <p className="rounded-xl border bg-card px-3 py-2.5 text-sm text-muted-foreground shadow-xs">
-                    Só consulta: você não pode alterar esta pessoa.
-                  </p>
-                )}
-
-              <Secao titulo="Dados" icone={<IdCard className="size-4" />}>
-                <dl className="divide-y text-sm">
-                  <Linha
-                    icone={<Network className="size-4" />}
-                    rotulo="Unidade"
-                  >
-                    {unidade}
-                  </Linha>
-                  {nivel === "completo" && (
-                    <Linha icone={<Mail className="size-4" />} rotulo="E-mail">
-                      {u.email || "Sem e-mail (não tem login)"}
-                    </Linha>
-                  )}
-                  <Linha icone={<Phone className="size-4" />} rotulo="Telefone">
-                    {u.telefone || "—"}
-                  </Linha>
-                  {nivel === "completo" && (
-                    <Linha icone={<IdCard className="size-4" />} rotulo="MASP">
-                      {u.masp || "—"}
-                    </Linha>
-                  )}
-                  {nivel !== "basico" && (
-                    <Linha icone={<IdCard className="size-4" />} rotulo="CNH">
-                      {u.cnhCategoria ? (
-                        <span
-                          className={
-                            temCnhValida(u) ? undefined : "text-destructive"
-                          }
-                        >
-                          Categoria {u.cnhCategoria} · validade{" "}
-                          {fmtDia(u.cnhValidade)}
-                          {temCnhValida(u) ? "" : " (vencida)"}
-                        </span>
-                      ) : (
-                        "Não habilitado"
-                      )}
-                    </Linha>
-                  )}
-                </dl>
-              </Secao>
-
-              <Secao
-                titulo="Responsável por"
-                icone={<Crown className="size-4" />}
-              >
-                {responsavelPor.length === 0 ? (
-                  <p className="px-4 py-3 text-sm text-muted-foreground">
-                    Não é responsável por nenhuma unidade.
-                  </p>
-                ) : (
-                  <ul className="divide-y">
-                    {responsavelPor.map((r) => (
-                      <li
-                        key={r}
-                        className="flex items-start gap-2 px-4 py-2.5 text-sm font-medium"
+            {/* Com permissões: duas colunas (dados à esquerda, permissões à
+                direita) para não precisar rolar tanto. */}
+            <div
+              className={
+                acoes.podeConceder
+                  ? "grid gap-4 p-4 lg:grid-cols-2 lg:items-start"
+                  : "space-y-4 p-4"
+              }
+            >
+              <div className="min-w-0 space-y-4">
+                {/* Ações com nome. Excluir fica à parte, no fim. */}
+                {(acoes.podeEditar || acoes.podeAtivar) && (
+                  <div className="flex flex-wrap gap-2 rounded-xl border bg-card p-3 shadow-xs">
+                    {acoes.podeEditar && (
+                      <Button size="sm" onClick={acoes.onEditar}>
+                        <Pencil className="size-4" /> Editar
+                      </Button>
+                    )}
+                    {acoes.podeEditar && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={acoes.onResetarSenha}
+                        disabled={acoes.resetando || !u.email}
+                        title={
+                          u.email
+                            ? "Gera uma senha temporária"
+                            : "Sem e-mail cadastrado: não tem login"
+                        }
                       >
-                        <Crown className="size-4 mt-0.5 shrink-0 text-primary" />
-                        {r}
-                      </li>
-                    ))}
-                  </ul>
+                        {acoes.resetando ? (
+                          <Loader2 className="size-4 animate-spin" />
+                        ) : (
+                          <KeyRound className="size-4" />
+                        )}
+                        Resetar senha
+                      </Button>
+                    )}
+                    {acoes.podeAtivar && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={acoes.onAlternarAtivo}
+                        disabled={acoes.mudandoAtivo}
+                      >
+                        {acoes.mudandoAtivo ? (
+                          <Loader2 className="size-4 animate-spin" />
+                        ) : u.ativo === false ? (
+                          <UserCheck className="size-4" />
+                        ) : (
+                          <UserX className="size-4" />
+                        )}
+                        {u.ativo === false ? "Reativar" : "Desativar"}
+                      </Button>
+                    )}
+                  </div>
                 )}
-              </Secao>
+                {!acoes.podeEditar &&
+                  !acoes.podeAtivar &&
+                  !acoes.podeConceder && (
+                    <p className="rounded-xl border bg-card px-3 py-2.5 text-sm text-muted-foreground shadow-xs">
+                      Só consulta: você não pode alterar esta pessoa.
+                    </p>
+                  )}
+
+                <Secao titulo="Dados" icone={<IdCard className="size-4" />}>
+                  <dl className="divide-y text-sm">
+                    <Linha
+                      icone={<Network className="size-4" />}
+                      rotulo="Unidade"
+                    >
+                      {unidade}
+                    </Linha>
+                    {nivel === "completo" && (
+                      <Linha
+                        icone={<Mail className="size-4" />}
+                        rotulo="E-mail"
+                      >
+                        {u.email || "Sem e-mail (não tem login)"}
+                      </Linha>
+                    )}
+                    <Linha
+                      icone={<Phone className="size-4" />}
+                      rotulo="Telefone"
+                    >
+                      {u.telefone || "—"}
+                    </Linha>
+                    {nivel === "completo" && (
+                      <Linha
+                        icone={<IdCard className="size-4" />}
+                        rotulo="MASP"
+                      >
+                        {u.masp || "—"}
+                      </Linha>
+                    )}
+                    {nivel !== "basico" && (
+                      <Linha icone={<IdCard className="size-4" />} rotulo="CNH">
+                        {u.cnhCategoria ? (
+                          <span
+                            className={
+                              temCnhValida(u) ? undefined : "text-destructive"
+                            }
+                          >
+                            Categoria {u.cnhCategoria} · validade{" "}
+                            {fmtDia(u.cnhValidade)}
+                            {temCnhValida(u) ? "" : " (vencida)"}
+                          </span>
+                        ) : (
+                          "Não habilitado"
+                        )}
+                      </Linha>
+                    )}
+                  </dl>
+                </Secao>
+
+                <Secao
+                  titulo="Responsável por"
+                  icone={<Crown className="size-4" />}
+                >
+                  {responsavelPor.length === 0 ? (
+                    <p className="px-4 py-3 text-sm text-muted-foreground">
+                      Não é responsável por nenhuma unidade.
+                    </p>
+                  ) : (
+                    <ul className="divide-y">
+                      {responsavelPor.map((r) => (
+                        <li
+                          key={r}
+                          className="flex items-start gap-2 px-4 py-2.5 text-sm font-medium"
+                        >
+                          <Crown className="size-4 mt-0.5 shrink-0 text-primary" />
+                          {r}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </Secao>
+
+                {acoes.podeExcluir && (
+                  <>
+                    <section className="space-y-2 rounded-xl border border-destructive/40 bg-card p-4 shadow-xs">
+                      <p className="text-sm font-medium text-destructive">
+                        Excluir cadastro
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        Remove a pessoa de vez. Prefira desativar: mantém o
+                        histórico e dá para voltar atrás.
+                      </p>
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        onClick={acoes.onExcluir}
+                        disabled={acoes.exclusaoBloqueada}
+                        title={
+                          acoes.exclusaoBloqueada
+                            ? "O usuário Master não pode ser removido"
+                            : undefined
+                        }
+                      >
+                        <Trash2 className="size-4" /> Excluir
+                      </Button>
+                    </section>
+                  </>
+                )}
+              </div>
 
               {acoes.podeConceder && (
                 <Secao
@@ -255,33 +303,6 @@ export function FichaPessoa({
                     <PermissoesPainel key={u.id} pessoa={u} />
                   </div>
                 </Secao>
-              )}
-
-              {acoes.podeExcluir && (
-                <>
-                  <section className="space-y-2 rounded-xl border border-destructive/40 bg-card p-4 shadow-xs">
-                    <p className="text-sm font-medium text-destructive">
-                      Excluir cadastro
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      Remove a pessoa de vez. Prefira desativar: mantém o
-                      histórico e dá para voltar atrás.
-                    </p>
-                    <Button
-                      size="sm"
-                      variant="destructive"
-                      onClick={acoes.onExcluir}
-                      disabled={acoes.exclusaoBloqueada}
-                      title={
-                        acoes.exclusaoBloqueada
-                          ? "O usuário Master não pode ser removido"
-                          : undefined
-                      }
-                    >
-                      <Trash2 className="size-4" /> Excluir
-                    </Button>
-                  </section>
-                </>
               )}
             </div>
           </>

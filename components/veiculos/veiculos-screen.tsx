@@ -109,9 +109,7 @@ export function VeiculosScreen() {
     const restantes = frotaGeral
       ? deFora.filter((v) => !v.secretariasVisiveis?.includes(minha))
       : [];
-    const compartilhadosFinal = frotaGeral
-      ? compartilhados
-      : deFora;
+    const compartilhadosFinal = frotaGeral ? compartilhados : deFora;
 
     // 3. Outras secretarias (frota geral / Master), uma por grupo.
     const gruposOutras: Grupo[] = orgaos
@@ -119,7 +117,9 @@ export function VeiculosScreen() {
       .map((o) => ({
         chave: o.id,
         titulo: `${o.sigla} — ${o.nome}`,
-        veiculos: restantes.filter((v) => v.secretariaId === o.id).sort(porPlaca),
+        veiculos: restantes
+          .filter((v) => v.secretariaId === o.id)
+          .sort(porPlaca),
       }))
       .filter((g) => g.veiculos.length > 0);
 
@@ -183,13 +183,12 @@ export function VeiculosScreen() {
   }
 
   return (
-    <div className="p-4 md:p-6 space-y-6">
+    <div className="min-h-full bg-muted/50 p-4 md:p-6 space-y-6">
       <div className="flex items-end justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-2xl font-semibold">Veículos</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Veículos</h1>
           <p className="text-sm text-muted-foreground">
-            {visiveis.length}{" "}
-            {visiveis.length === 1 ? "veículo" : "veículos"}
+            {visiveis.length} {visiveis.length === 1 ? "veículo" : "veículos"}
             {frotaGeral ? " na frota" : " que você pode usar"}
           </p>
         </div>
@@ -208,7 +207,7 @@ export function VeiculosScreen() {
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
             placeholder="Buscar por placa, marca ou modelo…"
-            className="pl-8"
+            className="bg-card pl-8"
             aria-label="Buscar veículo"
           />
         </div>
@@ -237,39 +236,34 @@ export function VeiculosScreen() {
           Nenhum veículo encontrado para “{busca.trim()}”.
         </p>
       ) : (
-        <div className="space-y-10">
+        <div className="space-y-8">
           {secoes.map((secao) => (
-            <section key={secao.chave} className="space-y-4">
-              <div className="border-b pb-2">
-                <h2 className="text-lg font-semibold">{secao.titulo}</h2>
-                <p className="text-xs text-muted-foreground">
+            <section
+              key={secao.chave}
+              className="overflow-hidden rounded-xl border border-primary/30 bg-muted/40 shadow-sm"
+            >
+              <div className="bg-primary px-4 py-3 text-primary-foreground">
+                <h2 className="text-base font-semibold">{secao.titulo}</h2>
+                <p className="text-xs text-primary-foreground/80">
                   {secao.descricao}
                 </p>
               </div>
-              {secao.grupos.map((g) => (
-                <div key={g.chave} className="space-y-3">
-                  {g.titulo && (
-                    <h3
-                      className="text-sm font-medium text-muted-foreground flex items-center gap-2"
-                      style={{ paddingLeft: `${(g.nivel ?? 0) * 12}px` }}
-                    >
-                      {g.titulo}
-                      <span className="text-xs font-normal">
-                        ({g.veiculos.length})
-                      </span>
-                    </h3>
-                  )}
-                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                    {g.veiculos.map((v) => (
-                      <VeiculoCard
-                        key={v.id}
-                        veiculo={v}
-                        onClick={() => abrirEdicao(v)}
-                      />
-                    ))}
-                  </div>
-                </div>
-              ))}
+              {/* Uma grade só por seção: carros de unidades diferentes ficam
+                  lado a lado, cada um com o nome da unidade em cima. */}
+              <div className="grid gap-4 p-3 sm:grid-cols-2 sm:p-4 lg:grid-cols-3 xl:grid-cols-4">
+                {secao.grupos.flatMap((g) =>
+                  g.veiculos.map((v) => (
+                    <div key={v.id} className="flex min-w-0 flex-col gap-1.5">
+                      {secao.grupos.some((x) => x.titulo) && (
+                        <span className="min-h-4 truncate text-xs font-semibold text-foreground/70">
+                          {g.titulo ?? ""}
+                        </span>
+                      )}
+                      <VeiculoCard veiculo={v} onClick={() => abrirEdicao(v)} />
+                    </div>
+                  )),
+                )}
+              </div>
             </section>
           ))}
         </div>

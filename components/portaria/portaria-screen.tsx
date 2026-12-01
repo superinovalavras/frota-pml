@@ -34,7 +34,9 @@ function mesmoDia(iso: string, ref: Date): boolean {
 }
 
 function labelAtraso(fimIso: string, agora: Date): string {
-  const min = Math.floor((agora.getTime() - new Date(fimIso).getTime()) / 60000);
+  const min = Math.floor(
+    (agora.getTime() - new Date(fimIso).getTime()) / 60000,
+  );
   if (min < 60) return `atrasado ${min} min`;
   const h = Math.floor(min / 60);
   const m = min % 60;
@@ -59,6 +61,22 @@ const TOLERANCIA_MS = 15 * 60_000;
 const RELEITURA_MS = 30 * 60_000;
 /** O relógio da tela (atrasos) anda a cada minuto, sem consultar o banco. */
 const RELOGIO_MS = 60_000;
+
+/** "Hoje", "Ontem" ou "seg., 01/12" (com o ano se não for o atual). */
+function rotuloDia(iso: string): string {
+  const d = new Date(iso);
+  const hoje = new Date();
+  const ontem = new Date(hoje);
+  ontem.setDate(hoje.getDate() - 1);
+  if (mesmoDia(iso, hoje)) return "Hoje";
+  if (mesmoDia(iso, ontem)) return "Ontem";
+  return d.toLocaleDateString("pt-BR", {
+    weekday: "short",
+    day: "2-digit",
+    month: "2-digit",
+    ...(d.getFullYear() !== hoje.getFullYear() ? { year: "numeric" } : {}),
+  });
+}
 
 function nomeVeiculo(v: Veiculo | undefined): string {
   if (!v) return "Veículo";
@@ -114,12 +132,15 @@ export function PortariaScreen() {
   const condutorDe = (a: Agendamento): Usuario | undefined =>
     buscarUsuario(a.motoristaId ?? a.solicitanteId);
   const siglaSec = (u: Usuario | undefined): string =>
-    u ? buscarOrgao(u.secretariaId)?.sigla ?? "" : "";
+    u ? (buscarOrgao(u.secretariaId)?.sigla ?? "") : "";
 
   const naRua = useMemo(() => {
     const lista = agendamentos.filter((a) => a.status === "em_andamento");
     return lista
-      .map((a) => ({ a, atrasado: new Date(a.fim).getTime() < agora.getTime() }))
+      .map((a) => ({
+        a,
+        atrasado: new Date(a.fim).getTime() < agora.getTime(),
+      }))
       .sort((x, y) => {
         if (x.atrasado !== y.atrasado) return x.atrasado ? -1 : 1;
         return (x.a.checkinEm ?? x.a.inicio).localeCompare(
@@ -183,12 +204,7 @@ export function PortariaScreen() {
       .filter((a) => {
         const v = veiculoPorId.get(a.veiculoId);
         const u = condutorDe(a);
-        const alvo = [
-          v?.placa,
-          nomeVeiculo(v),
-          u?.nome,
-          a.destino,
-        ]
+        const alvo = [v?.placa, nomeVeiculo(v), u?.nome, a.destino]
           .filter(Boolean)
           .join(" ")
           .toLowerCase();
@@ -199,9 +215,7 @@ export function PortariaScreen() {
   }, [agendamentos, busca, veiculoPorId]);
 
   if (carA || carV) {
-    return (
-      <div className="p-6 text-sm text-muted-foreground">Carregando…</div>
-    );
+    return <div className="p-6 text-sm text-muted-foreground">Carregando…</div>;
   }
 
   return (
@@ -227,7 +241,9 @@ export function PortariaScreen() {
             onClick={() => void atualizar()}
             disabled={atualizando}
           >
-            <RefreshCw className={cn("size-4", atualizando && "animate-spin")} />
+            <RefreshCw
+              className={cn("size-4", atualizando && "animate-spin")}
+            />
             Atualizar
           </Button>
         </div>
@@ -341,14 +357,19 @@ export function PortariaScreen() {
                       </span>
                       <span className="inline-flex items-center gap-1.5">
                         <Clock className="size-4" />
-                        {a.checkinEm ? `saiu ${formatHora(a.checkinEm)}` : "em viagem"}
+                        {a.checkinEm
+                          ? `saiu ${formatHora(a.checkinEm)}`
+                          : "em viagem"}
                         {" · volta prev. "}
                         {formatHora(a.fim)}
                       </span>
                     </div>
                     {u?.telefone && (
                       <div className="mt-3 flex justify-end border-t pt-3">
-                        <TelefoneCopiavel telefone={u.telefone} destaque={atrasado} />
+                        <TelefoneCopiavel
+                          telefone={u.telefone}
+                          destaque={atrasado}
+                        />
                       </div>
                     )}
                   </li>
@@ -423,7 +444,10 @@ export function PortariaScreen() {
                   ? a.kmRetorno - a.kmSaida
                   : undefined;
               return (
-                <div key={a.id} className="flex items-center justify-between gap-3 p-3.5">
+                <div
+                  key={a.id}
+                  className="flex items-center justify-between gap-3 p-3.5"
+                >
                   <div className="min-w-0">
                     <div className="text-sm font-medium">
                       {nomeVeiculo(v)}
@@ -439,8 +463,12 @@ export function PortariaScreen() {
                     </div>
                   </div>
                   <div className="shrink-0 text-right text-xs text-muted-foreground">
-                    <div>
-                      {a.checkoutEm ? formatHora(a.checkoutEm) : formatHora(a.fim)}
+                    <div className="font-medium text-foreground">
+                      {rotuloDia(a.checkoutEm ?? a.fim)}
+                    </div>
+                    <div className="tabular-nums">
+                      {formatHora(a.checkinEm ?? a.inicio)} –{" "}
+                      {formatHora(a.checkoutEm ?? a.fim)}
                     </div>
                     {kmRodados !== undefined && (
                       <div className="inline-flex items-center gap-1 tabular-nums">
@@ -485,7 +513,9 @@ function ListaAviso({
         <h2
           className={cn(
             "text-sm font-medium",
-            forte ? "text-rose-700 dark:text-rose-300" : "text-muted-foreground",
+            forte
+              ? "text-rose-700 dark:text-rose-300"
+              : "text-muted-foreground",
           )}
         >
           {titulo} ({itens.length})
@@ -520,10 +550,16 @@ function ListaAviso({
                   {siglaSec(u) ? ` · ${siglaSec(u)}` : ""}
                   {a.destino ? ` · ${a.destino}` : ""}
                 </div>
-                <div className="text-xs text-muted-foreground">{detalhe(a)}</div>
+                <div className="text-xs text-muted-foreground">
+                  {detalhe(a)}
+                </div>
               </div>
               {u?.telefone && (
-                <TelefoneCopiavel telefone={u.telefone} compacto destaque={forte} />
+                <TelefoneCopiavel
+                  telefone={u.telefone}
+                  compacto
+                  destaque={forte}
+                />
               )}
             </div>
           );
@@ -564,13 +600,17 @@ function Contador({
       <div
         className={cn(
           "flex items-center gap-1.5 text-xs",
-          tom === "rose" ? "text-rose-700 dark:text-rose-300" : "text-muted-foreground",
+          tom === "rose"
+            ? "text-rose-700 dark:text-rose-300"
+            : "text-muted-foreground",
         )}
       >
         {icone}
         {rotulo}
       </div>
-      <div className={cn("mt-0.5 text-2xl font-semibold tabular-nums", corValor)}>
+      <div
+        className={cn("mt-0.5 text-2xl font-semibold tabular-nums", corValor)}
+      >
         {valor}
       </div>
     </div>
