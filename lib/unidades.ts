@@ -1,4 +1,4 @@
-import type { Superintendencia, TipoSubdivisao } from "@/lib/mock/types";
+import type { Secretaria, Superintendencia, TipoSubdivisao } from "@/lib/mock/types";
 
 export const ROTULO_TIPO_SUBDIVISAO: Record<TipoSubdivisao, string> = {
   subsecretaria: "Subsecretaria",
@@ -48,5 +48,59 @@ export function emOrdemDeArvore(
     }
   };
   visitar(null, 0);
+  return saida;
+}
+
+export interface OpcaoUnidade {
+  secretariaId: string;
+  /** null = a secretaria inteira (raiz / frota geral da secretaria). */
+  superintendenciaId: string | null;
+  rotulo: string;
+  nivel: number;
+}
+
+/** Chave estável para usar em <Select>: "sec|sup" (sup vazio = raiz). */
+export function chaveUnidade(sec: string, sup: string | null): string {
+  return `${sec}|${sup ?? ""}`;
+}
+
+export function lerChaveUnidade(chave: string): {
+  secretariaId: string;
+  superintendenciaId: string | null;
+} {
+  const [secretariaId, sup] = chave.split("|");
+  return { secretariaId, superintendenciaId: sup || null };
+}
+
+/**
+ * Unidades (raiz da secretaria + subdivisões) que passam no filtro `pode`,
+ * em ordem de árvore, secretaria por secretaria.
+ */
+export function opcoesDeUnidade(
+  orgaos: Secretaria[],
+  todas: Superintendencia[],
+  pode: (secretariaId: string, sup: string | null) => boolean,
+): OpcaoUnidade[] {
+  const saida: OpcaoUnidade[] = [];
+  for (const o of orgaos) {
+    if (pode(o.id, null)) {
+      saida.push({
+        secretariaId: o.id,
+        superintendenciaId: null,
+        rotulo: `${o.sigla} — secretaria (sem subdivisão)`,
+        nivel: 0,
+      });
+    }
+    for (const { s, nivel } of emOrdemDeArvore(todas, o.id)) {
+      if (pode(o.id, s.id)) {
+        saida.push({
+          secretariaId: o.id,
+          superintendenciaId: s.id,
+          rotulo: `${s.sigla} — ${s.nome}`,
+          nivel: nivel + 1,
+        });
+      }
+    }
+  }
   return saida;
 }

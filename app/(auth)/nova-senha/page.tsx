@@ -35,7 +35,7 @@ export default function NovaSenhaPage() {
       setSucesso(true);
       // Navegação completa (não router.push): recarrega os providers do layout
       // raiz já com a sessão — mesmo motivo do login.
-      setTimeout(() => window.location.assign("/agenda"), 1600);
+      setTimeout(() => window.location.assign("/reservas"), 1600);
     } catch {
       setErro("Falha ao salvar a senha. Tente novamente.");
     } finally {

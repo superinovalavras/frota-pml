@@ -10,9 +10,18 @@ import {
   Users,
   Gauge,
   Filter,
+  DoorOpen,
+  LogIn,
+  LogOut,
+  AlertTriangle,
+  Building2,
+  Repeat,
+  X,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -20,382 +29,837 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 import { useAgendamentos } from "@/lib/store/agendamentos-context";
 import { useVeiculos } from "@/lib/store/veiculos-context";
 import { useUsuarios } from "@/lib/store/usuarios-context";
 import { useOrgaos } from "@/lib/store/orgaos-context";
+import { useSuperintendencias } from "@/lib/store/superintendencias-context";
 import { usePerfil } from "@/lib/perfil-context";
 import { useAcesso } from "@/lib/store/acesso-context";
-import { rotuloStatusAgendamento } from "@/lib/formatters";
-import { ExportarLimpar } from "./exportar-limpar";
-import { MedidorArmazenamento } from "./medidor-armazenamento";
-import type { StatusAgendamento } from "@/lib/mock/types";
+import { rotuloStatusAgendamento, formatDataCurta, formatHora } from "@/lib/formatters";
+import { chaveUnidade, opcoesDeUnidade } from "@/lib/unidades";
+import type { Agendamento, StatusAgendamento, Veiculo } from "@/lib/mock/types";
 
 const TODOS = "todos";
+/** Tolerância para contar saída/devolução como atrasada. */
+const TOLERANCIA_MIN = 15;
 
+type Visao = "frota" | "equipe";
+type Periodo = "mes" | "30d" | "ano" | "tudo" | "personalizado";
+
+const PERIODOS: { valor: Periodo; label: string }[] = [
+  { valor: "mes", label: "Este mês" },
+  { valor: "30d", label: "Últimos 30 dias" },
+  { valor: "ano", label: "Este ano" },
+  { valor: "tudo", label: "Todo o período" },
+  { valor: "personalizado", label: "Personalizado…" },
+];
+
+const STATUS_LIST: StatusAgendamento[] = [
+  "pendente",
+  "confirmado",
+  "em_andamento",
+  "concluido",
+  "cancelado",
+  "substituido",
+];
+
+function horasDe(a: Agendamento): number {
+  return Math.max(
+    0,
+    (new Date(a.fim).getTime() - new Date(a.inicio).getTime()) / 3600000,
+  );
+}
+function kmDe(a: Agendamento): number {
+  if (a.kmSaida === undefined || a.kmRetorno === undefined) return 0;
+  return Math.max(0, a.kmRetorno - a.kmSaida);
+}
+function minutosEntre(depois: string, antes: string): number {
+  return (new Date(depois).getTime() - new Date(antes).getTime()) / 60000;
+}
+const saiuAtrasado = (a: Agendamento) =>
+  !!a.checkinEm && minutosEntre(a.checkinEm, a.inicio) > TOLERANCIA_MIN;
+const devolveuAtrasado = (a: Agendamento) =>
+  !!a.checkoutEm && minutosEntre(a.checkoutEm, a.fim) > TOLERANCIA_MIN;
+
+/** Pessoas (perfis) envolvidas na viagem: solicitante, motorista, passageiros. */
+function envolvidos(a: Agendamento): string[] {
+  const ids = [a.solicitanteId];
+  if (a.motoristaId) ids.push(a.motoristaId);
+  for (const p of a.passageiros ?? []) {
+    if (p.tipo === "usuario") ids.push(p.usuarioId);
+  }
+  return ids;
+}
+
+function intervaloDo(
+  periodo: Periodo,
+  de: string,
+  ate: string,
+): { ini: number; fim: number } {
+  const agora = new Date();
+  const infinito = { ini: -Infinity, fim: Infinity };
+  switch (periodo) {
+    case "mes":
+      return {
+        ini: new Date(agora.getFullYear(), agora.getMonth(), 1).getTime(),
+        fim: new Date(agora.getFullYear(), agora.getMonth() + 1, 1).getTime(),
+      };
+    case "30d":
+      return { ini: agora.getTime() - 30 * 86400000, fim: agora.getTime() };
+    case "ano":
+      return {
+        ini: new Date(agora.getFullYear(), 0, 1).getTime(),
+        fim: new Date(agora.getFullYear() + 1, 0, 1).getTime(),
+      };
+    case "personalizado":
+      return {
+        ini: de ? new Date(`${de}T00:00:00`).getTime() : -Infinity,
+        fim: ate ? new Date(`${ate}T23:59:59`).getTime() : Infinity,
+      };
+    default:
+      return infinito;
+  }
+}
+
+/**
+ * Relatórios.
+ * - "Frota que você gere": reservas dos veículos que a pessoa GERE
+ *   (responsável pela unidade do carro, frota geral ou Master). Frota geral
+ *   e Master veem todas as secretarias, com a comparação entre elas.
+ * - "Uso pela sua equipe": viagens das pessoas do galho do gestor em
+ *   qualquer carro, inclusive emprestado de outra unidade ou secretaria.
+ */
 export function RelatoriosScreen() {
   const { agendamentos } = useAgendamentos();
   const { veiculos } = useVeiculos();
-  const { buscarPorId: buscarUsuario, usuarios } = useUsuarios();
-  const { orgaos } = useOrgaos();
+  const { usuarios, buscarPorId: buscarUsuario } = useUsuarios();
+  const { orgaos, buscarPorId: buscarOrgao } = useOrgaos();
+  const { superintendencias, buscarPorId: buscarSub } = useSuperintendencias();
   const { usuario } = usePerfil();
-  const { visiveis: visiveisPara } = useAcesso();
+  const acesso = useAcesso();
 
-  const [filtroVeiculo, setFiltroVeiculo] = useState(TODOS);
-  const [filtroUsuario, setFiltroUsuario] = useState(TODOS);
-  const [filtroOrgao, setFiltroOrgao] = useState(TODOS);
-
-  const visiveis = useMemo(
-    () => visiveisPara(veiculos),
-    [veiculos, visiveisPara],
+  const temEquipe = acesso.dados.responsaveis.some(
+    (r) => r.profileId === usuario.id,
   );
-  const idsVisiveis = useMemo(
-    () => new Set(visiveis.map((v) => v.id)),
-    [visiveis],
-  );
-  const ags = useMemo(() => {
-    return agendamentos.filter((a) => {
-      if (!idsVisiveis.has(a.veiculoId)) return false;
-      if (filtroVeiculo !== TODOS && a.veiculoId !== filtroVeiculo) return false;
-      if (
-        filtroUsuario !== TODOS &&
-        a.solicitanteId !== filtroUsuario &&
-        a.motoristaId !== filtroUsuario
-      ) {
-        return false;
-      }
-      if (filtroOrgao !== TODOS) {
-        const v = veiculos.find((x) => x.id === a.veiculoId);
-        if (!v || v.secretariaId !== filtroOrgao) return false;
-      }
-      return true;
-    });
-  }, [
-    agendamentos,
-    idsVisiveis,
-    veiculos,
-    filtroVeiculo,
-    filtroUsuario,
-    filtroOrgao,
-  ]);
+  const podeFrota = acesso.frotaGeral || temEquipe;
 
-  const usuariosOrdenados = useMemo(
+  const [visao, setVisao] = useState<Visao>(podeFrota ? "frota" : "equipe");
+  const [periodo, setPeriodo] = useState<Periodo>("mes");
+  const [de, setDe] = useState("");
+  const [ate, setAte] = useState("");
+  const [fSecretaria, setFSecretaria] = useState(TODOS);
+  const [fUnidade, setFUnidade] = useState(TODOS);
+  const [fVeiculo, setFVeiculo] = useState(TODOS);
+  const [fPessoa, setFPessoa] = useState(TODOS);
+  const [fStatus, setFStatus] = useState(TODOS);
+  // "Agora" fixo ao abrir a tela (Date.now() no render é impuro).
+  const [agoraRef] = useState(() => Date.now());
+
+  function limparFiltros() {
+    setPeriodo("mes");
+    setDe("");
+    setAte("");
+    setFSecretaria(TODOS);
+    setFUnidade(TODOS);
+    setFVeiculo(TODOS);
+    setFPessoa(TODOS);
+    setFStatus(TODOS);
+  }
+  function trocarVisao(v: Visao) {
+    setVisao(v);
+    setFSecretaria(TODOS);
+    setFUnidade(TODOS);
+    setFVeiculo(TODOS);
+    setFPessoa(TODOS);
+  }
+
+  const veiculoPorId = useMemo(
+    () => new Map(veiculos.map((v) => [v.id, v])),
+    [veiculos],
+  );
+
+  // ---- Escopo da visão (antes dos filtros) --------------------------------
+  const geridos = useMemo(
+    () => veiculos.filter((v) => acesso.gereVeiculo(v)),
+    [veiculos, acesso],
+  );
+  const equipe = useMemo(
     () =>
-      usuarios.slice().sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")),
-    [usuarios],
+      usuarios.filter(
+        (u) =>
+          u.id === usuario.id ||
+          acesso.gereUnidade(u.secretariaId, u.superintendenciaId),
+      ),
+    [usuarios, acesso, usuario.id],
   );
+  const idsEquipe = useMemo(() => new Set(equipe.map((u) => u.id)), [equipe]);
 
-  const agora = new Date();
-  const mesAtual = agora.getMonth();
-  const anoAtual = agora.getFullYear();
-  const noMes = ags.filter((a) => {
-    const d = new Date(a.inicio);
-    return d.getMonth() === mesAtual && d.getFullYear() === anoAtual;
-  });
+  const escopo = useMemo(() => {
+    if (visao === "frota") {
+      const ids = new Set(geridos.map((v) => v.id));
+      return agendamentos.filter((a) => ids.has(a.veiculoId));
+    }
+    return agendamentos.filter((a) =>
+      envolvidos(a).some((id) => idsEquipe.has(id)),
+    );
+  }, [visao, geridos, agendamentos, idsEquipe]);
 
-  const concluidos = ags.filter((a) => a.status === "concluido");
-  const ativosOuConfirmados = ags.filter(
-    (a) =>
-      a.status === "confirmado" ||
-      a.status === "em_andamento" ||
-      a.status === "pendente",
-  );
+  // ---- Opções dos filtros -------------------------------------------------
+  const secretariasNoEscopo = useMemo(() => {
+    const ids = new Set(geridos.map((v) => v.secretariaId));
+    return orgaos.filter((o) => ids.has(o.id));
+  }, [geridos, orgaos]);
+  const multiSecretaria = visao === "frota" && secretariasNoEscopo.length > 1;
 
-  const horasReservadas = ags.reduce((tot, a) => {
-    const h =
-      (new Date(a.fim).getTime() - new Date(a.inicio).getTime()) / 3600000;
-    return tot + Math.max(0, h);
-  }, 0);
+  const opcoesUnidade = useMemo(() => {
+    if (visao === "frota") {
+      const chaves = new Set(
+        geridos
+          .filter((v) => fSecretaria === TODOS || v.secretariaId === fSecretaria)
+          .map((v) => chaveUnidade(v.secretariaId, v.superintendenciaId)),
+      );
+      return opcoesDeUnidade(orgaos, superintendencias, (sec, sup) =>
+        chaves.has(chaveUnidade(sec, sup)),
+      );
+    }
+    return opcoesDeUnidade(orgaos, superintendencias, acesso.gereUnidade);
+  }, [visao, geridos, fSecretaria, orgaos, superintendencias, acesso]);
 
-  const horasMes = noMes.reduce((tot, a) => {
-    const h =
-      (new Date(a.fim).getTime() - new Date(a.inicio).getTime()) / 3600000;
-    return tot + Math.max(0, h);
-  }, 0);
+  const opcoesVeiculo = useMemo(() => {
+    const base: Veiculo[] =
+      visao === "frota"
+        ? geridos
+        : Array.from(new Set(escopo.map((a) => a.veiculoId)))
+            .map((id) => veiculoPorId.get(id))
+            .filter((v): v is Veiculo => !!v);
+    return base
+      .filter((v) => fSecretaria === TODOS || v.secretariaId === fSecretaria)
+      .sort((a, b) => a.placa.localeCompare(b.placa));
+  }, [visao, geridos, escopo, veiculoPorId, fSecretaria]);
 
-  // Km rodados (derivado de check-in/out registrado)
-  const somarKm = (lista: typeof ags) =>
-    lista.reduce((tot, a) => {
-      if (a.kmSaida === undefined || a.kmRetorno === undefined) return tot;
-      return tot + Math.max(0, a.kmRetorno - a.kmSaida);
-    }, 0);
-  const kmRodadosMes = somarKm(noMes);
-  const kmRodadosTotal = somarKm(ags);
+  const opcoesPessoa = useMemo(() => {
+    const ids =
+      visao === "equipe"
+        ? equipe.map((u) => u.id)
+        : Array.from(
+            new Set(
+              escopo.flatMap((a) =>
+                a.motoristaId ? [a.solicitanteId, a.motoristaId] : [a.solicitanteId],
+              ),
+            ),
+          );
+    return ids
+      .map((id) => buscarUsuario(id))
+      .filter((u): u is NonNullable<typeof u> => !!u)
+      .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  }, [visao, equipe, escopo, buscarUsuario]);
 
-  // Distribuição por status
-  const statusList: StatusAgendamento[] = [
-    "pendente",
-    "confirmado",
-    "em_andamento",
-    "concluido",
-    "cancelado",
-    "substituido",
-  ];
-  const porStatus = statusList.map((s) => ({
+  // ---- Aplica os filtros --------------------------------------------------
+  const { ini, fim } = intervaloDo(periodo, de, ate);
+  const noPeriodo = (iso?: string) => {
+    if (!iso) return false;
+    const t = new Date(iso).getTime();
+    return t >= ini && t < fim;
+  };
+
+  /** Filtros que não são de data (servem para reservas e movimentos). */
+  const passaFiltros = (a: Agendamento): boolean => {
+    const v = veiculoPorId.get(a.veiculoId);
+    if (fStatus !== TODOS && a.status !== fStatus) return false;
+    if (fVeiculo !== TODOS && a.veiculoId !== fVeiculo) return false;
+    if (fSecretaria !== TODOS && v?.secretariaId !== fSecretaria) return false;
+    if (fPessoa !== TODOS && !envolvidos(a).includes(fPessoa)) return false;
+    if (fUnidade !== TODOS) {
+      if (visao === "frota") {
+        if (!v || chaveUnidade(v.secretariaId, v.superintendenciaId) !== fUnidade) {
+          return false;
+        }
+      } else {
+        const daUnidade = envolvidos(a).some((id) => {
+          const u = buscarUsuario(id);
+          return (
+            !!u &&
+            idsEquipe.has(id) &&
+            chaveUnidade(u.secretariaId, u.superintendenciaId) === fUnidade
+          );
+        });
+        if (!daUnidade) return false;
+      }
+    }
+    return true;
+  };
+
+  const filtradosSemData = escopo.filter(passaFiltros);
+  const ags = filtradosSemData.filter((a) => noPeriodo(a.inicio));
+
+  // ---- Números -------------------------------------------------------------
+  const horas = ags.reduce((t, a) => t + horasDe(a), 0);
+  const km = ags.reduce((t, a) => t + kmDe(a), 0);
+  const concluidas = ags.filter((a) => a.status === "concluido").length;
+  const canceladas = ags.filter((a) => a.status === "cancelado").length;
+  const ativas = ags.filter((a) =>
+    ["pendente", "confirmado", "em_andamento"].includes(a.status),
+  ).length;
+
+  /** Na visão equipe: o carro é de fora do galho (emprestado)? */
+  const deFora = (a: Agendamento) => {
+    const v = veiculoPorId.get(a.veiculoId);
+    return !v || !acesso.gereUnidade(v.secretariaId, v.superintendenciaId);
+  };
+  const emprestadas = visao === "equipe" ? ags.filter(deFora).length : 0;
+
+  const porStatus = STATUS_LIST.map((s) => ({
     status: s,
     qtd: ags.filter((a) => a.status === s).length,
   }));
-  const maxStatus = Math.max(1, ...porStatus.map((s) => s.qtd));
 
-  // Top veículos
-  const usoVeiculo = new Map<string, number>();
-  for (const a of ags) {
-    usoVeiculo.set(a.veiculoId, (usoVeiculo.get(a.veiculoId) ?? 0) + 1);
-  }
-  const topVeiculos = Array.from(usoVeiculo.entries())
-    .sort((a, b) => b[1] - a[1])
+  const contar = <K,>(chaves: K[]) => {
+    const m = new Map<K, number>();
+    for (const k of chaves) m.set(k, (m.get(k) ?? 0) + 1);
+    return Array.from(m.entries()).sort((a, b) => b[1] - a[1]);
+  };
+  const topVeiculos = contar(ags.map((a) => a.veiculoId))
     .slice(0, 5)
-    .map(([vid, qtd]) => ({
-      veiculo: veiculos.find((v) => v.id === vid),
+    .map(([id, qtd]) => ({ rotulo: rotuloVeiculo(veiculoPorId.get(id)), qtd }));
+  const topDestinos = contar(ags.map((a) => a.destino.trim() || "—"))
+    .slice(0, 5)
+    .map(([rotulo, qtd]) => ({ rotulo, qtd }));
+  const topPessoas = contar(
+    visao === "equipe"
+      ? ags.flatMap((a) => envolvidos(a).filter((id) => idsEquipe.has(id)))
+      : ags.map((a) => a.solicitanteId),
+  )
+    .slice(0, 5)
+    .map(([id, qtd]) => ({
+      rotulo: buscarUsuario(id)?.nome ?? "Pessoa de outra secretaria",
       qtd,
     }));
-  const maxVeiculo = Math.max(1, ...topVeiculos.map((v) => v.qtd));
 
-  // Top destinos
-  const destinos = new Map<string, number>();
-  for (const a of ags) {
-    const k = a.destino.trim() || "—";
-    destinos.set(k, (destinos.get(k) ?? 0) + 1);
-  }
-  const topDestinos = Array.from(destinos.entries())
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 5);
-  const maxDestino = Math.max(1, ...topDestinos.map(([, q]) => q));
+  // ---- Comparação entre secretarias (frota geral / Master) ----------------
+  const comparacao = multiSecretaria
+    ? secretariasNoEscopo
+        .filter((o) => fSecretaria === TODOS || o.id === fSecretaria)
+        .map((o) => {
+          const daSec = ags.filter(
+            (a) => veiculoPorId.get(a.veiculoId)?.secretariaId === o.id,
+          );
+          return {
+            id: o.id,
+            sigla: o.sigla,
+            nome: o.nome,
+            veiculos: geridos.filter((v) => v.secretariaId === o.id).length,
+            reservas: daSec.length,
+            concluidas: daSec.filter((a) => a.status === "concluido").length,
+            horas: daSec.reduce((t, a) => t + horasDe(a), 0),
+            km: daSec.reduce((t, a) => t + kmDe(a), 0),
+            atrasos: daSec.filter(devolveuAtrasado).length,
+          };
+        })
+        .sort((a, b) => b.reservas - a.reservas)
+    : [];
 
-  // Top solicitantes
-  const solics = new Map<string, number>();
-  for (const a of ags) {
-    solics.set(a.solicitanteId, (solics.get(a.solicitanteId) ?? 0) + 1);
+  // ---- Movimentação da portaria -------------------------------------------
+  const agora = agoraRef;
+  const saidas = filtradosSemData.filter((a) => noPeriodo(a.checkinEm));
+  const retornos = filtradosSemData.filter((a) => noPeriodo(a.checkoutEm));
+  const saidasAtrasadas = saidas.filter(saiuAtrasado);
+  const devolucoesAtrasadas = retornos.filter(devolveuAtrasado);
+  const foraAtrasados = filtradosSemData.filter(
+    (a) =>
+      a.status === "em_andamento" &&
+      !a.checkoutEm &&
+      new Date(a.fim).getTime() + TOLERANCIA_MIN * 60000 < agora,
+  );
+  const movimentos = [
+    ...saidas.map((a) => ({
+      a,
+      tipo: "saida" as const,
+      em: a.checkinEm!,
+      atraso: saiuAtrasado(a) ? minutosEntre(a.checkinEm!, a.inicio) : 0,
+    })),
+    ...retornos.map((a) => ({
+      a,
+      tipo: "retorno" as const,
+      em: a.checkoutEm!,
+      atraso: devolveuAtrasado(a) ? minutosEntre(a.checkoutEm!, a.fim) : 0,
+    })),
+  ]
+    .sort((x, y) => new Date(y.em).getTime() - new Date(x.em).getTime())
+    .slice(0, 12);
+
+  // ---- Viagens da equipe (lista) ------------------------------------------
+  const viagensEquipe =
+    visao === "equipe"
+      ? ags
+          .slice()
+          .sort(
+            (a, b) => new Date(b.inicio).getTime() - new Date(a.inicio).getTime(),
+          )
+      : [];
+
+  const filtrosAtivos =
+    periodo !== "mes" ||
+    [fSecretaria, fUnidade, fVeiculo, fPessoa, fStatus].some((f) => f !== TODOS);
+
+  function rotuloVeiculo(v?: Veiculo): string {
+    if (!v) return "Veículo de outra secretaria";
+    return `${[v.marca, v.modelo].filter(Boolean).join(" ")} · ${v.placa}`;
   }
-  const topSolicitantes = Array.from(solics.entries())
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 5)
-    .map(([uid, qtd]) => ({ usuario: buscarUsuario(uid), qtd }));
-  const maxSolic = Math.max(1, ...topSolicitantes.map((s) => s.qtd));
+  function rotuloUnidadeVeiculo(v?: Veiculo): string {
+    if (!v) return "";
+    const sec = buscarOrgao(v.secretariaId)?.sigla ?? "";
+    const sub = v.superintendenciaId ? buscarSub(v.superintendenciaId)?.sigla : "";
+    return sub ? `${sec} › ${sub}` : sec;
+  }
 
   return (
     <div className="p-4 md:p-6 space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Relatórios</h1>
-        <p className="text-sm text-muted-foreground">
-          Visão analítica da frota — escopo limitado aos veículos visíveis ao
-          seu perfil.
-        </p>
-      </div>
-
-      {usuario.perfil === "master" && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <MedidorArmazenamento />
-          <ExportarLimpar />
+      <div className="flex items-end justify-between gap-3 flex-wrap">
+        <div>
+          <h1 className="text-2xl font-semibold">Relatórios</h1>
+          <p className="text-sm text-muted-foreground max-w-2xl">
+            {visao === "frota"
+              ? acesso.frotaGeral
+                ? "Reservas e movimentação dos veículos de todas as secretarias."
+                : "Reservas e movimentação dos veículos que você gere."
+              : "Viagens das pessoas da sua equipe, em qualquer carro — inclusive os emprestados de outras unidades."}
+          </p>
         </div>
-      )}
+        {podeFrota && temEquipe && (
+          <div
+            role="tablist"
+            aria-label="Visão do relatório"
+            className="inline-flex rounded-full border bg-muted/40 p-1"
+          >
+            <BotaoVisao ativo={visao === "frota"} onClick={() => trocarVisao("frota")}>
+              <Car className="size-4" />
+              Frota que você gere
+            </BotaoVisao>
+            <BotaoVisao ativo={visao === "equipe"} onClick={() => trocarVisao("equipe")}>
+              <Users className="size-4" />
+              Uso pela sua equipe
+            </BotaoVisao>
+          </div>
+        )}
+      </div>
 
       {/* Filtros */}
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
-          <Filter className="size-4" />
-          Filtrar:
-        </span>
-        <Select value={filtroVeiculo} onValueChange={setFiltroVeiculo}>
-          <SelectTrigger className="w-full sm:w-auto sm:min-w-[180px]">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={TODOS}>Todos os veículos</SelectItem>
-            {visiveis.map((v) => (
-              <SelectItem key={v.id} value={v.id}>
-                {v.placa} — {v.modelo}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select value={filtroUsuario} onValueChange={setFiltroUsuario}>
-          <SelectTrigger className="w-full sm:w-auto sm:min-w-[180px]">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={TODOS}>Todos os usuários</SelectItem>
-            {usuariosOrdenados.map((u) => (
-              <SelectItem key={u.id} value={u.id}>
-                {u.nome}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select value={filtroOrgao} onValueChange={setFiltroOrgao}>
-          <SelectTrigger className="w-full sm:w-auto sm:min-w-[180px]">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={TODOS}>Todos os órgãos</SelectItem>
-            {orgaos.map((o) => (
-              <SelectItem key={o.id} value={o.id}>
-                {o.sigla} — {o.nome}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      <Card>
+        <CardContent className="p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="flex items-center gap-1.5 text-sm font-medium">
+              <Filter className="size-4" />
+              Filtros
+            </span>
+            {filtrosAtivos && (
+              <Button variant="ghost" size="sm" onClick={limparFiltros}>
+                <X className="size-3.5" />
+                Limpar
+              </Button>
+            )}
+          </div>
+          <div className="grid gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+            <Filtro rotulo="Período">
+              <Select value={periodo} onValueChange={(v) => setPeriodo(v as Periodo)}>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {PERIODOS.map((p) => (
+                    <SelectItem key={p.valor} value={p.valor}>
+                      {p.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Filtro>
+            {multiSecretaria && (
+              <Filtro rotulo="Secretaria">
+                <Select
+                  value={fSecretaria}
+                  onValueChange={(v) => {
+                    setFSecretaria(v);
+                    setFUnidade(TODOS);
+                    setFVeiculo(TODOS);
+                  }}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={TODOS}>Todas</SelectItem>
+                    {secretariasNoEscopo.map((o) => (
+                      <SelectItem key={o.id} value={o.id}>
+                        {o.sigla} — {o.nome}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Filtro>
+            )}
+            {opcoesUnidade.length > 1 && (
+              <Filtro rotulo={visao === "frota" ? "Unidade do veículo" : "Unidade da pessoa"}>
+                <Select value={fUnidade} onValueChange={setFUnidade}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={TODOS}>Todas</SelectItem>
+                    {opcoesUnidade.map((o) => {
+                      const k = chaveUnidade(o.secretariaId, o.superintendenciaId);
+                      return (
+                        <SelectItem key={k} value={k}>
+                          {"  ".repeat(o.nivel)}
+                          {o.rotulo}
+                        </SelectItem>
+                      );
+                    })}
+                  </SelectContent>
+                </Select>
+              </Filtro>
+            )}
+            <Filtro rotulo="Veículo">
+              <Select value={fVeiculo} onValueChange={setFVeiculo}>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={TODOS}>Todos</SelectItem>
+                  {opcoesVeiculo.map((v) => (
+                    <SelectItem key={v.id} value={v.id}>
+                      {v.placa} — {v.modelo}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Filtro>
+            <Filtro rotulo="Pessoa">
+              <Select value={fPessoa} onValueChange={setFPessoa}>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={TODOS}>Todas</SelectItem>
+                  {opcoesPessoa.map((u) => (
+                    <SelectItem key={u.id} value={u.id}>
+                      {u.nome}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Filtro>
+            <Filtro rotulo="Status">
+              <Select value={fStatus} onValueChange={setFStatus}>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={TODOS}>Todos</SelectItem>
+                  {STATUS_LIST.map((s) => (
+                    <SelectItem key={s} value={s}>
+                      {rotuloStatusAgendamento(s)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Filtro>
+          </div>
+          {periodo === "personalizado" && (
+            <div className="flex flex-wrap items-end gap-2">
+              <Filtro rotulo="De">
+                <Input type="date" value={de} onChange={(e) => setDe(e.target.value)} />
+              </Filtro>
+              <Filtro rotulo="Até">
+                <Input type="date" value={ate} onChange={(e) => setAte(e.target.value)} />
+              </Filtro>
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       {/* KPIs */}
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
+        <Kpi icon={CalendarCheck} label="Reservas" valor={ags.length} sub={`${ativas} ativas`} />
+        <Kpi icon={Clock} label="Horas reservadas" valor={`${horas.toFixed(1)}h`} />
+        <Kpi icon={Gauge} label="Km rodados" valor={`${km.toLocaleString("pt-BR")} km`} />
+        <Kpi icon={TrendingUp} label="Concluídas" valor={concluidas} sub={`${canceladas} canceladas`} />
+        {visao === "frota" ? (
+          <Kpi
+            icon={Car}
+            label="Veículos"
+            valor={opcoesVeiculo.length}
+            sub={`${opcoesVeiculo.filter((v) => v.status === "em_uso").length} em uso agora`}
+          />
+        ) : (
+          <Kpi
+            icon={Repeat}
+            label="Em carros de fora"
+            valor={emprestadas}
+            sub="de outra unidade ou secretaria"
+          />
+        )}
         <Kpi
-          icon={CalendarCheck}
-          label="Reservas no mês"
-          valor={noMes.length}
-          sub={`${ags.length} no total`}
-        />
-        <Kpi
-          icon={Clock}
-          label="Horas reservadas no mês"
-          valor={`${horasMes.toFixed(1)}h`}
-          sub={`${horasReservadas.toFixed(1)}h acumulado`}
-        />
-        <Kpi
-          icon={TrendingUp}
-          label="Concluídas"
-          valor={concluidos.length}
-          sub={`${ativosOuConfirmados.length} ativas`}
-        />
-        <Kpi
-          icon={Car}
-          label="Veículos da frota"
-          valor={visiveis.length}
-          sub={`${visiveis.filter((v) => v.status === "em_uso").length} em uso`}
-        />
-        <Kpi
-          icon={Gauge}
-          label="Km rodados no mês"
-          valor={`${kmRodadosMes.toLocaleString("pt-BR")} km`}
-          sub={`${kmRodadosTotal.toLocaleString("pt-BR")} km acumulado`}
+          icon={AlertTriangle}
+          label="Devoluções atrasadas"
+          valor={devolucoesAtrasadas.length}
+          sub={`${foraAtrasados.length} ainda fora`}
         />
       </div>
 
+      {comparacao.length > 1 && (
+        <Card>
+          <CardContent className="p-6">
+            <h3 className="font-semibold mb-4 flex items-center gap-2">
+              <Building2 className="size-4" />
+              Comparação entre secretarias
+            </h3>
+            <div className="overflow-x-auto -mx-2">
+              <table className="w-full text-sm min-w-[560px]">
+                <thead>
+                  <tr className="text-left text-xs text-muted-foreground uppercase tracking-wide">
+                    <th className="px-2 py-2 font-medium">Secretaria</th>
+                    <th className="px-2 py-2 font-medium text-right">Veículos</th>
+                    <th className="px-2 py-2 font-medium text-right">Reservas</th>
+                    <th className="px-2 py-2 font-medium text-right">Concluídas</th>
+                    <th className="px-2 py-2 font-medium text-right">Horas</th>
+                    <th className="px-2 py-2 font-medium text-right">Km</th>
+                    <th className="px-2 py-2 font-medium text-right">Devol. atrasadas</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {comparacao.map((c) => {
+                    const max = Math.max(1, ...comparacao.map((x) => x.reservas));
+                    return (
+                      <tr
+                        key={c.id}
+                        className="hover:bg-muted/30 cursor-pointer"
+                        onClick={() => setFSecretaria(c.id)}
+                        title={`Filtrar por ${c.nome}`}
+                      >
+                        <td className="px-2 py-2">
+                          <div className="font-medium">{c.sigla}</div>
+                          <div className="mt-1 w-32">
+                            <Barra porcentagem={(c.reservas / max) * 100} cor="bg-primary" />
+                          </div>
+                        </td>
+                        <td className="px-2 py-2 text-right font-mono">{c.veiculos}</td>
+                        <td className="px-2 py-2 text-right font-mono">{c.reservas}</td>
+                        <td className="px-2 py-2 text-right font-mono">{c.concluidas}</td>
+                        <td className="px-2 py-2 text-right font-mono">{c.horas.toFixed(1)}</td>
+                        <td className="px-2 py-2 text-right font-mono">
+                          {c.km.toLocaleString("pt-BR")}
+                        </td>
+                        <td
+                          className={cn(
+                            "px-2 py-2 text-right font-mono",
+                            c.atrasos > 0 && "text-destructive",
+                          )}
+                        >
+                          {c.atrasos}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Status distribution */}
         <Card>
           <CardContent className="p-6">
             <h3 className="font-semibold mb-4">Reservas por status</h3>
-            <ul className="space-y-3">
-              {porStatus.map((s) => (
-                <li key={s.status} className="space-y-1">
-                  <div className="flex items-center justify-between text-sm">
-                    <span>{rotuloStatusAgendamento(s.status)}</span>
-                    <span className="font-mono text-muted-foreground">
-                      {s.qtd}
-                    </span>
-                  </div>
-                  <Barra
-                    porcentagem={(s.qtd / maxStatus) * 100}
-                    cor={corPorStatus(s.status)}
-                  />
-                </li>
-              ))}
-            </ul>
+            <ListaBarras
+              itens={porStatus.map((s) => ({
+                rotulo: rotuloStatusAgendamento(s.status),
+                qtd: s.qtd,
+                cor: corPorStatus(s.status),
+              }))}
+            />
           </CardContent>
         </Card>
-
-        {/* Top veículos */}
         <Card>
           <CardContent className="p-6">
             <h3 className="font-semibold mb-4 flex items-center gap-2">
               <Car className="size-4" />
               Veículos mais reservados
             </h3>
-            {topVeiculos.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                Sem reservas registradas.
-              </p>
-            ) : (
-              <ul className="space-y-3">
-                {topVeiculos.map((v, i) => (
-                  <li key={i} className="space-y-1">
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="truncate">
-                        {v.veiculo
-                          ? `${[v.veiculo.marca, v.veiculo.modelo]
-                              .filter(Boolean)
-                              .join(" ")} · ${v.veiculo.placa}`
-                          : "Veículo removido"}
-                      </span>
-                      <Badge variant="secondary" className="font-mono">
-                        {v.qtd}
-                      </Badge>
-                    </div>
-                    <Barra
-                      porcentagem={(v.qtd / maxVeiculo) * 100}
-                      cor="bg-primary"
-                    />
-                  </li>
-                ))}
-              </ul>
-            )}
+            <ListaBarras itens={topVeiculos.map((x) => ({ ...x, cor: "bg-primary" }))} />
           </CardContent>
         </Card>
-
-        {/* Top destinos */}
         <Card>
           <CardContent className="p-6">
             <h3 className="font-semibold mb-4 flex items-center gap-2">
               <MapPin className="size-4" />
               Destinos mais frequentes
             </h3>
-            {topDestinos.length === 0 ? (
-              <p className="text-sm text-muted-foreground">—</p>
-            ) : (
-              <ul className="space-y-3">
-                {topDestinos.map(([dest, qtd]) => (
-                  <li key={dest} className="space-y-1">
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="truncate">{dest}</span>
-                      <Badge variant="secondary" className="font-mono">
-                        {qtd}
-                      </Badge>
-                    </div>
-                    <Barra
-                      porcentagem={(qtd / maxDestino) * 100}
-                      cor="bg-amber-400"
-                    />
-                  </li>
-                ))}
-              </ul>
-            )}
+            <ListaBarras itens={topDestinos.map((x) => ({ ...x, cor: "bg-amber-400" }))} />
           </CardContent>
         </Card>
-
-        {/* Top solicitantes */}
         <Card>
           <CardContent className="p-6">
             <h3 className="font-semibold mb-4 flex items-center gap-2">
               <Users className="size-4" />
-              Maiores solicitantes
+              {visao === "equipe" ? "Quem mais viajou" : "Maiores solicitantes"}
             </h3>
-            {topSolicitantes.length === 0 ? (
-              <p className="text-sm text-muted-foreground">—</p>
-            ) : (
-              <ul className="space-y-3">
-                {topSolicitantes.map((s, i) => (
-                  <li key={i} className="space-y-1">
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="truncate">
-                        {s.usuario?.nome ?? "Usuário removido"}
-                      </span>
-                      <Badge variant="secondary" className="font-mono">
-                        {s.qtd}
-                      </Badge>
-                    </div>
-                    <Barra
-                      porcentagem={(s.qtd / maxSolic) * 100}
-                      cor="bg-sky-500"
-                    />
-                  </li>
-                ))}
-              </ul>
-            )}
+            <ListaBarras itens={topPessoas.map((x) => ({ ...x, cor: "bg-sky-500" }))} />
           </CardContent>
         </Card>
       </div>
+
+      {/* Portaria */}
+      <Card>
+        <CardContent className="p-6 space-y-4">
+          <h3 className="font-semibold flex items-center gap-2">
+            <DoorOpen className="size-4" />
+            Movimentação da portaria
+          </h3>
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+            <MiniNumero rotulo="Saídas" valor={saidas.length} />
+            <MiniNumero rotulo="Retornos" valor={retornos.length} />
+            <MiniNumero rotulo="Saídas atrasadas" valor={saidasAtrasadas.length} alerta />
+            <MiniNumero rotulo="Devoluções atrasadas" valor={devolucoesAtrasadas.length} alerta />
+            <MiniNumero rotulo="Atrasados ainda fora" valor={foraAtrasados.length} alerta />
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Atraso = mais de {TOLERANCIA_MIN} min depois do horário reservado.
+          </p>
+          {movimentos.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Nenhuma saída ou retorno no período.
+            </p>
+          ) : (
+            <ul className="divide-y border rounded-lg">
+              {movimentos.map(({ a, tipo, em, atraso }) => {
+                const v = veiculoPorId.get(a.veiculoId);
+                const quem = buscarUsuario(a.motoristaId ?? a.solicitanteId);
+                return (
+                  <li key={`${a.id}-${tipo}`} className="flex items-center gap-3 px-3 py-2 text-sm">
+                    {tipo === "saida" ? (
+                      <LogOut className="size-4 text-primary shrink-0" />
+                    ) : (
+                      <LogIn className="size-4 text-emerald-600 shrink-0" />
+                    )}
+                    <span className="w-28 shrink-0 text-muted-foreground text-xs">
+                      {formatDataCurta(new Date(em))} {formatHora(em)}
+                    </span>
+                    <span className="flex-1 min-w-0 truncate">
+                      {tipo === "saida" ? "Saída" : "Retorno"} ·{" "}
+                      {v ? v.placa : "veículo de outra secretaria"}
+                      {quem ? ` · ${quem.nome}` : ""}
+                    </span>
+                    {atraso > 0 && (
+                      <Badge variant="outline" className="border-destructive/40 text-destructive shrink-0">
+                        +{Math.round(atraso)} min
+                      </Badge>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+
+      {visao === "equipe" && (
+        <Card>
+          <CardContent className="p-6 space-y-3">
+            <h3 className="font-semibold flex items-center gap-2">
+              <Users className="size-4" />
+              Viagens da equipe
+              <span className="text-xs font-normal text-muted-foreground">
+                ({viagensEquipe.length})
+              </span>
+            </h3>
+            {viagensEquipe.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Nenhuma viagem no período.</p>
+            ) : (
+              <ul className="divide-y border rounded-lg">
+                {viagensEquipe.slice(0, 100).map((a) => {
+                  const v = veiculoPorId.get(a.veiculoId);
+                  const daEquipe = envolvidos(a)
+                    .filter((id) => idsEquipe.has(id))
+                    .map((id) =>
+                      buscarUsuario(id)?.nome.split(" ").slice(0, 2).join(" "),
+                    )
+                    .filter(Boolean);
+                  return (
+                    <li key={a.id} className="px-3 py-2 text-sm flex items-center gap-3 flex-wrap">
+                      <span className="w-24 shrink-0 text-xs text-muted-foreground">
+                        {formatDataCurta(new Date(a.inicio))}
+                      </span>
+                      <span className="flex-1 min-w-[180px] truncate">
+                        <span className="font-medium">{a.destino || "—"}</span>
+                        <span className="text-muted-foreground">
+                          {" "}· {Array.from(new Set(daEquipe)).join(", ")}
+                        </span>
+                      </span>
+                      <span className="text-xs text-muted-foreground truncate">
+                        {rotuloVeiculo(v)}
+                        {v ? ` (${rotuloUnidadeVeiculo(v)})` : ""}
+                      </span>
+                      {deFora(a) && (
+                        <Badge variant="secondary" className="text-[10px]">
+                          emprestado
+                        </Badge>
+                      )}
+                      <Badge variant="outline" className="text-[10px]">
+                        {rotuloStatusAgendamento(a.status)}
+                      </Badge>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            {viagensEquipe.length > 100 && (
+              <p className="text-xs text-muted-foreground">
+                Mostrando as 100 mais recentes. Use os filtros para refinar.
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      )}
     </div>
+  );
+}
+
+function BotaoVisao({
+  ativo,
+  onClick,
+  children,
+}: {
+  ativo: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={ativo}
+      onClick={onClick}
+      className={cn(
+        "inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-sm font-medium transition-colors",
+        ativo
+          ? "bg-background text-primary shadow-sm"
+          : "text-muted-foreground hover:text-foreground",
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+function Filtro({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
+  return (
+    <label className="space-y-1 min-w-0 block">
+      <span className="text-xs text-muted-foreground">{rotulo}</span>
+      {children}
+    </label>
   );
 }
 
@@ -421,14 +885,62 @@ function Kpi({
             <p className="text-xs text-muted-foreground uppercase tracking-wide">
               {label}
             </p>
-            <p className="text-2xl font-semibold leading-tight mt-1">
-              {valor}
-            </p>
+            <p className="text-2xl font-semibold leading-tight mt-1">{valor}</p>
             {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
           </div>
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+function MiniNumero({
+  rotulo,
+  valor,
+  alerta,
+}: {
+  rotulo: string;
+  valor: number;
+  alerta?: boolean;
+}) {
+  return (
+    <div className="rounded-lg border p-3">
+      <p className="text-xs text-muted-foreground">{rotulo}</p>
+      <p
+        className={cn(
+          "text-xl font-semibold",
+          alerta && valor > 0 && "text-destructive",
+        )}
+      >
+        {valor}
+      </p>
+    </div>
+  );
+}
+
+function ListaBarras({
+  itens,
+}: {
+  itens: { rotulo: string; qtd: number; cor: string }[];
+}) {
+  if (itens.length === 0) {
+    return <p className="text-sm text-muted-foreground">Sem reservas no filtro.</p>;
+  }
+  const max = Math.max(1, ...itens.map((i) => i.qtd));
+  return (
+    <ul className="space-y-3">
+      {itens.map((i, idx) => (
+        <li key={`${i.rotulo}-${idx}`} className="space-y-1">
+          <div className="flex items-center justify-between text-sm gap-2">
+            <span className="truncate">{i.rotulo}</span>
+            <Badge variant="secondary" className="font-mono">
+              {i.qtd}
+            </Badge>
+          </div>
+          <Barra porcentagem={(i.qtd / max) * 100} cor={i.cor} />
+        </li>
+      ))}
+    </ul>
   );
 }
 

@@ -19,12 +19,12 @@ import { useUsuarios } from "@/lib/store/usuarios-context";
 import { useVeiculos } from "@/lib/store/veiculos-context";
 import { useConfirmacao } from "@/components/confirmacao-provider";
 import { useSuperintendencias } from "@/lib/store/superintendencias-context";
-import { OrgaoForm } from "./orgao-form";
-import { SuperintendenciaForm } from "./superintendencia-form";
+import { OrgaoForm } from "@/components/admin/orgao-form";
+import { SuperintendenciaForm } from "@/components/admin/superintendencia-form";
 import {
   ResponsaveisDialog,
   type AlvoResponsaveis,
-} from "./responsaveis-dialog";
+} from "@/components/admin/responsaveis-dialog";
 import type {
   Secretaria,
   Superintendencia,
@@ -38,7 +38,14 @@ import {
 import { notificarFalha } from "@/lib/notificacoes";
 import { ROTULO_TIPO_SUBDIVISAO, filhas } from "@/lib/unidades";
 
-export function OrgaosTab() {
+/**
+ * Unidades: a árvore de cada secretaria e os responsáveis de cada unidade.
+ * O Master vê e edita tudo (inclusive criar secretarias). O gestor vê só o
+ * próprio galho: cria subdivisões abaixo das unidades que gere e edita,
+ * exclui ou nomeia responsáveis das que estão ABAIXO da sua (a regra do
+ * banco, gere_acima_de, da migration 0019).
+ */
+export function UnidadesScreen() {
   const { orgaos, remover } = useOrgaos();
   const { usuarios, buscarPorId: buscarUsuario } = useUsuarios();
   const { veiculos } = useVeiculos();
@@ -65,6 +72,30 @@ export function OrgaosTab() {
 
   const [responsaveis, setResponsaveis] = useState<UnidadeResponsavel[]>([]);
   const acesso = useAcesso();
+  const master = acesso.ehMaster;
+  /** Pode editar/excluir/nomear responsáveis da subdivisão (gere a de cima). */
+  const podeMexer = (s: Superintendencia) =>
+    acesso.gereUnidade(s.secretariaId, s.parentId ?? null);
+  const podeCriarAbaixo = (s: Superintendencia) =>
+    acesso.gereUnidade(s.secretariaId, s.id);
+  const orgaosVisiveis = master
+    ? orgaos
+    : orgaos.filter(
+        (o) =>
+          acesso.gereUnidade(o.id, null) ||
+          superintendenciasPorSecretaria(o.id).some((x) =>
+            acesso.gereUnidade(o.id, x.id),
+          ),
+      );
+  /** Topo do galho do gestor na secretaria: as que ele gere e cuja de cima não. */
+  const topoDoGalho = (secretariaId: string): Superintendencia[] =>
+    superintendenciasPorSecretaria(secretariaId)
+      .filter(
+        (s) =>
+          acesso.gereUnidade(secretariaId, s.id) &&
+          !(s.parentId && acesso.gereUnidade(secretariaId, s.parentId)),
+      )
+      .sort((a, b) => a.nome.localeCompare(b.nome));
   const [alvoResp, setAlvoResp] = useState<AlvoResponsaveis | null>(null);
 
   useEffect(() => {
@@ -150,7 +181,9 @@ export function OrgaosTab() {
       (v) => v.superintendenciaId === s.id,
     ).length;
     const emUso = qtdUsuarios + qtdVeiculos;
-    const qtdAbaixo = superintendencias.filter((x) => x.parentId === s.id).length;
+    const qtdAbaixo = superintendencias.filter(
+      (x) => x.parentId === s.id,
+    ).length;
     const avisos = [
       emUso > 0
         ? `Está vinculada a ${qtdUsuarios} usuário(s) e ${qtdVeiculos} veículo(s). Ao excluir, esses vínculos ficam "sem subdivisão" (não são apagados).`
@@ -169,22 +202,33 @@ export function OrgaosTab() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="p-4 md:p-6 space-y-6">
       <div className="flex items-end justify-between gap-3 flex-wrap">
         <div>
-          <h2 className="text-lg font-semibold">Órgãos da Prefeitura</h2>
+          <h1 className="text-2xl font-semibold">Unidades</h1>
           <p className="text-sm text-muted-foreground">
-            Secretarias e suas subdivisões (subsecretarias / superintendências).
+            {master
+              ? "Secretarias, suas subdivisões e os responsáveis de cada uma."
+              : "As unidades pelas quais você é responsável, com as subdivisões e os responsáveis."}
           </p>
         </div>
-        <Button onClick={() => setCriandoOrgao(true)}>
-          <Plus className="size-4" />
-          Novo órgão
-        </Button>
+        {master && (
+          <Button onClick={() => setCriandoOrgao(true)}>
+            <Plus className="size-4" />
+            Novo órgão
+          </Button>
+        )}
       </div>
 
       <div className="space-y-3">
-        {orgaos.map((o) => {
+        {orgaosVisiveis.length === 0 && (
+          <Card className="p-8 text-center text-sm text-muted-foreground">
+            Você ainda não é responsável por nenhuma unidade.
+          </Card>
+        )}
+        {orgaosVisiveis.map((o) => {
+          const gereSecretaria = acesso.gereUnidade(o.id, null);
+          const topo = gereSecretaria ? null : topoDoGalho(o.id);
           const qtdUsuarios = usuarios.filter(
             (u) => u.secretariaId === o.id,
           ).length;
@@ -211,49 +255,51 @@ export function OrgaosTab() {
                   <p className="text-xs text-muted-foreground mt-0.5">
                     {qtdUsuarios} usuário{qtdUsuarios === 1 ? "" : "s"} ·{" "}
                     {qtdVeiculos} veículo{qtdVeiculos === 1 ? "" : "s"} ·{" "}
-                    {supers.length} subdivisão{supers.length === 1 ? "" : "ões"}
+                    {supers.length} {supers.length === 1 ? "subdivisão" : "subdivisões"}
                   </p>
                   <LinhaResponsaveis nomes={nomesResponsaveis(o.id, null)} />
                 </div>
-                <div className="flex items-center gap-1">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() =>
-                      setAlvoResp({
-                        secretariaId: o.id,
-                        superintendenciaId: null,
-                        nome: o.nome,
-                      })
-                    }
-                    aria-label="Responsáveis pelo órgão"
-                    title="Responsáveis"
-                  >
-                    <UserCog className="size-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => setEditandoOrgao(o)}
-                    aria-label="Editar órgão"
-                  >
-                    <Pencil className="size-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => tentarRemoverOrgao(o)}
-                    aria-label="Excluir órgão"
-                    className="text-destructive hover:text-destructive"
-                  >
-                    <Trash2 className="size-4" />
-                  </Button>
-                </div>
+                {master && (
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() =>
+                        setAlvoResp({
+                          secretariaId: o.id,
+                          superintendenciaId: null,
+                          nome: o.nome,
+                        })
+                      }
+                      aria-label="Responsáveis pelo órgão"
+                      title="Responsáveis"
+                    >
+                      <UserCog className="size-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setEditandoOrgao(o)}
+                      aria-label="Editar órgão"
+                    >
+                      <Pencil className="size-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => tentarRemoverOrgao(o)}
+                      aria-label="Excluir órgão"
+                      className="text-destructive hover:text-destructive"
+                    >
+                      <Trash2 className="size-4" />
+                    </Button>
+                  </div>
+                )}
               </div>
 
               {/* Subdivisões do órgão */}
               <div className="border-t bg-muted/20 px-3 py-2 space-y-1">
-                {supers.length === 0 ? (
+                {(topo ?? supers).length === 0 ? (
                   <p className="text-xs text-muted-foreground px-1 py-1">
                     Nenhuma subdivisão neste órgão.
                   </p>
@@ -262,8 +308,11 @@ export function OrgaosTab() {
                     todas={superintendencias}
                     secretariaId={o.id}
                     parentId={null}
+                    itens={topo ?? undefined}
                     nivel={0}
                     nomesResponsaveis={nomesResponsaveis}
+                    podeMexer={podeMexer}
+                    podeCriarAbaixo={podeCriarAbaixo}
                     onEditar={setEditandoSuper}
                     onExcluir={tentarRemoverSuper}
                     onAdicionarAbaixo={(s) => abrirNovaSubdivisao(o.id, s.id)}
@@ -276,15 +325,17 @@ export function OrgaosTab() {
                     }
                   />
                 )}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-primary hover:text-primary h-7"
-                  onClick={() => abrirNovaSubdivisao(o.id, null)}
-                >
-                  <Plus className="size-3.5" />
-                  Adicionar subdivisão
-                </Button>
+                {gereSecretaria && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-primary hover:text-primary h-7"
+                    onClick={() => abrirNovaSubdivisao(o.id, null)}
+                  >
+                    <Plus className="size-3.5" />
+                    Adicionar subdivisão
+                  </Button>
+                )}
               </div>
             </Card>
           );
@@ -338,8 +389,11 @@ function RamoSubdivisoes({
   todas,
   secretariaId,
   parentId,
+  itens,
   nivel,
   nomesResponsaveis,
+  podeMexer,
+  podeCriarAbaixo,
   onEditar,
   onExcluir,
   onAdicionarAbaixo,
@@ -348,8 +402,12 @@ function RamoSubdivisoes({
   todas: Superintendencia[];
   secretariaId: string;
   parentId: string | null;
+  /** Topo a mostrar no lugar das filhas de `parentId` (galho do gestor). */
+  itens?: Superintendencia[];
   nivel: number;
   nomesResponsaveis: (secretariaId: string, supId: string | null) => string[];
+  podeMexer: (s: Superintendencia) => boolean;
+  podeCriarAbaixo: (s: Superintendencia) => boolean;
   onEditar: (s: Superintendencia) => void;
   onExcluir: (s: Superintendencia) => void;
   onAdicionarAbaixo: (s: Superintendencia) => void;
@@ -357,7 +415,7 @@ function RamoSubdivisoes({
 }) {
   return (
     <>
-      {filhas(todas, secretariaId, parentId).map((s) => (
+      {(itens ?? filhas(todas, secretariaId, parentId)).map((s) => (
         <div key={s.id}>
           <div
             className="flex items-center gap-2 rounded-md px-1 py-1 hover:bg-background/60"
@@ -375,46 +433,56 @@ function RamoSubdivisoes({
                   {ROTULO_TIPO_SUBDIVISAO[s.tipo]}
                 </span>
               </div>
-              <LinhaResponsaveis nomes={nomesResponsaveis(secretariaId, s.id)} />
+              <LinhaResponsaveis
+                nomes={nomesResponsaveis(secretariaId, s.id)}
+              />
             </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-7"
-              onClick={() => onResponsaveis(s)}
-              aria-label="Responsáveis pela subdivisão"
-              title="Responsáveis"
-            >
-              <UserCog className="size-3.5" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-7"
-              onClick={() => onAdicionarAbaixo(s)}
-              aria-label="Adicionar subdivisão abaixo desta"
-              title="Adicionar abaixo"
-            >
-              <Plus className="size-3.5" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-7"
-              onClick={() => onEditar(s)}
-              aria-label="Editar subdivisão"
-            >
-              <Pencil className="size-3.5" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-7 text-destructive hover:text-destructive"
-              onClick={() => onExcluir(s)}
-              aria-label="Excluir subdivisão"
-            >
-              <Trash2 className="size-3.5" />
-            </Button>
+            {podeMexer(s) && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-7"
+                onClick={() => onResponsaveis(s)}
+                aria-label="Responsáveis pela subdivisão"
+                title="Responsáveis"
+              >
+                <UserCog className="size-3.5" />
+              </Button>
+            )}
+            {podeCriarAbaixo(s) && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-7"
+                onClick={() => onAdicionarAbaixo(s)}
+                aria-label="Adicionar subdivisão abaixo desta"
+                title="Adicionar abaixo"
+              >
+                <Plus className="size-3.5" />
+              </Button>
+            )}
+            {podeMexer(s) && (
+              <>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-7"
+                  onClick={() => onEditar(s)}
+                  aria-label="Editar subdivisão"
+                >
+                  <Pencil className="size-3.5" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-7 text-destructive hover:text-destructive"
+                  onClick={() => onExcluir(s)}
+                  aria-label="Excluir subdivisão"
+                >
+                  <Trash2 className="size-3.5" />
+                </Button>
+              </>
+            )}
           </div>
           <RamoSubdivisoes
             todas={todas}
@@ -422,6 +490,8 @@ function RamoSubdivisoes({
             parentId={s.id}
             nivel={nivel + 1}
             nomesResponsaveis={nomesResponsaveis}
+            podeMexer={podeMexer}
+            podeCriarAbaixo={podeCriarAbaixo}
             onEditar={onEditar}
             onExcluir={onExcluir}
             onAdicionarAbaixo={onAdicionarAbaixo}

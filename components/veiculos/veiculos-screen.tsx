@@ -1,27 +1,171 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Plus, Car } from "lucide-react";
+import { Plus, Car, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { useVeiculos } from "@/lib/store/veiculos-context";
 import { useAcesso } from "@/lib/store/acesso-context";
+import { usePerfil } from "@/lib/perfil-context";
+import { useOrgaos } from "@/lib/store/orgaos-context";
+import { useSuperintendencias } from "@/lib/store/superintendencias-context";
+import { emOrdemDeArvore } from "@/lib/unidades";
 import { VeiculoCard } from "./veiculo-card";
 import { VeiculoForm } from "./veiculo-form";
 import type { Veiculo } from "@/lib/mock/types";
 
+interface Grupo {
+  chave: string;
+  titulo: string;
+  nivel?: number;
+  veiculos: Veiculo[];
+}
+
+interface Secao {
+  chave: string;
+  titulo: string;
+  descricao: string;
+  grupos: Grupo[];
+}
+
+/**
+ * Veículos em seções:
+ *   1. da sua secretaria, por unidade (frota geral da secretaria primeiro,
+ *      depois a árvore);
+ *   2. compartilhados com a sua secretaria;
+ *   3. outras secretarias (só frota geral e Master), um grupo por secretaria.
+ * A busca por placa/marca/modelo filtra todas as seções.
+ */
 export function VeiculosScreen() {
   const { veiculos } = useVeiculos();
   const { visiveis: visiveisPara, frotaGeral, ehResponsavel } = useAcesso();
+  const { usuario } = usePerfil();
+  const { orgaos, buscarPorId: buscarOrgao } = useOrgaos();
+  const { superintendencias } = useSuperintendencias();
   // Cadastra quem tem a frota geral ou é responsável por alguma unidade.
   const podeCadastrar = frotaGeral || ehResponsavel;
 
   const [modo, setModo] = useState<"criar" | "editar" | null>(null);
   const [editando, setEditando] = useState<Veiculo | null>(null);
+  const [busca, setBusca] = useState("");
 
   const visiveis = useMemo(
     () => visiveisPara(veiculos),
     [veiculos, visiveisPara],
+  );
+
+  const secoes = useMemo<Secao[]>(() => {
+    const termo = busca.trim().toLowerCase().replace(/[\s-]/g, "");
+    const filtrados = visiveis.filter((v) => {
+      if (!termo) return true;
+      return [v.placa, v.marca, v.modelo, `${v.marca}${v.modelo}`].some((x) =>
+        (x ?? "").toLowerCase().replace(/[\s-]/g, "").includes(termo),
+      );
+    });
+    const porPlaca = (a: Veiculo, b: Veiculo) => a.placa.localeCompare(b.placa);
+    const minha = usuario.secretariaId;
+
+    // 1. Da sua secretaria, por unidade.
+    const meus = filtrados.filter((v) => v.secretariaId === minha);
+    const gruposMeus: Grupo[] = [];
+    const raiz = meus.filter((v) => v.superintendenciaId === null);
+    if (raiz.length) {
+      gruposMeus.push({
+        chave: "raiz",
+        titulo: "Frota geral da secretaria",
+        veiculos: raiz.sort(porPlaca),
+      });
+    }
+    const vistos = new Set(raiz.map((v) => v.id));
+    for (const { s, nivel } of emOrdemDeArvore(superintendencias, minha)) {
+      const daUnidade = meus.filter((v) => v.superintendenciaId === s.id);
+      daUnidade.forEach((v) => vistos.add(v.id));
+      if (daUnidade.length) {
+        gruposMeus.push({
+          chave: s.id,
+          titulo: `${s.sigla} — ${s.nome}`,
+          nivel,
+          veiculos: daUnidade.sort(porPlaca),
+        });
+      }
+    }
+    const semUnidade = meus.filter((v) => !vistos.has(v.id));
+    if (semUnidade.length) {
+      gruposMeus.push({
+        chave: "outros",
+        titulo: "Outras unidades",
+        veiculos: semUnidade.sort(porPlaca),
+      });
+    }
+
+    // 2. Compartilhados com a sua secretaria.
+    const deFora = filtrados.filter((v) => v.secretariaId !== minha);
+    const compartilhados = deFora.filter((v) =>
+      v.secretariasVisiveis?.includes(minha),
+    );
+    // Sem frota geral, tudo o que é de fora e visível é compartilhado.
+    const restantes = frotaGeral
+      ? deFora.filter((v) => !v.secretariasVisiveis?.includes(minha))
+      : [];
+    const compartilhadosFinal = frotaGeral
+      ? compartilhados
+      : deFora;
+
+    // 3. Outras secretarias (frota geral / Master), uma por grupo.
+    const gruposOutras: Grupo[] = orgaos
+      .filter((o) => o.id !== minha)
+      .map((o) => ({
+        chave: o.id,
+        titulo: `${o.sigla} — ${o.nome}`,
+        veiculos: restantes.filter((v) => v.secretariaId === o.id).sort(porPlaca),
+      }))
+      .filter((g) => g.veiculos.length > 0);
+
+    const saida: Secao[] = [
+      {
+        chave: "minha",
+        titulo: `Da sua secretaria${buscarOrgao(minha) ? ` · ${buscarOrgao(minha)!.sigla}` : ""}`,
+        descricao: "Por unidade, a partir da frota geral da secretaria.",
+        grupos: gruposMeus,
+      },
+      {
+        chave: "compartilhados",
+        titulo: "Compartilhados com você",
+        descricao: "De outras secretarias, liberados para a sua usar.",
+        grupos: compartilhadosFinal.length
+          ? [
+              {
+                chave: "comp",
+                titulo: "",
+                veiculos: compartilhadosFinal.sort(porPlaca),
+              },
+            ]
+          : [],
+      },
+    ];
+    if (frotaGeral) {
+      saida.push({
+        chave: "outras",
+        titulo: "Outras secretarias",
+        descricao: "Visíveis para você pela gestão da frota geral.",
+        grupos: gruposOutras,
+      });
+    }
+    return saida.filter((s) => s.grupos.length > 0);
+  }, [
+    visiveis,
+    busca,
+    usuario.secretariaId,
+    superintendencias,
+    orgaos,
+    frotaGeral,
+    buscarOrgao,
+  ]);
+
+  const totalFiltrado = secoes.reduce(
+    (t, s) => t + s.grupos.reduce((g, x) => g + x.veiculos.length, 0),
+    0,
   );
 
   function abrirNovo() {
@@ -44,8 +188,8 @@ export function VeiculosScreen() {
           <h1 className="text-2xl font-semibold">Veículos</h1>
           <p className="text-sm text-muted-foreground">
             {visiveis.length}{" "}
-            {visiveis.length === 1 ? "veículo cadastrado" : "veículos cadastrados"}
-            {!frotaGeral && " (visíveis para você)"}
+            {visiveis.length === 1 ? "veículo" : "veículos"}
+            {frotaGeral ? " na frota" : " que você pode usar"}
           </p>
         </div>
         {podeCadastrar && (
@@ -55,6 +199,19 @@ export function VeiculosScreen() {
           </Button>
         )}
       </div>
+
+      {visiveis.length > 0 && (
+        <div className="relative max-w-sm">
+          <Search className="size-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+          <Input
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            placeholder="Buscar por placa, marca ou modelo…"
+            className="pl-8"
+            aria-label="Buscar veículo"
+          />
+        </div>
+      )}
 
       {visiveis.length === 0 ? (
         <Card>
@@ -74,10 +231,45 @@ export function VeiculosScreen() {
             )}
           </CardContent>
         </Card>
+      ) : totalFiltrado === 0 ? (
+        <p className="text-sm text-muted-foreground py-8">
+          Nenhum veículo encontrado para “{busca.trim()}”.
+        </p>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {visiveis.map((v) => (
-            <VeiculoCard key={v.id} veiculo={v} onClick={() => abrirEdicao(v)} />
+        <div className="space-y-10">
+          {secoes.map((secao) => (
+            <section key={secao.chave} className="space-y-4">
+              <div className="border-b pb-2">
+                <h2 className="text-lg font-semibold">{secao.titulo}</h2>
+                <p className="text-xs text-muted-foreground">
+                  {secao.descricao}
+                </p>
+              </div>
+              {secao.grupos.map((g) => (
+                <div key={g.chave} className="space-y-3">
+                  {g.titulo && (
+                    <h3
+                      className="text-sm font-medium text-muted-foreground flex items-center gap-2"
+                      style={{ paddingLeft: `${(g.nivel ?? 0) * 12}px` }}
+                    >
+                      {g.titulo}
+                      <span className="text-xs font-normal">
+                        ({g.veiculos.length})
+                      </span>
+                    </h3>
+                  )}
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                    {g.veiculos.map((v) => (
+                      <VeiculoCard
+                        key={v.id}
+                        veiculo={v}
+                        onClick={() => abrirEdicao(v)}
+                      />
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </section>
           ))}
         </div>
       )}

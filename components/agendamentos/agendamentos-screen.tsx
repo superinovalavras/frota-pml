@@ -27,6 +27,7 @@ import { useVeiculos } from "@/lib/store/veiculos-context";
 import { useUsuarios } from "@/lib/store/usuarios-context";
 import { usePerfil } from "@/lib/perfil-context";
 import { useAcesso } from "@/lib/store/acesso-context";
+import { useReservasParaAprovar } from "@/lib/store/reservas-pendentes";
 import { formatHora, formatDataCurta } from "@/lib/formatters";
 import { formatDuracao } from "@/lib/agendamento-utils";
 import { StatusBadge } from "@/components/agenda/status-badge";
@@ -48,19 +49,32 @@ const ESCOPOS: { valor: string; label: string }[] = [
   { valor: "minhas", label: "Minhas reservas" },
   { valor: "como_motorista", label: "Onde sou motorista" },
 ];
+const ESCOPO_APROVAR = { valor: "aprovar", label: "Aguardando minha aprovação" };
 
-export function AgendamentosScreen() {
+interface Props {
+  /** Dentro da tela de Reservas: sem o título próprio. */
+  embutido?: boolean;
+  escopoInicial?: string;
+}
+
+export function AgendamentosScreen({ embutido, escopoInicial }: Props = {}) {
   const { agendamentos } = useAgendamentos();
   const { veiculos } = useVeiculos();
   const { buscarPorId: buscarUsuario } = useUsuarios();
   const { usuario } = usePerfil();
-  const { visiveis: visiveisPara } = useAcesso();
+  const { visiveis: visiveisPara, gereVeiculo } = useAcesso();
+  const paraAprovar = useReservasParaAprovar();
+  const escopos = paraAprovar.length > 0 || escopoInicial === "aprovar"
+    ? [...ESCOPOS, ESCOPO_APROVAR]
+    : ESCOPOS;
 
   const [criando, setCriando] = useState(false);
   const [editando, setEditando] = useState<Agendamento | null>(null);
   const [detalhe, setDetalhe] = useState<Agendamento | null>(null);
   const [filtroStatus, setFiltroStatus] = useState<string>("todos");
-  const [filtroEscopo, setFiltroEscopo] = useState<string>("todos");
+  const [filtroEscopo, setFiltroEscopo] = useState<string>(
+    escopoInicial ?? "todos",
+  );
   const [busca, setBusca] = useState<string>("");
 
   const veiculosVisiveis = useMemo(
@@ -86,6 +100,11 @@ export function AgendamentosScreen() {
       lista = lista.filter((a) => a.solicitanteId === usuario.id);
     } else if (filtroEscopo === "como_motorista") {
       lista = lista.filter((a) => a.motoristaId === usuario.id);
+    } else if (filtroEscopo === "aprovar") {
+      lista = lista.filter((a) => {
+        const v = veiculosVisiveis.find((x) => x.id === a.veiculoId);
+        return a.status === "pendente" && !!v && gereVeiculo(v);
+      });
     }
     const termo = busca.trim().toLowerCase();
     if (termo) {
@@ -98,21 +117,31 @@ export function AgendamentosScreen() {
     return lista.sort(
       (a, b) => new Date(b.inicio).getTime() - new Date(a.inicio).getTime(),
     );
-  }, [agendamentos, veiculosVisiveis, filtroStatus, filtroEscopo, busca, usuario.id]);
+  }, [
+    agendamentos,
+    veiculosVisiveis,
+    filtroStatus,
+    filtroEscopo,
+    busca,
+    usuario.id,
+    gereVeiculo,
+  ]);
 
   return (
-    <div className="p-4 md:p-6 space-y-6">
+    <div className={embutido ? "px-4 md:px-6 pb-6 space-y-6" : "p-4 md:p-6 space-y-6"}>
       <div className="flex items-end justify-between gap-3 flex-wrap">
-        <div>
-          <h1 className="text-2xl font-semibold">Agendamentos</h1>
-          <p className="text-sm text-muted-foreground">
-            Lista detalhada de reservas. Use os filtros para focar no que
-            importa.
-          </p>
-        </div>
-        <Button onClick={() => setCriando(true)}>
+        {!embutido && (
+          <div>
+            <h1 className="text-2xl font-semibold">Reservas</h1>
+            <p className="text-sm text-muted-foreground">
+              Lista detalhada de reservas. Use os filtros para focar no que
+              importa.
+            </p>
+          </div>
+        )}
+        <Button onClick={() => setCriando(true)} className={embutido ? "ml-auto" : undefined}>
           <Plus className="size-4" />
-          Novo agendamento
+          Nova reserva
         </Button>
       </div>
 
@@ -140,11 +169,11 @@ export function AgendamentosScreen() {
           </SelectContent>
         </Select>
         <Select value={filtroEscopo} onValueChange={setFiltroEscopo}>
-          <SelectTrigger className="w-[200px]">
+          <SelectTrigger className="w-[230px]">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {ESCOPOS.map((s) => (
+            {escopos.map((s) => (
               <SelectItem key={s.valor} value={s.valor}>
                 {s.label}
               </SelectItem>

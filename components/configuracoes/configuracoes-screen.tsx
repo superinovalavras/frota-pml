@@ -1,7 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Layers, Users, Building2, Palette, ShieldAlert, Megaphone } from "lucide-react";
+import {
+  Layers,
+  KeyRound,
+  Palette,
+  ShieldAlert,
+  Megaphone,
+  HardDrive,
+} from "lucide-react";
 import {
   Tabs,
   TabsContent,
@@ -9,18 +16,23 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
-import { usePerfil } from "@/lib/perfil-context";
-import { HierarquiaTab } from "./hierarquia-tab";
-import { UsuariosTab } from "./usuarios-tab";
-import { OrgaosTab } from "./orgaos-tab";
-import { MarcaTab } from "./marca-tab";
-import { ComunicadosTab } from "./comunicados-tab";
+import { useAcesso } from "@/lib/store/acesso-context";
+import { HierarquiaTab } from "@/components/admin/hierarquia-tab";
+import { MarcaTab } from "@/components/admin/marca-tab";
+import { ComunicadosTab } from "@/components/admin/comunicados-tab";
+import { MedidorArmazenamento } from "@/components/relatorios/medidor-armazenamento";
+import { ExportarLimpar } from "@/components/relatorios/exportar-limpar";
+import { AcessosTab } from "./acessos-tab";
 
-export function AdminScreen() {
-  const { usuario } = usePerfil();
+/**
+ * Configurações do sistema — só o Master. Pessoas e unidades saíram daqui:
+ * ficam em Equipe e Unidades, que cada gestor usa no próprio galho.
+ */
+export function ConfiguracoesScreen() {
+  const { ehMaster } = useAcesso();
   const [aba, setAba] = useState("hierarquia");
 
-  if (usuario.perfil !== "master") {
+  if (!ehMaster) {
     return (
       <div className="p-6">
         <Card>
@@ -41,10 +53,10 @@ export function AdminScreen() {
   return (
     <div className="p-4 md:p-6 space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Administração</h1>
+        <h1 className="text-2xl font-semibold">Configurações</h1>
         <p className="text-sm text-muted-foreground">
-          Gerencie a hierarquia de funções, os usuários e os órgãos da
-          prefeitura.
+          Funções, acessos especiais, comunicados, marca e armazenamento do
+          sistema.
         </p>
       </div>
 
@@ -52,16 +64,12 @@ export function AdminScreen() {
         <TabsList className="h-auto p-1 flex-wrap">
           <TabsTrigger value="hierarquia" className="gap-2 px-3 sm:px-4 py-2">
             <Layers className="size-4" />
-            <span className="hidden sm:inline">Hierarquia</span>
-            <span className="sm:hidden">Hier.</span>
+            <span className="hidden sm:inline">Funções e hierarquia</span>
+            <span className="sm:hidden">Funções</span>
           </TabsTrigger>
-          <TabsTrigger value="usuarios" className="gap-2 px-3 sm:px-4 py-2">
-            <Users className="size-4" />
-            Usuários
-          </TabsTrigger>
-          <TabsTrigger value="orgaos" className="gap-2 px-3 sm:px-4 py-2">
-            <Building2 className="size-4" />
-            Órgãos
+          <TabsTrigger value="acessos" className="gap-2 px-3 sm:px-4 py-2">
+            <KeyRound className="size-4" />
+            Acessos
           </TabsTrigger>
           <TabsTrigger value="comunicados" className="gap-2 px-3 sm:px-4 py-2">
             <Megaphone className="size-4" />
@@ -72,22 +80,30 @@ export function AdminScreen() {
             <Palette className="size-4" />
             Marca
           </TabsTrigger>
+          <TabsTrigger value="armazenamento" className="gap-2 px-3 sm:px-4 py-2">
+            <HardDrive className="size-4" />
+            <span className="hidden sm:inline">Armazenamento</span>
+            <span className="sm:hidden">Dados</span>
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="hierarquia">
           <HierarquiaTab />
         </TabsContent>
-        <TabsContent value="usuarios">
-          <UsuariosTab />
-        </TabsContent>
-        <TabsContent value="orgaos">
-          <OrgaosTab />
+        <TabsContent value="acessos">
+          <AcessosTab />
         </TabsContent>
         <TabsContent value="comunicados">
           <ComunicadosTab />
         </TabsContent>
         <TabsContent value="marca">
           <MarcaTab />
+        </TabsContent>
+        <TabsContent value="armazenamento">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <MedidorArmazenamento />
+            <ExportarLimpar />
+          </div>
         </TabsContent>
       </Tabs>
     </div>

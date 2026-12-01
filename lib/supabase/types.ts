@@ -285,6 +285,29 @@ export type Database = {
       // Migration 0020 — só para o servidor (service role).
       gere_veiculo_de: { Args: { pid: string; vid: string }; Returns: boolean };
       eh_responsavel_de: { Args: { pid: string }; Returns: boolean };
+      gere_unidade_de: {
+        Args: { pid: string; sec: string; sup: string | null };
+        Returns: boolean;
+      };
+      tem_frota_geral_de: { Args: { pid: string }; Returns: boolean };
+      // Migration 0021 — motoristas de todas as secretarias (frota geral).
+      motoristas_frota_geral: {
+        Args: Record<string, never>;
+        Returns: {
+          id: string;
+          nome: string;
+          cargo: string | null;
+          telefone: string | null;
+          foto_url: string | null;
+          secretaria_id: string;
+          superintendencia_id: string | null;
+          funcao_id: string;
+          perfil: string;
+          hierarquia: number;
+          cnh_categoria: string | null;
+          cnh_validade: string | null;
+        }[];
+      };
       contatos_reservas: {
         Args: Record<string, never>;
         Returns: {

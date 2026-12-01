@@ -38,6 +38,7 @@ import { RecortadorFoto } from "@/components/recortador-foto";
 import { useSuperintendencias } from "@/lib/store/superintendencias-context";
 import { USUARIO_MASTER_ID } from "@/lib/mock/usuarios";
 import { salvarUsuarioAdmin } from "@/app/(dashboard)/admin/actions";
+import { useAcesso } from "@/lib/store/acesso-context";
 import type { CategoriaCNH, Usuario } from "@/lib/mock/types";
 
 interface Props {
@@ -56,6 +57,27 @@ export function UsuarioForm({ aberto, usuario, onClose, funcaoInicialId }: Props
   const { recarregar, usuarios: todosUsuarios } = useUsuarios();
   const { orgaos } = useOrgaos();
   const { porSecretaria: superintendenciasPorSecretaria } = useSuperintendencias();
+  const acesso = useAcesso();
+  // Gestor (não Master) só põe pessoas nas unidades que gere e não dá
+  // funções de Master nem de Portaria. O servidor confere de novo.
+  const restrito = !acesso.ehMaster;
+  const orgaosPermitidos = restrito
+    ? orgaos.filter(
+        (o) =>
+          acesso.gereUnidade(o.id, null) ||
+          superintendenciasPorSecretaria(o.id).some((x) =>
+            acesso.gereUnidade(o.id, x.id),
+          ),
+      )
+    : orgaos;
+  const funcoesPermitidas = restrito
+    ? funcoesOrdenadas.filter(
+        (f) =>
+          !f.ehMaster &&
+          f.nivelAcesso !== "master" &&
+          f.nivelAcesso !== "portaria",
+      )
+    : funcoesOrdenadas;
   const editando = usuario !== null;
   const ehMaster = usuario?.id === USUARIO_MASTER_ID;
   const inputFotoRef = useRef<HTMLInputElement>(null);
@@ -104,14 +126,21 @@ export function UsuarioForm({ aberto, usuario, onClose, funcaoInicialId }: Props
       setEmail("");
       setTelefone("");
       setCargo("");
-      const padrao = funcoesOrdenadas.find(
+      const padrao = funcoesPermitidas.find(
         (f) => !f.sistema && f.nivelAcesso === "servidor",
       );
       setFuncaoId(
-        funcaoInicialId ?? padrao?.id ?? funcoesOrdenadas[0]?.id ?? "",
+        funcaoInicialId ?? padrao?.id ?? funcoesPermitidas[0]?.id ?? "",
       );
-      setSecretariaId(orgaos[0]?.id ?? "");
-      setSuperintendenciaId("");
+      const sec = orgaosPermitidos[0]?.id ?? "";
+      setSecretariaId(sec);
+      // Responsável só por uma subdivisão: já começa nela.
+      const primeira = restrito && sec && !acesso.gereUnidade(sec, null)
+        ? superintendenciasPorSecretaria(sec).find((x) =>
+            acesso.gereUnidade(sec, x.id),
+          )
+        : undefined;
+      setSuperintendenciaId(primeira?.id ?? "");
       setCnhCategoria("");
       setCnhNumero("");
       setCnhValidade("");
@@ -121,7 +150,9 @@ export function UsuarioForm({ aberto, usuario, onClose, funcaoInicialId }: Props
     setErro(null);
     setSenhaNova(null);
     setProcessando(false);
-  }, [aberto, usuario, funcoesOrdenadas, orgaos, funcaoInicialId]);
+    // Só ao abrir: as listas permitidas mudam de identidade a cada render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aberto, usuario, funcaoInicialId]);
 
   async function aoSelecionarFoto(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -149,7 +180,10 @@ export function UsuarioForm({ aberto, usuario, onClose, funcaoInicialId }: Props
     .toUpperCase();
 
   const funcaoSelecionada = buscarFuncao(funcaoId);
-  const supDoOrgao = superintendenciasPorSecretaria(secretariaId);
+  const supDoOrgao = superintendenciasPorSecretaria(secretariaId).filter(
+    (s) => !restrito || acesso.gereUnidade(secretariaId, s.id),
+  );
+  const podeRaiz = !restrito || acesso.gereUnidade(secretariaId, null);
 
   // Se trocar de órgão e a superintendência atual não pertencer mais ao órgão,
   // limpa para evitar registro órfão.
@@ -169,6 +203,13 @@ export function UsuarioForm({ aberto, usuario, onClose, funcaoInicialId }: Props
     }
     if (!funcaoId) {
       setErro("Selecione uma função.");
+      return;
+    }
+    if (
+      restrito &&
+      !acesso.gereUnidade(secretariaId, superintendenciaId || null)
+    ) {
+      setErro("Escolha uma unidade pela qual você é responsável.");
       return;
     }
     if (!secretariaId) {
@@ -415,7 +456,7 @@ export function UsuarioForm({ aberto, usuario, onClose, funcaoInicialId }: Props
                 <SelectValue placeholder="Selecionar..." />
               </SelectTrigger>
               <SelectContent>
-                {orgaos.map((s) => (
+                {orgaosPermitidos.map((s) => (
                   <SelectItem key={s.id} value={s.id}>
                     {s.sigla} — {s.nome}
                   </SelectItem>
@@ -443,9 +484,11 @@ export function UsuarioForm({ aberto, usuario, onClose, funcaoInicialId }: Props
                 />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={SEM_VALOR}>
-                  — Sem superintendência —
-                </SelectItem>
+                {podeRaiz && (
+                  <SelectItem value={SEM_VALOR}>
+                    — Sem superintendência —
+                  </SelectItem>
+                )}
                 {supDoOrgao.map((s) => (
                   <SelectItem key={s.id} value={s.id}>
                     {s.sigla} — {s.nome}
@@ -466,7 +509,7 @@ export function UsuarioForm({ aberto, usuario, onClose, funcaoInicialId }: Props
                 <SelectValue placeholder="Selecionar..." />
               </SelectTrigger>
               <SelectContent>
-                {funcoesOrdenadas.map((f) => (
+                {funcoesPermitidas.map((f) => (
                   <SelectItem key={f.id} value={f.id}>
                     {f.hierarquia}. {f.nome}
                   </SelectItem>

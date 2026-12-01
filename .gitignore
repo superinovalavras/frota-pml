@@ -69,3 +69,7 @@ next-env.d.ts
 # silêncio (já aconteceu). Segredos de verdade moram em .env* e /credentials/.
 /*secret*
 /*senha*
+
+# Supabase local (CLI)
+supabase/.temp/
+supabase/.branches/

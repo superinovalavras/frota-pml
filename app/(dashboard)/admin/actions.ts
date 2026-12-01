@@ -23,23 +23,96 @@ export type ResultadoUsuario =
 
 type Admin = SupabaseClient<Database>;
 
-async function exigirMaster(): Promise<
-  { ok: true; admin: Admin; atorProfileId: string | null }
-  | { ok: false; erro: string }
-> {
+type Autorizado = {
+  ok: true;
+  admin: Admin;
+  atorProfileId: string;
+  master: boolean;
+};
+
+async function obterAtor(): Promise<Autorizado | { ok: false; erro: string }> {
   const supa = await criarSupabaseServer();
   const { data: auth } = await supa.auth.getUser();
   if (!auth.user) return { ok: false, erro: "Não autenticado." };
   const admin = criarSupabaseAdmin();
   const { data: ator } = await admin
     .from("profiles")
-    .select("id, perfil")
+    .select("id, perfil, master")
     .eq("auth_user_id", auth.user.id)
     .maybeSingle();
-  if (ator?.perfil !== "master") {
-    return { ok: false, erro: "Apenas o Master pode gerenciar usuários." };
+  if (!ator) return { ok: false, erro: "Perfil não encontrado." };
+  return {
+    ok: true,
+    admin,
+    atorProfileId: ator.id,
+    master: ator.master === true || ator.perfil === "master",
+  };
+}
+
+async function exigirMaster(): Promise<Autorizado | { ok: false; erro: string }> {
+  const aut = await obterAtor();
+  if (!aut.ok) return aut;
+  if (!aut.master) {
+    return { ok: false, erro: "Apenas o Master pode fazer isto." };
   }
-  return { ok: true, admin, atorProfileId: ator.id };
+  return aut;
+}
+
+/** O ator gere esta unidade? (regra do banco, migration 0020). Erro = não. */
+async function gereUnidade(
+  aut: Autorizado,
+  sec: string,
+  sup: string | null,
+): Promise<boolean> {
+  if (aut.master) return true;
+  const { data, error } = await aut.admin.rpc("gere_unidade_de", {
+    pid: aut.atorProfileId,
+    sec,
+    sup,
+  });
+  if (error) {
+    console.warn("gere_unidade_de falhou", error.message);
+    return false;
+  }
+  return data === true;
+}
+
+const SEM_PERMISSAO_PESSOA =
+  "Você só pode alterar pessoas das unidades pelas quais é responsável.";
+
+/**
+ * Gestor (não Master) pode mexer nesta pessoa já cadastrada? Precisa gerir a
+ * unidade dela, e ela não pode ser Master nem ter a frota geral (esses só o
+ * Master altera). Como gere_unidade é sempre dentro da secretaria, isso
+ * também impede mexer em gente de outra secretaria.
+ */
+async function podeMexerEmPessoa(
+  aut: Autorizado,
+  alvo: {
+    id: string;
+    secretaria_id: string;
+    superintendencia_id: string | null;
+    master: boolean | null;
+    perfil: string;
+  },
+): Promise<string | null> {
+  if (aut.master) return null;
+  if (alvo.master || alvo.perfil === "master") {
+    return "Só o Master altera o cadastro de um Master.";
+  }
+  const { data: frota } = await aut.admin
+    .from("permissoes_usuario")
+    .select("profile_id")
+    .eq("profile_id", alvo.id)
+    .eq("permissao", "frota_geral")
+    .limit(1);
+  if (frota && frota.length > 0) {
+    return "Só o Master altera quem tem a gestão da frota geral.";
+  }
+  if (!(await gereUnidade(aut, alvo.secretaria_id, alvo.superintendencia_id))) {
+    return SEM_PERMISSAO_PESSOA;
+  }
+  return null;
 }
 
 async function acharAuthPorEmail(
@@ -68,15 +141,53 @@ async function acharAuthPorEmail(
 export async function salvarUsuarioAdmin(
   usuario: Usuario,
 ): Promise<ResultadoUsuario> {
-  const aut = await exigirMaster();
+  const aut = await obterAtor();
   if (!aut.ok) return aut;
   const admin = aut.admin;
 
   const { data: existente } = await admin
     .from("profiles")
-    .select("id, auth_user_id, email")
+    .select(
+      "id, auth_user_id, email, secretaria_id, superintendencia_id, master, perfil, funcao_id",
+    )
     .eq("id", usuario.id)
     .maybeSingle();
+
+  // Gestor: a pessoa (antes) e a unidade nova têm de estar no galho dele, e
+  // ele não dá funções de Master nem de Portaria.
+  if (!aut.master) {
+    if (existente) {
+      const motivo = await podeMexerEmPessoa(aut, existente);
+      if (motivo) return { ok: false, erro: motivo };
+    }
+    if (
+      !(await gereUnidade(
+        aut,
+        usuario.secretariaId,
+        usuario.superintendenciaId ?? null,
+      ))
+    ) {
+      return { ok: false, erro: SEM_PERMISSAO_PESSOA };
+    }
+    if (usuario.funcaoId !== existente?.funcao_id) {
+      const { data: funcao } = await admin
+        .from("funcoes")
+        .select("nivel_acesso, eh_master")
+        .eq("id", usuario.funcaoId)
+        .maybeSingle();
+      if (
+        !funcao ||
+        funcao.eh_master ||
+        funcao.nivel_acesso === "master" ||
+        funcao.nivel_acesso === "portaria"
+      ) {
+        return {
+          ok: false,
+          erro: "Só o Master atribui as funções de Master e de Portaria.",
+        };
+      }
+    }
+  }
 
   let authUserId: string | null = existente?.auth_user_id ?? null;
   let senhaInicial: string | undefined;
@@ -137,15 +248,22 @@ export type ResultadoReset =
 export async function resetarSenhaUsuario(
   usuarioId: string,
 ): Promise<ResultadoReset> {
-  const aut = await exigirMaster();
+  const aut = await obterAtor();
   if (!aut.ok) return aut;
   const { admin } = aut;
 
   const { data: alvo } = await admin
     .from("profiles")
-    .select("auth_user_id, email")
+    .select(
+      "id, auth_user_id, email, secretaria_id, superintendencia_id, master, perfil",
+    )
     .eq("id", usuarioId)
     .maybeSingle();
+
+  if (alvo) {
+    const motivo = await podeMexerEmPessoa(aut, alvo);
+    if (motivo) return { ok: false, erro: motivo };
+  }
 
   if (!alvo?.auth_user_id) {
     return {

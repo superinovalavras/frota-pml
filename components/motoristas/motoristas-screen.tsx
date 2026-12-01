@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Car, IdCard, Phone, Mail, Building2, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -8,7 +8,10 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { useUsuarios } from "@/lib/store/usuarios-context";
 import { useOrgaos } from "@/lib/store/orgaos-context";
-import { usePerfil } from "@/lib/perfil-context";
+import { useAcesso } from "@/lib/store/acesso-context";
+import { useFuncoes } from "@/lib/store/funcoes-context";
+import { listarMotoristasFrotaGeral } from "@/lib/data/frota";
+import type { Usuario } from "@/lib/mock/types";
 import { formatDataIsoBr, formatTelefone } from "@/lib/formatters";
 import { temCnhValida } from "@/lib/agendamento-utils";
 import { UsuarioForm } from "@/components/admin/usuario-form";
@@ -17,17 +20,44 @@ import { FUNCAO_MOTORISTA_ID } from "@/lib/mock/funcoes";
 export function MotoristasScreen() {
   const { motoristasDisponiveis } = useUsuarios();
   const { buscarPorId: buscarOrgao } = useOrgaos();
-  const { usuario: usuarioAtual } = usePerfil();
+  const acesso = useAcesso();
+  const { buscarPorId: buscarFuncao } = useFuncoes();
   const [criando, setCriando] = useState(false);
-  const ehMaster = usuarioAtual.perfil === "master";
+  // Frota geral (sem Master): os motoristas das outras secretarias vêm de
+  // uma função à parte (0021), já que ela não enxerga a tabela de pessoas.
+  const [deOutras, setDeOutras] = useState<Usuario[]>([]);
+  const buscarDeOutras = acesso.frotaGeral && !acesso.ehMaster;
+  useEffect(() => {
+    if (!buscarDeOutras) return;
+    let vivo = true;
+    listarMotoristasFrotaGeral()
+      .then((lista) => {
+        if (vivo) setDeOutras(lista);
+      })
+      .catch((e) => console.warn("Falha ao carregar motoristas", e));
+    return () => {
+      vivo = false;
+    };
+  }, [buscarDeOutras]);
+  // Cadastra quem é responsável por alguma unidade (no próprio galho).
+  const podeCadastrar = acesso.ehMaster || acesso.ehResponsavel;
 
-  const ordenados = useMemo(
-    () =>
-      motoristasDisponiveis
-        .slice()
-        .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")),
-    [motoristasDisponiveis],
-  );
+  // Master e frota geral veem todos; o gestor, os motoristas do seu galho.
+  const ordenados = useMemo(() => {
+    const ids = new Set(motoristasDisponiveis.map((m) => m.id));
+    const extras = deOutras.filter(
+      (m) =>
+        !ids.has(m.id) &&
+        (buscarFuncao(m.funcaoId)?.ehMotorista || temCnhValida(m)),
+    );
+    return [...motoristasDisponiveis, ...extras]
+        .filter(
+          (m) =>
+            acesso.frotaGeral ||
+            acesso.gereUnidade(m.secretariaId, m.superintendenciaId),
+        )
+        .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  }, [motoristasDisponiveis, deOutras, buscarFuncao, acesso]);
 
   return (
     <div className="p-4 md:p-6 space-y-6">
@@ -39,7 +69,7 @@ export function MotoristasScreen() {
             servidor com CNH válida cadastrada.
           </p>
         </div>
-        {ehMaster && (
+        {podeCadastrar && (
           <Button onClick={() => setCriando(true)}>
             <Plus className="size-4" />
             Novo motorista
@@ -55,7 +85,7 @@ export function MotoristasScreen() {
               <p className="font-medium">Nenhum motorista cadastrado</p>
               <p className="text-sm text-muted-foreground">
                 Cadastre usuários com a função “Motorista” na área de
-                Administração.
+                Equipe.
               </p>
             </div>
           </CardContent>

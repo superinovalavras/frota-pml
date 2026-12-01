@@ -21,6 +21,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useOrgaos } from "@/lib/store/orgaos-context";
+import { useAcesso } from "@/lib/store/acesso-context";
 import { useSuperintendencias } from "@/lib/store/superintendencias-context";
 import type { Superintendencia, TipoSubdivisao } from "@/lib/mock/types";
 import {
@@ -48,7 +49,19 @@ export function SuperintendenciaForm({
   parentInicialId,
   onClose,
 }: Props) {
-  const { orgaos } = useOrgaos();
+  const { orgaos: todosOrgaos } = useOrgaos();
+  const acesso = useAcesso();
+  // Gestor: só as secretarias e os pontos da árvore que ele gere (a RLS
+  // exige gerir a unidade de cima para criar ou mover).
+  const orgaos = acesso.ehMaster
+    ? todosOrgaos
+    : todosOrgaos.filter(
+        (o) =>
+          acesso.gereUnidade(o.id, null) ||
+          acesso.dados.superintendencias.some(
+            (x) => x.secretariaId === o.id && acesso.gereUnidade(o.id, x.id),
+          ),
+      );
   const { salvar, superintendencias } = useSuperintendencias();
   const editando = superintendencia !== null;
 
@@ -83,8 +96,10 @@ export function SuperintendenciaForm({
     ? idsDoGalho(superintendencias, superintendencia.id)
     : new Set<string>();
   const opcoesAcima = emOrdemDeArvore(superintendencias, secretariaId).filter(
-    ({ s }) => !proibidas.has(s.id),
+    ({ s }) =>
+      !proibidas.has(s.id) && acesso.gereUnidade(secretariaId, s.id),
   );
+  const podeRaiz = acesso.gereUnidade(secretariaId, null);
 
   function aoSalvar() {
     setErro(null);
@@ -169,7 +184,9 @@ export function SuperintendenciaForm({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={RAIZ}>Direto abaixo do secretário</SelectItem>
+                {podeRaiz && (
+                  <SelectItem value={RAIZ}>Direto abaixo do secretário</SelectItem>
+                )}
                 {opcoesAcima.map(({ s, nivel }) => (
                   <SelectItem key={s.id} value={s.id}>
                     {/* recuo com espaço não separável, mostra o nível */}

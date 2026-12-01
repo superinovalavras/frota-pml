@@ -33,6 +33,8 @@ interface AcessoValue {
   gereVeiculo: (v: Veiculo) => boolean;
   /** Veículos que `usuario` (padrão: o logado) pode ver e reservar. */
   visiveis: (lista: Veiculo[], usuario?: Usuario) => Veiculo[];
+  /** true depois da primeira leitura de responsáveis e permissões. */
+  pronto: boolean;
   /** Relê responsáveis e permissões (depois de mudar na administração). */
   recarregar: () => void;
 }
@@ -44,14 +46,17 @@ export function AcessoProvider({ children }: { children: ReactNode }) {
   const { superintendencias } = useSuperintendencias();
   const [responsaveis, setResponsaveis] = useState<UnidadeResponsavel[]>([]);
   const [frotaGeral, setFrotaGeral] = useState<string[]>([]);
+  const [pronto, setPronto] = useState(false);
 
   const recarregar = useCallback(() => {
-    listarResponsaveis()
-      .then(setResponsaveis)
-      .catch((e) => console.warn("Falha ao carregar responsáveis", e));
-    listarFrotaGeral()
-      .then(setFrotaGeral)
-      .catch((e) => console.warn("Falha ao carregar permissões", e));
+    Promise.all([
+      listarResponsaveis()
+        .then(setResponsaveis)
+        .catch((e) => console.warn("Falha ao carregar responsáveis", e)),
+      listarFrotaGeral()
+        .then(setFrotaGeral)
+        .catch((e) => console.warn("Falha ao carregar permissões", e)),
+    ]).finally(() => setPronto(true));
   }, []);
 
   useEffect(() => {
@@ -72,9 +77,10 @@ export function AcessoProvider({ children }: { children: ReactNode }) {
       gereUnidade: (sec, sup) => gereUnidade(usuario, sec, sup, dados),
       gereVeiculo: (v) => gereVeiculo(usuario, v, dados),
       visiveis: (lista, u) => filtrarVeiculosVisiveis(lista, u ?? usuario, dados),
+      pronto,
       recarregar,
     };
-  }, [responsaveis, frotaGeral, superintendencias, usuario, recarregar]);
+  }, [responsaveis, frotaGeral, superintendencias, usuario, pronto, recarregar]);
 
   return (
     <AcessoContext.Provider value={value}>{children}</AcessoContext.Provider>
