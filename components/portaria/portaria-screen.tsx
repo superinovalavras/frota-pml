@@ -1,9 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   DoorOpen,
   AlertTriangle,
+  RefreshCw,
+  CircleAlert,
   Clock,
   MapPin,
   Search,
@@ -12,6 +14,7 @@ import {
   Gauge,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAgendamentos } from "@/lib/store/agendamentos-context";
 import { useVeiculos } from "@/lib/store/veiculos-context";
@@ -38,20 +41,71 @@ function labelAtraso(fimIso: string, agora: Date): string {
   return `atrasado ${h}h${m > 0 ? `${m}min` : ""}`;
 }
 
+/** "há 25 min" / "há 1h10" desde `iso`. */
+function haQuanto(iso: string, agora: Date): string {
+  const min = Math.max(
+    0,
+    Math.floor((agora.getTime() - new Date(iso).getTime()) / 60000),
+  );
+  if (min < 60) return `há ${min} min`;
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return `há ${h}h${m > 0 ? `${m}` : ""}`;
+}
+
+/** Tolerância para a saída: a mesma de "atraso" dos Relatórios. */
+const TOLERANCIA_MS = 15 * 60_000;
+/** Busca dados novos no banco a cada 30 min (o botão Atualizar força). */
+const RELEITURA_MS = 30 * 60_000;
+/** O relógio da tela (atrasos) anda a cada minuto, sem consultar o banco. */
+const RELOGIO_MS = 60_000;
+
 function nomeVeiculo(v: Veiculo | undefined): string {
   if (!v) return "Veículo";
   return [v.marca, v.modelo].filter(Boolean).join(" ").trim() || v.modelo;
 }
 
 export function PortariaScreen() {
-  const { agendamentos, carregando: carA } = useAgendamentos();
-  const { veiculos, carregando: carV } = useVeiculos();
+  const {
+    agendamentos,
+    carregando: carA,
+    recarregar: recarregarAgendamentos,
+  } = useAgendamentos();
+  const {
+    veiculos,
+    carregando: carV,
+    recarregar: recarregarVeiculos,
+  } = useVeiculos();
   const { buscarPorId: buscarUsuario } = useUsuarios();
   const { buscarPorId: buscarOrgao } = useOrgaos();
 
   const [busca, setBusca] = useState("");
 
-  const agora = new Date();
+  // Relógio local: recalcula atrasos a cada minuto sem ir ao banco.
+  const [agora, setAgora] = useState(() => new Date());
+  const [atualizadoEm, setAtualizadoEm] = useState(() => new Date());
+  const [atualizando, setAtualizando] = useState(false);
+
+  const atualizar = useCallback(async () => {
+    setAtualizando(true);
+    try {
+      await Promise.all([recarregarAgendamentos(), recarregarVeiculos()]);
+      const d = new Date();
+      setAtualizadoEm(d);
+      setAgora(d);
+    } finally {
+      setAtualizando(false);
+    }
+  }, [recarregarAgendamentos, recarregarVeiculos]);
+
+  useEffect(() => {
+    const relogio = setInterval(() => setAgora(new Date()), RELOGIO_MS);
+    const releitura = setInterval(() => void atualizar(), RELEITURA_MS);
+    return () => {
+      clearInterval(relogio);
+      clearInterval(releitura);
+    };
+  }, [atualizar]);
   const veiculoPorId = useMemo(
     () => new Map(veiculos.map((v) => [v.id, v])),
     [veiculos],
@@ -72,17 +126,48 @@ export function PortariaScreen() {
           y.a.checkinEm ?? y.a.inicio,
         );
       });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [agendamentos]);
+  }, [agendamentos, agora]);
 
   const totalAtrasados = naRua.filter((x) => x.atrasado).length;
 
-  const previstasHoje = useMemo(() => {
+  // Confirmadas cuja saída já passou da tolerância, mas a corrida não foi
+  // aberta: o carro deveria estar na rua (ou a pessoa esqueceu de abrir).
+  const naoAbertas = useMemo(() => {
+    const t = agora.getTime();
     return agendamentos
-      .filter((a) => a.status === "confirmado" && mesmoDia(a.inicio, agora))
+      .filter(
+        (a) =>
+          a.status === "confirmado" &&
+          new Date(a.inicio).getTime() + TOLERANCIA_MS < t &&
+          new Date(a.fim).getTime() > t,
+      )
       .sort((x, y) => x.inicio.localeCompare(y.inicio));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [agendamentos]);
+  }, [agendamentos, agora]);
+
+  // O horário da reserva acabou nas últimas 24h e a corrida nunca foi aberta:
+  // não se sabe se o carro saiu e voltou. O porteiro confere no pátio.
+  const semCorrida = useMemo(() => {
+    const t = agora.getTime();
+    return agendamentos
+      .filter((a) => {
+        if (a.status !== "confirmado") return false;
+        const fim = new Date(a.fim).getTime();
+        return fim <= t && fim > t - 24 * 3_600_000;
+      })
+      .sort((x, y) => y.fim.localeCompare(x.fim));
+  }, [agendamentos, agora]);
+
+  const previstasHoje = useMemo(() => {
+    const t = agora.getTime();
+    return agendamentos
+      .filter(
+        (a) =>
+          a.status === "confirmado" &&
+          mesmoDia(a.inicio, agora) &&
+          new Date(a.inicio).getTime() + TOLERANCIA_MS >= t,
+      )
+      .sort((x, y) => x.inicio.localeCompare(y.inicio));
+  }, [agendamentos, agora]);
 
   const disponiveis = veiculos.filter((v) => v.status === "disponivel").length;
 
@@ -132,9 +217,20 @@ export function PortariaScreen() {
             </p>
           </div>
         </div>
-        <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-          <span className="size-2 rounded-full bg-emerald-500" /> ao vivo
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-muted-foreground">
+            Atualizado às {formatHora(atualizadoEm.toISOString())}
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void atualizar()}
+            disabled={atualizando}
+          >
+            <RefreshCw className={cn("size-4", atualizando && "animate-spin")} />
+            Atualizar
+          </Button>
+        </div>
       </div>
 
       {/* Contadores */}
@@ -147,10 +243,51 @@ export function PortariaScreen() {
             icone={<AlertTriangle className="size-4" />}
           />
         )}
+        {naoAbertas.length > 0 && (
+          <Contador
+            rotulo="Corrida não aberta"
+            valor={naoAbertas.length}
+            tom="rose"
+            icone={<CircleAlert className="size-4" />}
+          />
+        )}
         <Contador rotulo="Na rua agora" valor={naRua.length} tom="amber" />
         <Contador rotulo="Previstas hoje" valor={previstasHoje.length} />
         <Contador rotulo="Disponíveis" valor={disponiveis} tom="emerald" />
       </div>
+
+      {/* Avisos de corrida não aberta */}
+      {(naoAbertas.length > 0 || semCorrida.length > 0) && (
+        <section className="space-y-4">
+          {naoAbertas.length > 0 && (
+            <ListaAviso
+              titulo="Deveria estar na rua — corrida não aberta"
+              explicacao="A reserva já começou, mas ninguém abriu a corrida no sistema. Confira se o carro saiu e lembre a pessoa de abrir a corrida."
+              itens={naoAbertas}
+              detalhe={(a) =>
+                `saída prevista ${formatHora(a.inicio)} (${haQuanto(a.inicio, agora)}) · volta prev. ${formatHora(a.fim)}`
+              }
+              veiculoPorId={veiculoPorId}
+              condutorDe={condutorDe}
+              siglaSec={siglaSec}
+              forte
+            />
+          )}
+          {semCorrida.length > 0 && (
+            <ListaAviso
+              titulo="Reserva encerrada sem corrida"
+              explicacao="O horário da reserva acabou e a corrida nunca foi aberta. Confira se o carro está no pátio."
+              itens={semCorrida}
+              detalhe={(a) =>
+                `reservado ${formatHora(a.inicio)}–${formatHora(a.fim)} · terminou ${haQuanto(a.fim, agora)}`
+              }
+              veiculoPorId={veiculoPorId}
+              condutorDe={condutorDe}
+              siglaSec={siglaSec}
+            />
+          )}
+        </section>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         {/* Na rua agora */}
@@ -318,6 +455,80 @@ export function PortariaScreen() {
           </Card>
         )}
       </section>
+    </div>
+  );
+}
+
+/** Lista de reservas confirmadas que não viraram corrida (avisos). */
+function ListaAviso({
+  titulo,
+  explicacao,
+  itens,
+  detalhe,
+  veiculoPorId,
+  condutorDe,
+  siglaSec,
+  forte = false,
+}: {
+  titulo: string;
+  explicacao: string;
+  itens: Agendamento[];
+  detalhe: (a: Agendamento) => string;
+  veiculoPorId: Map<string, Veiculo>;
+  condutorDe: (a: Agendamento) => Usuario | undefined;
+  siglaSec: (u: Usuario | undefined) => string;
+  forte?: boolean;
+}) {
+  return (
+    <div className="space-y-2">
+      <div>
+        <h2
+          className={cn(
+            "text-sm font-medium",
+            forte ? "text-rose-700 dark:text-rose-300" : "text-muted-foreground",
+          )}
+        >
+          {titulo} ({itens.length})
+        </h2>
+        <p className="text-xs text-muted-foreground">{explicacao}</p>
+      </div>
+      <Card
+        className={cn(
+          "divide-y p-0",
+          forte && "border-rose-300 dark:border-rose-500/40",
+        )}
+      >
+        {itens.map((a) => {
+          const v = veiculoPorId.get(a.veiculoId);
+          const u = condutorDe(a);
+          return (
+            <div
+              key={a.id}
+              className="flex flex-wrap items-center justify-between gap-3 p-3.5"
+            >
+              <div className="min-w-0">
+                <div className="text-sm font-medium">
+                  {nomeVeiculo(v)}
+                  {v?.placa && (
+                    <span className="ml-1.5 font-mono text-xs text-muted-foreground">
+                      {v.placa}
+                    </span>
+                  )}
+                </div>
+                <div className="truncate text-xs text-muted-foreground">
+                  {u?.nome ?? "—"}
+                  {siglaSec(u) ? ` · ${siglaSec(u)}` : ""}
+                  {a.destino ? ` · ${a.destino}` : ""}
+                </div>
+                <div className="text-xs text-muted-foreground">{detalhe(a)}</div>
+              </div>
+              {u?.telefone && (
+                <TelefoneCopiavel telefone={u.telefone} compacto destaque={forte} />
+              )}
+            </div>
+          );
+        })}
+      </Card>
     </div>
   );
 }
