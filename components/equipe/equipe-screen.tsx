@@ -1,21 +1,20 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import {
   Plus,
-  Pencil,
-  Trash2,
   Search,
   Car,
   Shield,
   IdCard,
-  KeyRound,
   Truck,
   Network,
   ShieldCheck,
   UserX,
-  UserCheck,
   Users,
+  Crown,
+  ChevronRight,
 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { temCnhValida } from "@/lib/agendamento-utils";
@@ -49,11 +48,20 @@ import {
   usePodeConceder,
 } from "@/components/equipe/permissoes-pessoa";
 import { ROTULO_PERMISSAO, type Permissao } from "@/lib/permissoes";
+import { FichaPessoa, iniciaisDe } from "@/components/equipe/ficha-pessoa";
 import { USUARIO_MASTER_ID } from "@/lib/mock/usuarios";
 import { chaveUnidade, opcoesDeUnidade } from "@/lib/unidades";
 import type { Usuario } from "@/lib/mock/types";
 
 const TODAS = "_todas";
+
+type FiltroRapido = "responsaveis" | "permissoes" | "motoristas" | "desativados";
+const FILTROS: { id: FiltroRapido; rotulo: string }[] = [
+  { id: "responsaveis", rotulo: "Responsáveis" },
+  { id: "permissoes", rotulo: "Com permissões" },
+  { id: "motoristas", rotulo: "Motoristas" },
+  { id: "desativados", rotulo: "Desativados" },
+];
 
 /**
  * Equipe: as pessoas do galho de quem está logado (a unidade pela qual é
@@ -88,6 +96,8 @@ export function EquipeScreen() {
   const [busca, setBusca] = useState("");
   const [unidade, setUnidade] = useState(TODAS);
   const [resetandoId, setResetandoId] = useState<string | null>(null);
+  const [filtro, setFiltro] = useState<FiltroRapido | null>(null);
+  const [fichaId, setFichaId] = useState<string | null>(null);
 
   // Vê a pessoa: gere a unidade dela ou tem alguma permissão de pessoas.
   const doGalho = useMemo(
@@ -121,7 +131,39 @@ export function EquipeScreen() {
   const mostraAbaPermissoes = acesso.ehMaster || acesso.ehResponsavel;
   const podeCadastrar = acesso.ehMaster || acesso.temAlguma("pessoas_cadastrar");
 
-  const filtrados = useMemo(() => {
+  // A ficha segue a pessoa na lista atual (recarregar atualiza os dados).
+  const ficha = fichaId
+    ? (usuarios.find((u) => u.id === fichaId) ?? null)
+    : null;
+
+  /** Unidades (secretaria, sub) pelas quais cada pessoa é responsável. */
+  const cargosPorPessoa = useMemo(() => {
+    const m = new Map<string, { sec: string; sup: string | null }[]>();
+    for (const r of acesso.dados.responsaveis) {
+      const l = m.get(r.profileId) ?? [];
+      l.push({ sec: r.secretariaId, sup: r.superintendenciaId });
+      m.set(r.profileId, l);
+    }
+    return m;
+  }, [acesso.dados.responsaveis]);
+
+  const nPermissoes = (id: string) =>
+    permissoesDe(id, acesso.dados.permissoes).size;
+
+  function passaFiltro(u: Usuario, f: FiltroRapido): boolean {
+    switch (f) {
+      case "responsaveis":
+        return cargosPorPessoa.has(u.id);
+      case "permissoes":
+        return nPermissoes(u.id) > 0;
+      case "motoristas":
+        return !!buscarFuncao(u.funcaoId)?.ehMotorista;
+      case "desativados":
+        return u.ativo === false;
+    }
+  }
+
+  const naUnidadeEBusca = useMemo(() => {
     const termo = busca.trim().toLowerCase();
     return doGalho
       .filter(
@@ -135,12 +177,89 @@ export function EquipeScreen() {
           [u.nome, u.cpf, u.masp, u.email, u.cargo].some((v) =>
             (v ?? "").toLowerCase().includes(termo),
           ),
-      )
-      .sort((a, b) => {
-        if (a.hierarquia !== b.hierarquia) return a.hierarquia - b.hierarquia;
-        return a.nome.localeCompare(b.nome, "pt-BR");
-      });
+      );
   }, [doGalho, busca, unidade]);
+
+  // Ordem alfabética; desativados no fim.
+  const filtrados = naUnidadeEBusca
+    .filter((u) => !filtro || passaFiltro(u, filtro))
+    .sort((a, b) => {
+      const da = a.ativo === false ? 1 : 0;
+      const db = b.ativo === false ? 1 : 0;
+      if (da !== db) return da - db;
+      return a.nome.localeCompare(b.nome, "pt-BR");
+    });
+
+  /** "SEC › SUB › SUB" (siglas) ou com os nomes completos. */
+  function caminho(sec: string, sup: string | null, completo = false): string {
+    const partes: string[] = [];
+    let atual = sup ? buscarSub(sup) : undefined;
+    let guarda = 0;
+    while (atual && guarda++ < 20) {
+      partes.unshift(completo ? atual.nome : atual.sigla);
+      atual = atual.parentId ? buscarSub(atual.parentId) : undefined;
+    }
+    const orgao = buscarOrgao(sec);
+    if (orgao) partes.unshift(completo ? orgao.nome : orgao.sigla);
+    return partes.join(" › ") || "—";
+  }
+
+  function selosDe(u: Usuario): ReactNode {
+    const cargos = cargosPorPessoa.get(u.id)?.length ?? 0;
+    const n = nPermissoes(u.id);
+    const cnhOk = temCnhValida(u);
+    return (
+      <>
+        {u.ativo === false && (
+          <Badge
+            variant="outline"
+            className="gap-1 border-destructive/40 text-destructive"
+          >
+            <UserX className="size-3" /> Desativado
+          </Badge>
+        )}
+        {cargos > 0 && (
+          <Badge
+            variant="outline"
+            className="gap-1 border-primary/40 bg-primary/5 text-primary"
+          >
+            <Crown className="size-3" /> Responsável
+            {cargos > 1 ? ` · ${cargos}` : ""}
+          </Badge>
+        )}
+        {u.perfil === "master" && (
+          <Badge variant="secondary" className="gap-1">
+            <Shield className="size-3" /> Master
+          </Badge>
+        )}
+        {acesso.dados.frotaGeral.has(u.id) && (
+          <Badge variant="secondary" className="gap-1">
+            <Truck className="size-3" /> Frota geral
+          </Badge>
+        )}
+        {n > 0 && (
+          <Badge variant="secondary" className="gap-1">
+            <ShieldCheck className="size-3" /> {n}{" "}
+            {n === 1 ? "permissão" : "permissões"}
+          </Badge>
+        )}
+        {u.cnhCategoria && (
+          <Badge
+            variant="outline"
+            className={
+              cnhOk
+                ? "gap-1 text-muted-foreground"
+                : "gap-1 border-destructive/40 bg-destructive/5 text-destructive"
+            }
+            title={cnhOk ? "Habilitado a conduzir" : "CNH vencida"}
+          >
+            <IdCard className="size-3" />
+            {cnhOk ? "Habilitado" : "CNH vencida"} · {u.cnhCategoria}
+          </Badge>
+        )}
+      </>
+    );
+  }
 
   /** Gestor (não Master) só consulta Master e quem tem a frota geral. */
   function protegido(u: Usuario): boolean {
@@ -221,7 +340,10 @@ export function EquipeScreen() {
       destrutivo: true,
       rotuloOk: "Excluir",
     });
-    if (ok) remover(u.id);
+    if (ok) {
+      setFichaId(null);
+      remover(u.id);
+    }
   }
 
   /** Plano B do "Esqueci minha senha", para quem não abre o próprio e-mail. */
@@ -293,202 +415,123 @@ export function EquipeScreen() {
 
         <TabsContent value="pessoas" className="space-y-6 mt-0">
 
-      <div className="flex flex-wrap gap-2 items-center">
-        <div className="relative flex-1 min-w-[220px] max-w-sm">
-          <Search className="size-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
-          <Input
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            placeholder="Buscar por nome, CPF, MASP…"
-            className="pl-8"
-          />
-        </div>
-        {opcoesUnidade.length > 1 && (
-          <Select value={unidade} onValueChange={setUnidade}>
-            <SelectTrigger className="w-full sm:w-auto sm:min-w-[240px]">
-              <Network className="size-4 mr-1" />
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={TODAS}>Todas as unidades</SelectItem>
-              {opcoesUnidade.map((o) => (
-                <SelectItem
-                  key={chaveUnidade(o.secretariaId, o.superintendenciaId)}
-                  value={chaveUnidade(o.secretariaId, o.superintendenciaId)}
-                >
-                  {"  ".repeat(o.nivel)}
-                  {o.rotulo}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
-      </div>
-
-      <Card className="p-0 overflow-hidden">
-        {filtrados.length === 0 ? (
-          <div className="py-16 text-center text-sm text-muted-foreground">
-            Ninguém encontrado.
-          </div>
-        ) : (
-          <ul className="divide-y">
-            {filtrados.map((u) => {
-              const funcao = buscarFuncao(u.funcaoId);
-              const orgao = buscarOrgao(u.secretariaId);
-              const sub = u.superintendenciaId
-                ? buscarSub(u.superintendenciaId)
-                : undefined;
-              const podeEditar = podeNaPessoa(u, "pessoas_editar");
-              const podeAtivar =
-                podeNaPessoa(u, "pessoas_desativar") && u.id !== eu.id;
-              const iniciais = u.nome
-                .split(" ")
-                .filter(Boolean)
-                .slice(0, 2)
-                .map((n) => n[0])
-                .join("")
-                .toUpperCase();
-              return (
-                <li key={u.id} className="flex items-center gap-3 p-3">
-                  <Avatar className="size-10">
-                    {u.fotoUrl && <AvatarImage src={u.fotoUrl} alt={u.nome} />}
-                    <AvatarFallback className="bg-primary/10 text-primary text-xs font-semibold">
-                      {iniciais || "?"}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-medium truncate">{u.nome}</span>
-                      {u.ativo === false && (
-                        <Badge
-                          variant="outline"
-                          className="gap-1 border-destructive/40 text-destructive"
-                        >
-                          <UserX className="size-3" /> Desativado
-                        </Badge>
-                      )}
-                      {u.perfil === "master" && (
-                        <Badge variant="secondary" className="gap-1">
-                          <Shield className="size-3" /> Master
-                        </Badge>
-                      )}
-                      {acesso.dados.frotaGeral.has(u.id) && (
-                        <Badge variant="secondary" className="gap-1">
-                          <Truck className="size-3" /> Frota geral
-                        </Badge>
-                      )}
-                      {funcao?.ehMotorista && (
-                        <Badge variant="secondary" className="gap-1">
-                          <Car className="size-3" /> Motorista
-                        </Badge>
-                      )}
-                      {u.cnhCategoria && (
-                        <Badge
-                          variant="outline"
-                          className={
-                            temCnhValida(u)
-                              ? "gap-1 border-primary/40 bg-primary/5 text-primary"
-                              : "gap-1 border-destructive/40 bg-destructive/5 text-destructive"
-                          }
-                          title={
-                            temCnhValida(u)
-                              ? "Habilitado a conduzir"
-                              : "CNH vencida"
-                          }
-                        >
-                          <IdCard className="size-3" />
-                          Habilitado · {u.cnhCategoria}
-                        </Badge>
-                      )}
-                    </div>
-                    <p className="text-xs text-muted-foreground truncate">
-                      {funcao?.nome ?? "—"}
-                      {u.cargo ? ` · ${u.cargo}` : ""}
-                      {orgao ? ` · ${orgao.sigla}` : ""}
-                      {sub ? ` › ${sub.sigla}` : ""}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => resetarSenha(u)}
-                      disabled={!podeEditar || resetandoId === u.id || !u.email}
-                      aria-label={`Resetar senha de ${u.nome}`}
-                      title={
-                        !podeEditar
-                          ? "Você não pode alterar esta pessoa"
-                          : u.email
-                            ? "Resetar senha (gera uma temporária)"
-                            : "Sem e-mail cadastrado — não tem login"
+          <div className="space-y-3">
+            <div className="flex flex-wrap gap-2 items-center">
+              <div className="relative flex-1 min-w-[220px] max-w-sm">
+                <Search className="size-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+                <Input
+                  value={busca}
+                  onChange={(e) => setBusca(e.target.value)}
+                  placeholder="Buscar por nome, CPF, MASP…"
+                  className="pl-8"
+                />
+              </div>
+              {opcoesUnidade.length > 1 && (
+                <Select value={unidade} onValueChange={setUnidade}>
+                  <SelectTrigger className="w-full sm:w-auto sm:min-w-[240px]">
+                    <Network className="size-4 mr-1" />
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={TODAS}>Todas as unidades</SelectItem>
+                    {opcoesUnidade.map((o) => (
+                      <SelectItem
+                        key={chaveUnidade(o.secretariaId, o.superintendenciaId)}
+                        value={chaveUnidade(o.secretariaId, o.superintendenciaId)}
+                      >
+                        {"  ".repeat(o.nivel)}
+                        {o.rotulo}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </div>
+            <div
+              className="flex flex-wrap gap-1.5"
+              role="group"
+              aria-label="Filtros rápidos"
+            >
+              {FILTROS.map((f) => {
+                const ativo = filtro === f.id;
+                const qtd = naUnidadeEBusca.filter((u) =>
+                  passaFiltro(u, f.id),
+                ).length;
+                return (
+                  <Button
+                    key={f.id}
+                    size="sm"
+                    variant={ativo ? "default" : "outline"}
+                    aria-pressed={ativo}
+                    onClick={() => setFiltro(ativo ? null : f.id)}
+                    className="rounded-full"
+                  >
+                    {f.rotulo}
+                    <span
+                      className={
+                        ativo
+                          ? "tabular-nums text-primary-foreground/80"
+                          : "tabular-nums text-muted-foreground"
                       }
                     >
-                      <KeyRound className="size-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => setEditando(u)}
-                      disabled={!podeEditar}
-                      aria-label="Editar"
-                      title={!podeEditar ? "Você não pode alterar esta pessoa" : "Editar"}
-                    >
-                      <Pencil className="size-4" />
-                    </Button>
-                    {podeAtivar && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => alternarAtivo(u)}
-                        disabled={mudandoAtivo === u.id}
-                        aria-label={
-                          u.ativo === false
-                            ? `Reativar ${u.nome}`
-                            : `Desativar ${u.nome}`
-                        }
-                        title={
-                          u.ativo === false
-                            ? "Reativar"
-                            : "Desativar (bloqueia o login)"
-                        }
+                      {qtd}
+                    </span>
+                  </Button>
+                );
+              })}
+            </div>
+          </div>
+
+          <Card className="p-0 overflow-hidden">
+            {filtrados.length === 0 ? (
+              <div className="py-16 text-center text-sm text-muted-foreground">
+                Ninguém encontrado.
+              </div>
+            ) : (
+              <ul className="divide-y">
+                {filtrados.map((u) => {
+                  const funcao = buscarFuncao(u.funcaoId);
+                  return (
+                    <li key={u.id}>
+                      <button
+                        type="button"
+                        onClick={() => setFichaId(u.id)}
+                        className={`flex w-full items-center gap-3 p-3 text-left transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none ${
+                          u.ativo === false ? "opacity-60" : ""
+                        }`}
+                        aria-label={`Abrir ficha de ${u.nome}`}
                       >
-                        {u.ativo === false ? (
-                          <UserCheck className="size-4" />
-                        ) : (
-                          <UserX className="size-4" />
-                        )}
-                      </Button>
-                    )}
-                    {podeConceder(u) && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => setPermissoesDeQuem(u)}
-                        aria-label={`Permissões de ${u.nome}`}
-                        title="Permissões avulsas"
-                      >
-                        <ShieldCheck className="size-4" />
-                      </Button>
-                    )}
-                    {acesso.ehMaster && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => tentarRemover(u)}
-                        disabled={u.id === USUARIO_MASTER_ID}
-                        aria-label="Excluir"
-                        className="text-destructive hover:text-destructive disabled:text-muted-foreground"
-                      >
-                        <Trash2 className="size-4" />
-                      </Button>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </Card>
+                        <Avatar className="size-10">
+                          {u.fotoUrl && <AvatarImage src={u.fotoUrl} alt="" />}
+                          <AvatarFallback className="bg-primary/10 text-primary text-xs font-semibold">
+                            {iniciaisDe(u.nome)}
+                          </AvatarFallback>
+                        </Avatar>
+                        <span className="flex-1 min-w-0">
+                          <span className="block font-medium truncate">
+                            {u.nome}
+                          </span>
+                          <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                            {funcao?.ehMotorista && (
+                              <Car className="size-3 shrink-0" />
+                            )}
+                            <span className="truncate">
+                              {funcao?.nome ?? "—"} ·{" "}
+                              {caminho(u.secretariaId, u.superintendenciaId)}
+                            </span>
+                          </span>
+                          <span className="mt-1 flex flex-wrap gap-1 empty:hidden">
+                            {selosDe(u)}
+                          </span>
+                        </span>
+                        <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Card>
         </TabsContent>
 
         {mostraAbaPermissoes && (
@@ -557,6 +600,44 @@ export function EquipeScreen() {
         key={permissoesDeQuem?.id ?? "nenhum"}
         pessoa={permissoesDeQuem}
         onClose={() => setPermissoesDeQuem(null)}
+      />
+
+      <FichaPessoa
+        pessoa={ficha}
+        onClose={() => setFichaId(null)}
+        funcao={ficha ? (buscarFuncao(ficha.funcaoId)?.nome ?? "—") : ""}
+        unidade={
+          ficha
+            ? caminho(ficha.secretariaId, ficha.superintendenciaId, true)
+            : ""
+        }
+        responsavelPor={
+          ficha
+            ? (cargosPorPessoa.get(ficha.id) ?? []).map((c) =>
+                caminho(c.sec, c.sup, true),
+              )
+            : []
+        }
+        selos={ficha ? selosDe(ficha) : null}
+        acoes={
+          ficha
+            ? {
+                podeEditar: podeNaPessoa(ficha, "pessoas_editar"),
+                podeAtivar:
+                  podeNaPessoa(ficha, "pessoas_desativar") &&
+                  ficha.id !== eu.id,
+                podeConceder: podeConceder(ficha),
+                podeExcluir: acesso.ehMaster,
+                exclusaoBloqueada: ficha.id === USUARIO_MASTER_ID,
+                resetando: resetandoId === ficha.id,
+                mudandoAtivo: mudandoAtivo === ficha.id,
+                onEditar: () => setEditando(ficha),
+                onResetarSenha: () => resetarSenha(ficha),
+                onAlternarAtivo: () => alternarAtivo(ficha),
+                onExcluir: () => tentarRemover(ficha),
+              }
+            : null
+        }
       />
 
       <UsuarioForm
