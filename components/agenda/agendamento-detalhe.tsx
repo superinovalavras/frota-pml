@@ -5,10 +5,12 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "./status-badge";
@@ -102,20 +104,24 @@ export function AgendamentoDetalhe({ agendamento, onClose, onEditar }: Props) {
   const [processandoCancel, setProcessandoCancel] = useState(false);
   const [comprovanteAberto, setComprovanteAberto] = useState(false);
 
-  async function aoCancelar() {
+  // Cancelar pede o motivo: a reserva fica registrada como cancelada (com
+  // o motivo nas observações), em vez de sumir como no "Excluir".
+  const [cancelAberto, setCancelAberto] = useState(false);
+  const [motivoCancel, setMotivoCancel] = useState("");
+
+  function aoCancelar() {
+    setMotivoCancel("");
+    setCancelAberto(true);
+  }
+
+  async function confirmarCancelamento() {
     if (!agendamento) return;
-    const ok = await confirmar({
-      titulo: "Cancelar esta reserva?",
-      mensagem: NOTIFICACOES_EMAIL_ATIVAS
-        ? "Solicitante, motorista e passageiros usuários serão notificados por email."
-        : "Avise os envolvidos pelo telefone exibido na reserva, se necessário.",
-      destrutivo: true,
-      rotuloOk: "Cancelar reserva",
-    });
-    if (!ok) return;
+    const motivo = motivoCancel.trim();
+    if (motivo.length < 3) return;
     setProcessandoCancel(true);
     try {
-      await cancelar(agendamento.id);
+      await cancelar(agendamento.id, motivo);
+      setCancelAberto(false);
       onClose();
     } catch {
       // `cancelar` já notifica via toast; o dialog permanece aberto pra
@@ -186,10 +192,17 @@ export function AgendamentoDetalhe({ agendamento, onClose, onEditar }: Props) {
   // Solicitante e motorista podem mover o próprio fluxo, INCLUSIVE confirmar a
   // própria viagem. A RLS + o trigger guard_agendamento_status garantem a regra
   // real no banco (solicitante / motorista / gestor do veículo / master).
+  const reservaDeFora =
+    !!veiculo &&
+    !!solicitante &&
+    solicitante.secretariaId !== veiculo.secretariaId;
   const acoes = podeGerenciar
     ? proximosStatus(agendamento.status).filter((s) => {
-        // "Cancelar" removido a pedido — para tirar uma reserva, use "Excluir".
+        // Cancelar tem botão próprio (com motivo), fora desta lista.
         if (s === "cancelado") return false;
+        // Carro de outra secretaria (0029): quem é de fora não confirma a
+        // própria; a secretaria dona (ou o Transporte, ou o Master) aprova.
+        if (s === "confirmado" && reservaDeFora && !podeAprovar) return false;
         return true;
       })
     : podeAprovar && agendamento.status === "pendente"
@@ -552,6 +565,43 @@ export function AgendamentoDetalhe({ agendamento, onClose, onEditar }: Props) {
       solicitante={solicitante}
       onClose={() => setComprovanteAberto(false)}
     />
+    <Dialog open={cancelAberto} onOpenChange={(o) => !o && setCancelAberto(false)}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>Cancelar esta reserva?</DialogTitle>
+          <DialogDescription>
+            {NOTIFICACOES_EMAIL_ATIVAS
+              ? "Solicitante, motorista e passageiros usuários serão notificados por email."
+              : "Avise os envolvidos pelo telefone exibido na reserva, se necessário."}{" "}
+            A reserva fica registrada como cancelada, com o motivo.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-1.5">
+          <label htmlFor="motivo-cancel" className="text-sm font-medium">
+            Motivo
+          </label>
+          <Textarea
+            id="motivo-cancel"
+            value={motivoCancel}
+            onChange={(e) => setMotivoCancel(e.target.value)}
+            placeholder="Ex.: reunião desmarcada"
+            rows={3}
+          />
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" onClick={() => setCancelAberto(false)}>
+            Voltar
+          </Button>
+          <Button
+            variant="destructive"
+            onClick={() => void confirmarCancelamento()}
+            disabled={processandoCancel || motivoCancel.trim().length < 3}
+          >
+            Cancelar reserva
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
     </>
   );
 }

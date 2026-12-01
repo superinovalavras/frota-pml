@@ -570,7 +570,9 @@ export function AgendamentoForm({
               ? "Edite os detalhes da reserva."
               : ehGestorOuMaster
                 ? "A reserva será criada já confirmada."
-                : "A reserva ficará pendente até aprovação do gestor."}
+                : veiculo && veiculo.secretariaId !== solicitante.secretariaId
+                  ? "Este veículo é de outra secretaria: a reserva fica pendente até a secretaria dona aprovar."
+                  : "A reserva fica pendente. Você mesmo pode confirmá-la depois, na própria reserva."}
           </DialogDescription>
         </DialogHeader>
 
