@@ -157,44 +157,40 @@ export function ArvoreEquipe({
         aria-expanded={ab}
         className={`flex w-full items-center gap-2.5 text-left transition-colors ${
           raiz
-            ? "bg-primary px-4 py-3 text-primary-foreground hover:bg-primary/90"
+            ? `bg-card px-4 py-3 text-foreground hover:bg-accent/60 ${ab ? "border-b" : ""}`
             : "bg-accent px-3 py-2.5 text-foreground hover:bg-accent/70"
         }`}
       >
         <ChevronRight
           className={`size-4 shrink-0 transition-transform ${
             ab ? "rotate-90" : ""
-          } ${raiz ? "text-primary-foreground/80" : "text-primary"}`}
+          } ${raiz ? "text-muted-foreground" : "text-primary"}`}
         />
-        {raiz && <Building2 className="size-5 shrink-0" />}
+        {raiz && (
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <Building2 className="size-5" />
+          </span>
+        )}
         <span className="min-w-0 flex-1">
           <span
             className={`block truncate ${
-              raiz ? "text-base font-semibold" : "text-sm font-semibold"
+              raiz ? "text-lg font-bold" : "text-[0.9375rem] font-semibold"
             }`}
           >
             {no.nome}
             {no.sigla && (
-              <span
-                className={`ml-2 text-xs font-medium ${
-                  raiz ? "text-primary-foreground/75" : "text-muted-foreground"
-                }`}
-              >
+              <span className="ml-2 text-xs font-medium text-muted-foreground">
                 {no.sigla}
               </span>
             )}
           </span>
           {no.responsaveis.length > 0 && (
             <span
-              className={`mt-0.5 flex items-center gap-1 truncate text-xs ${
-                raiz ? "text-primary-foreground/85" : "text-muted-foreground"
+              className={`mt-0.5 flex items-center gap-1 truncate ${
+                raiz ? "text-sm text-foreground/80" : "text-xs text-muted-foreground"
               }`}
             >
-              <Crown
-                className={`size-3 shrink-0 ${
-                  raiz ? "text-pml-yellow" : "text-primary"
-                }`}
-              />
+              <Crown className="size-3.5 shrink-0 text-primary" />
               Responsável: {no.responsaveis.join(", ")}
             </span>
           )}
@@ -202,7 +198,7 @@ export function ArvoreEquipe({
         <span
           className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums ${
             raiz
-              ? "bg-primary-foreground/20 text-primary-foreground"
+              ? "bg-primary/10 text-primary"
               : "bg-card text-foreground ring-1 ring-border"
           }`}
           aria-label={`${no.total} pessoa${no.total === 1 ? "" : "s"}`}
@@ -251,7 +247,7 @@ export function ArvoreEquipe({
       {secretarias.map((s) => (
         <Card
           key={s.chave}
-          className="gap-0 overflow-hidden border-primary/30 bg-muted/40 p-0 shadow-sm"
+          className="gap-0 overflow-hidden bg-muted/40 p-0"
         >
           {cabecalho(s, 0)}
           {aberto(s, 0) && corpo(s, 0)}

@@ -12,6 +12,7 @@ import {
   UserCog,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useOrgaos } from "@/lib/store/orgaos-context";
@@ -208,22 +209,22 @@ export function UnidadesScreen() {
 
   return (
     <div className="min-h-full bg-muted/50 p-4 md:p-6 space-y-6">
-      <div className="flex items-end justify-between gap-3 flex-wrap">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Unidades</h1>
-          <p className="text-sm text-muted-foreground">
-            {master
-              ? "Secretarias, suas subdivisões e os responsáveis de cada uma."
-              : "As unidades pelas quais você é responsável, com as subdivisões e os responsáveis."}
-          </p>
-        </div>
-        {master && (
-          <Button onClick={() => setCriandoOrgao(true)}>
-            <Plus className="size-4" />
-            Novo órgão
-          </Button>
-        )}
-      </div>
+      <PageHeader
+        titulo="Unidades"
+        descricao={
+          master
+            ? "Secretarias, suas subdivisões e os responsáveis de cada uma."
+            : "As unidades pelas quais você é responsável, com as subdivisões e os responsáveis."
+        }
+        acao={
+          master && (
+            <Button onClick={() => setCriandoOrgao(true)}>
+              <Plus className="size-4" />
+              Novo órgão
+            </Button>
+          )
+        }
+      />
 
       <div className="space-y-4">
         {orgaosVisiveis.length === 0 && (
@@ -244,37 +245,32 @@ export function UnidadesScreen() {
             .slice()
             .sort((a, b) => a.nome.localeCompare(b.nome));
           return (
-            <Card
-              key={o.id}
-              className="gap-0 overflow-hidden border-primary/30 p-0 shadow-sm"
-            >
-              {/* Cabeçalho do órgão */}
-              <div className="flex items-center gap-3 bg-primary px-4 py-3 text-primary-foreground">
-                <div className="flex items-center justify-center size-10 rounded-md bg-primary-foreground/15 shrink-0">
+            <Card key={o.id} className="gap-0 overflow-hidden p-0">
+              {/* Cabeçalho do órgão: o azul cheio fica só para a ação
+                  principal ("Novo órgão"). */}
+              <div className="flex items-center gap-3 border-b px-4 py-3">
+                <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
                   <Building2 className="size-5" />
                 </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-base font-semibold truncate">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="truncate text-lg font-bold leading-tight">
                       {o.nome}
-                    </span>
-                    <Badge className="bg-primary-foreground/20 font-mono text-primary-foreground">
+                    </h2>
+                    <Badge variant="outline" className="font-mono">
                       {o.sigla}
                     </Badge>
                   </div>
-                  <p className="text-xs text-primary-foreground/80 mt-0.5">
+                  <p className="mt-0.5 text-sm text-foreground/80">
                     {qtdUsuarios} usuário{qtdUsuarios === 1 ? "" : "s"} ·{" "}
                     {qtdVeiculos} veículo{qtdVeiculos === 1 ? "" : "s"} ·{" "}
                     {supers.length}{" "}
                     {supers.length === 1 ? "subdivisão" : "subdivisões"}
                   </p>
-                  <LinhaResponsaveis
-                    nomes={nomesResponsaveis(o.id, null)}
-                    claro
-                  />
+                  <LinhaResponsaveis nomes={nomesResponsaveis(o.id, null)} />
                 </div>
                 {master && (
-                  <div className="flex items-center gap-1 [&_button]:text-primary-foreground [&_button:hover]:bg-primary-foreground/15 [&_button:hover]:text-primary-foreground">
+                  <div className="flex shrink-0 items-center gap-1 text-muted-foreground">
                     <Button
                       variant="ghost"
                       size="icon"
@@ -295,12 +291,14 @@ export function UnidadesScreen() {
                       size="icon"
                       onClick={() => setEditandoOrgao(o)}
                       aria-label="Editar órgão"
+                      title="Editar órgão"
                     >
                       <Pencil className="size-4" />
                     </Button>
                     <Button
                       variant="ghost"
                       size="icon"
+                      className="text-destructive hover:text-destructive"
                       onClick={() => tentarRemoverOrgao(o)}
                       aria-label="Excluir órgão"
                       title="Excluir órgão"
@@ -347,7 +345,7 @@ export function UnidadesScreen() {
                     className="bg-card text-primary hover:text-primary"
                     onClick={() => abrirNovaSubdivisao(o.id, null)}
                   >
-                    <Plus className="size-3.5" />
+                    <Plus className="size-4" />
                     Adicionar subdivisão
                   </Button>
                 )}
@@ -389,24 +387,11 @@ export function UnidadesScreen() {
   );
 }
 
-function LinhaResponsaveis({
-  nomes,
-  claro = false,
-}: {
-  nomes: string[];
-  /** Sobre a faixa azul da secretaria. */
-  claro?: boolean;
-}) {
+function LinhaResponsaveis({ nomes }: { nomes: string[] }) {
   if (nomes.length === 0) return null;
   return (
-    <p
-      className={`text-xs mt-0.5 flex items-center gap-1 min-w-0 ${
-        claro ? "text-primary-foreground/90" : "text-muted-foreground"
-      }`}
-    >
-      <UserCog
-        className={`size-3 shrink-0 ${claro ? "text-pml-yellow" : "text-primary"}`}
-      />
+    <p className="mt-0.5 flex min-w-0 items-center gap-1 text-sm text-foreground/80">
+      <UserCog className="size-3.5 shrink-0 text-primary" />
       <span className="truncate">Responsável: {nomes.join(", ")}</span>
     </p>
   );
@@ -448,7 +433,7 @@ function RamoSubdivisoes({
       {(itens ?? filhas(todas, secretariaId, parentId)).map((s) => (
         <div key={s.id} className="space-y-2">
           <div
-            className={`flex items-center gap-2 rounded-lg border border-l-4 bg-card px-3 py-2 shadow-xs ${
+            className={`flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-l-4 bg-card px-3 py-2 ${
               nivel === 0 ? "border-l-primary" : "border-l-primary/50"
             }`}
             style={{ marginLeft: `${nivel * 20}px` }}
@@ -457,13 +442,13 @@ function RamoSubdivisoes({
               <CornerDownRight className="size-3.5 text-muted-foreground shrink-0" />
             )}
             <Network className="size-4 text-primary shrink-0" />
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="text-sm font-semibold truncate">{s.nome}</span>
-                <Badge variant="outline" className="font-mono text-[10px]">
+            <div className="min-w-0 flex-1 basis-40">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="truncate text-[0.9375rem] font-semibold">{s.nome}</span>
+                <Badge variant="outline" className="font-mono">
                   {s.sigla}
                 </Badge>
-                <span className="hidden sm:inline text-[10px] text-muted-foreground">
+                <span className="hidden text-xs text-muted-foreground sm:inline">
                   {ROTULO_TIPO_SUBDIVISAO[s.tipo]}
                 </span>
               </div>
@@ -471,52 +456,53 @@ function RamoSubdivisoes({
                 nomes={nomesResponsaveis(secretariaId, s.id)}
               />
             </div>
-            {podeNomear(s) && (
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-7"
-                onClick={() => onResponsaveis(s)}
-                aria-label="Responsáveis pela subdivisão"
-                title="Responsáveis"
-              >
-                <UserCog className="size-3.5" />
-              </Button>
-            )}
-            {podeCriarAbaixo(s) && (
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-7"
-                onClick={() => onAdicionarAbaixo(s)}
-                aria-label="Adicionar subdivisão abaixo desta"
-                title="Adicionar abaixo"
-              >
-                <Plus className="size-3.5" />
-              </Button>
-            )}
-            {podeMexer(s) && (
-              <>
+            <div className="ml-auto flex shrink-0 items-center text-muted-foreground">
+              {podeNomear(s) && (
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="size-7"
-                  onClick={() => onEditar(s)}
-                  aria-label="Editar subdivisão"
+                  onClick={() => onResponsaveis(s)}
+                  aria-label="Responsáveis pela subdivisão"
+                  title="Responsáveis"
                 >
-                  <Pencil className="size-3.5" />
+                  <UserCog className="size-4" />
                 </Button>
+              )}
+              {podeCriarAbaixo(s) && (
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="size-7 text-destructive hover:text-destructive"
-                  onClick={() => onExcluir(s)}
-                  aria-label="Excluir subdivisão"
+                  onClick={() => onAdicionarAbaixo(s)}
+                  aria-label="Adicionar subdivisão abaixo desta"
+                  title="Adicionar abaixo"
                 >
-                  <Trash2 className="size-3.5" />
+                  <Plus className="size-4" />
                 </Button>
-              </>
-            )}
+              )}
+              {podeMexer(s) && (
+                <>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => onEditar(s)}
+                    aria-label="Editar subdivisão"
+                    title="Editar subdivisão"
+                  >
+                    <Pencil className="size-4" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="text-destructive hover:text-destructive"
+                    onClick={() => onExcluir(s)}
+                    aria-label="Excluir subdivisão"
+                    title="Excluir subdivisão"
+                  >
+                    <Trash2 className="size-4" />
+                  </Button>
+                </>
+              )}
+            </div>
           </div>
           <RamoSubdivisoes
             todas={todas}

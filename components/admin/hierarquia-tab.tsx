@@ -87,8 +87,8 @@ export function HierarquiaTab() {
                 </div>
                 <div className="flex-1 min-w-0 space-y-2">
                   {empatado && (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
-                      <Link2 className="size-3" />
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-foreground/80">
+                      <Link2 className="size-3.5" />
                       {grupo.length} cargos empatados — mesma prioridade
                     </span>
                   )}
@@ -105,35 +105,33 @@ export function HierarquiaTab() {
                     return (
                       <div
                         key={f.id}
-                        className="flex items-center gap-2 rounded-md border bg-muted/20 px-2 py-1.5"
+                        className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border bg-muted/20 px-2 py-1.5"
                       >
-                        <div className="flex flex-col gap-0.5">
+                        <div className="flex flex-col">
                           <Button
                             variant="ghost"
-                            size="icon"
-                            className="size-6"
+                            size="icon-sm"
                             onClick={() => moverParaCima(f.id)}
                             disabled={!podeSubir}
                             aria-label="Subir um nível"
                             title="Subir um nível"
                           >
-                            <ArrowUp className="size-3.5" />
+                            <ArrowUp className="size-4" />
                           </Button>
                           <Button
                             variant="ghost"
-                            size="icon"
-                            className="size-6"
+                            size="icon-sm"
                             onClick={() => moverParaBaixo(f.id)}
                             disabled={!podeDescer}
                             aria-label="Descer um nível"
                             title="Descer um nível"
                           >
-                            <ArrowDown className="size-3.5" />
+                            <ArrowDown className="size-4" />
                           </Button>
                         </div>
-                        <div className="flex-1 min-w-0">
+                        <div className="min-w-0 flex-1 basis-32">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-medium truncate">
+                            <span className="truncate font-semibold">
                               {f.nome}
                             </span>
                             {f.ehMaster && (
@@ -155,17 +153,16 @@ export function HierarquiaTab() {
                               </Badge>
                             )}
                           </div>
-                          <p className="text-xs text-muted-foreground mt-0.5">
+                          <p className="mt-0.5 text-sm text-foreground/80">
                             {rotuloNivelAcesso(f.nivelAcesso)} · {usados} usuário
                             {usados === 1 ? "" : "s"}
                           </p>
                         </div>
-                        <div className="flex items-center gap-0.5">
+                        <div className="ml-auto flex shrink-0 items-center text-muted-foreground">
                           {podeSeparar ? (
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="size-8"
                               onClick={() => separar(f.id)}
                               aria-label="Separar deste nível"
                               title="Separar deste nível (desfazer empate)"
@@ -176,7 +173,6 @@ export function HierarquiaTab() {
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="size-8"
                               onClick={() => empatarComAcima(f.id)}
                               disabled={!podeEmpatar}
                               aria-label="Empatar com o nível acima"
@@ -188,9 +184,8 @@ export function HierarquiaTab() {
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="size-8"
                             onClick={() => setEditando(f)}
-                            aria-label="Editar"
+                            aria-label={`Editar ${f.nome}`}
                             title="Editar"
                           >
                             <Pencil className="size-4" />
@@ -200,9 +195,9 @@ export function HierarquiaTab() {
                             size="icon"
                             onClick={() => tentarRemover(f)}
                             disabled={f.sistema}
-                            aria-label="Excluir"
+                            aria-label={`Excluir ${f.nome}`}
                             title="Excluir"
-                            className="size-8 text-destructive hover:text-destructive disabled:text-muted-foreground"
+                            className="text-destructive hover:text-destructive disabled:text-muted-foreground"
                           >
                             <Trash2 className="size-4" />
                           </Button>

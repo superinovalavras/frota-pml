@@ -62,7 +62,7 @@ function Pessoa({
     <span className={`flex min-w-0 flex-1 items-center gap-3 ${className}`}>
       <Avatar className="size-8">
         {u.fotoUrl && <AvatarImage src={u.fotoUrl} alt="" />}
-        <AvatarFallback className="bg-primary/10 text-primary text-[11px] font-semibold">
+        <AvatarFallback className="bg-primary/10 text-primary text-xs font-semibold">
           {iniciaisDe(u.nome)}
         </AvatarFallback>
       </Avatar>

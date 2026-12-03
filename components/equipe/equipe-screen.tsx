@@ -20,6 +20,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { temCnhValida } from "@/lib/agendamento-utils";
 import { useConfirmacao } from "@/components/confirmacao-provider";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/page-header";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -426,25 +427,27 @@ export function EquipeScreen() {
 
   return (
     <div className="min-h-full bg-muted/50 p-4 md:p-6 space-y-6">
-      <div className="flex items-end justify-between gap-3 flex-wrap">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Equipe</h1>
-          <p className="text-sm text-muted-foreground">
+      <PageHeader
+        titulo="Equipe"
+        descricao={
+          <>
             {acesso.ehMaster
               ? "Todas as secretarias, por unidade."
               : acesso.frotaGeral
                 ? "Todas as secretarias, por unidade. Fora da sua, só consulta."
                 : "As pessoas da sua secretaria, por unidade."}{" "}
             {doGalho.length} pessoa{doGalho.length === 1 ? "" : "s"}.
-          </p>
-        </div>
-        {podeCadastrar && (
-          <Button onClick={() => setCriando(true)}>
-            <Plus className="size-4" />
-            Nova pessoa
-          </Button>
-        )}
-      </div>
+          </>
+        }
+        acao={
+          podeCadastrar && (
+            <Button onClick={() => setCriando(true)}>
+              <Plus className="size-4" />
+              Nova pessoa
+            </Button>
+          )
+        }
+      />
 
       <Tabs value={aba} onValueChange={setAba} className="space-y-4">
         {mostraAbaPermissoes && (

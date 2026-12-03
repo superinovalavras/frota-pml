@@ -226,7 +226,7 @@ export function PermissoesPainel({ pessoa }: { pessoa: Usuario }) {
                   <span
                     className={
                       h.acao === "concedida"
-                        ? "font-medium text-emerald-700 dark:text-emerald-400"
+                        ? "font-medium text-st-livre"
                         : "font-medium text-destructive"
                     }
                   >
