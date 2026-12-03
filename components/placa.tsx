@@ -4,7 +4,7 @@ const TAMANHO = {
   sm: "text-xs px-1.5 pt-[3px] pb-0.5 border-t-[3px] rounded-md",
   md: "text-sm px-2 pt-1 pb-0.5 border-t-4 rounded-md",
   lg: "text-xl px-3 pt-1.5 pb-1 border-t-[6px] rounded-lg",
-  xl: "text-[clamp(2rem,3.4vw,4rem)] px-4 pt-2 pb-1 border-t-[10px] rounded-xl",
+  xl: "text-[clamp(2rem,3.4vw,4rem)] leading-none px-4 pt-2 pb-1 border-t-[10px] rounded-xl",
 };
 
 /**

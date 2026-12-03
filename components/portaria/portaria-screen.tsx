@@ -1,6 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import {
   AlertTriangle,
   RefreshCw,
@@ -13,6 +19,7 @@ import {
   Gauge,
   CalendarClock,
   History,
+  Monitor,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -25,6 +32,19 @@ import { useOrgaos } from "@/lib/store/orgaos-context";
 import { formatHora, formatTelefone } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import type { Agendamento, Usuario, Veiculo } from "@/lib/mock/types";
+import { CLASSE_TOM } from "@/lib/status-visual";
+import { PageHeader } from "@/components/page-header";
+import { Placa } from "@/components/placa";
+import { PainelTV, type ItemPainel } from "./painel-tv";
+
+/** Tela de 1280px ou mais (TV/monitor): abre direto no modo painel. */
+const MQ_TELA_GRANDE = "(min-width: 1280px)";
+function assinarTela(aviso: () => void) {
+  const mq = window.matchMedia(MQ_TELA_GRANDE);
+  mq.addEventListener("change", aviso);
+  return () => mq.removeEventListener("change", aviso);
+}
+const telaGrandeAgora = () => window.matchMedia(MQ_TELA_GRANDE).matches;
 
 function mesmoDia(iso: string, ref: Date): boolean {
   const d = new Date(iso);
@@ -88,7 +108,7 @@ function nomeVeiculo(v: Veiculo | undefined): string {
 /** Situações de uma reserva ainda "de pé" (não cancelada nem substituída). */
 const AGUARDANDO_SAIDA = new Set(["pendente", "confirmado"]);
 
-type Etiqueta = { texto: string; tom: "rose" | "amber" | "neutro" | "emerald" };
+type Etiqueta = { texto: string; tom: "indisponivel" | "aguardando" | "neutro" | "livre" };
 
 /** Aba ativa em azul, como o seletor da Equipe. */
 const ABA =
@@ -117,6 +137,11 @@ export function PortariaScreen() {
   const { buscarPorId: buscarOrgao } = useOrgaos();
 
   const [aba, setAba] = useState("hoje");
+  // Modo painel (TV): padrão em telas grandes; a pessoa pode entrar e sair.
+  const telaGrande = useSyncExternalStore(assinarTela, telaGrandeAgora, () => false);
+  const [escolhaPainel, setEscolhaPainel] = useState<boolean | null>(null);
+  const painel = escolhaPainel ?? telaGrande;
+  const sairDoPainel = useCallback(() => setEscolhaPainel(false), []);
   const [busca, setBusca] = useState("");
 
   // Relógio local: recalcula atrasos a cada minuto sem ir ao banco.
@@ -157,7 +182,7 @@ export function PortariaScreen() {
 
   const t = agora.getTime();
   const naoAprovada = (a: Agendamento): Etiqueta[] =>
-    a.status === "pendente" ? [{ texto: "não confirmada", tom: "amber" }] : [];
+    a.status === "pendente" ? [{ texto: "não confirmada", tom: "aguardando" }] : [];
 
   // AGORA — carros na rua (corrida aberta), atrasados primeiro.
   const naRua = useMemo<Linha[]>(() => {
@@ -172,7 +197,7 @@ export function PortariaScreen() {
             (a.checkinEm ? `saiu ${formatHora(a.checkinEm)}` : "em viagem") +
             ` · volta prev. ${formatHora(a.fim)}`,
           etiquetas: atrasado
-            ? [{ texto: labelAtraso(a.fim, agora), tom: "rose" as const }]
+            ? [{ texto: labelAtraso(a.fim, agora), tom: "indisponivel" as const }]
             : [],
         };
       })
@@ -204,7 +229,7 @@ export function PortariaScreen() {
           etiquetas: [
             ...naoAprovada(a),
             passou
-              ? { texto: "corrida não aberta", tom: "rose" as const }
+              ? { texto: "corrida não aberta", tom: "indisponivel" as const }
               : { texto: "saindo agora", tom: "neutro" as const },
           ],
         };
@@ -256,9 +281,9 @@ export function PortariaScreen() {
           etiquetas: semCorrida
             ? [
                 ...naoAprovada(a),
-                { texto: "corrida não aberta", tom: "rose" as const },
+                { texto: "corrida não aberta", tom: "indisponivel" as const },
               ]
-            : [{ texto: "voltou", tom: "emerald" as const }],
+            : [{ texto: "voltou", tom: "livre" as const }],
         };
       });
   }, [agendamentos, agora, t]);
@@ -299,6 +324,59 @@ export function PortariaScreen() {
     return <div className="p-6 text-sm text-muted-foreground">Carregando…</div>;
   }
 
+  if (painel) {
+    // Ordem fixa: Atrasados → Na rua → Próximas (as que já deviam ter
+    // saído primeiro). Encerradas ficam recolhidas no rodapé.
+    const itensPainel: ItemPainel[] = [
+      ...naRua
+        .filter((x) => x.alerta)
+        .map((x) => ({
+          a: x.a,
+          palavra: "Atrasado",
+          tom: "indisponivel" as const,
+          hora: `volta ${formatHora(x.a.fim)}`,
+          nota: labelAtraso(x.a.fim, agora),
+        })),
+      ...naRua
+        .filter((x) => !x.alerta)
+        .map((x) => ({
+          a: x.a,
+          palavra: "Na rua",
+          tom: "emuso" as const,
+          hora: `volta ${formatHora(x.a.fim)}`,
+        })),
+      ...[...emVigencia, ...proximas].map((x) => ({
+        a: x.a,
+        palavra: `Sai ${formatHora(x.a.inicio)}`,
+        tom: "aguardando" as const,
+        hora: `volta ${formatHora(x.a.fim)}`,
+        nota: x.alerta ? "corrida não aberta" : undefined,
+      })),
+    ];
+    const encerradasPainel: ItemPainel[] = encerradas.map((x) => ({
+      a: x.a,
+      palavra: x.alerta ? "Não saiu" : "Voltou",
+      tom: x.alerta ? ("encerrada" as const) : ("livre" as const),
+    }));
+    return (
+      <PainelTV
+        itens={itensPainel}
+        encerradas={encerradasPainel}
+        numeros={{
+          naRua: naRua.length,
+          saemHoje: emVigencia.length + proximas.length,
+          atrasados: totalAtrasados,
+          noPatio: disponiveis,
+        }}
+        atualizadoEm={atualizadoEm}
+        veiculoPorId={veiculoPorId}
+        condutorDe={condutorDe}
+        siglaSec={siglaSec}
+        onSair={sairDoPainel}
+      />
+    );
+  }
+
   const lista = (itens: Linha[], vazio: string) => (
     <ListaDia
       itens={itens}
@@ -311,6 +389,16 @@ export function PortariaScreen() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
+      <PageHeader
+        titulo="Portaria"
+        descricao="Quem está na rua, quem sai hoje e o que já voltou. Só para conferir."
+        acao={
+          <Button variant="outline" onClick={() => setEscolhaPainel(true)}>
+            <Monitor />
+            Abrir painel da TV
+          </Button>
+        }
+      />
       <Tabs value={aba} onValueChange={setAba} className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <TabsList className="h-auto border bg-card p-1 shadow-xs">
@@ -324,12 +412,11 @@ export function PortariaScreen() {
             </TabsTrigger>
           </TabsList>
           <div className="flex items-center gap-2">
-            <span className="text-xs text-muted-foreground">
+            <span className="text-sm text-muted-foreground">
               Atualizado às {formatHora(atualizadoEm.toISOString())}
             </span>
             <Button
               variant="outline"
-              size="sm"
               onClick={() => void atualizar()}
               disabled={atualizando}
             >
@@ -354,19 +441,19 @@ export function PortariaScreen() {
               <Contador
                 rotulo="Atrasados"
                 valor={totalAtrasados}
-                tom="rose"
+                tom="indisponivel"
                 icone={<AlertTriangle className="size-3.5" />}
               />
             )}
             <Contador
               rotulo="No horário, não abertas"
               valor={emVigencia.length}
-              tom={emVigencia.some((x) => x.alerta) ? "rose" : undefined}
+              tom={emVigencia.some((x) => x.alerta) ? "indisponivel" : undefined}
               icone={<CircleAlert className="size-3.5" />}
             />
-            <Contador rotulo="Na rua agora" valor={naRua.length} tom="amber" />
+            <Contador rotulo="Na rua agora" valor={naRua.length} tom="emuso" />
             <Contador rotulo="Próximas hoje" valor={proximas.length} />
-            <Contador rotulo="Disponíveis" valor={disponiveis} tom="emerald" />
+            <Contador rotulo="Disponíveis" valor={disponiveis} tom="livre" />
           </div>
 
           <div className="grid items-start gap-4 lg:grid-cols-3">
@@ -436,7 +523,7 @@ export function PortariaScreen() {
                       <div className="text-sm font-medium">
                         {nomeVeiculo(v)}
                         {v?.placa && (
-                          <span className="ml-1.5 font-mono text-xs text-muted-foreground">
+                          <span className="ml-1.5 font-mono text-sm text-muted-foreground">
                             {v.placa}
                           </span>
                         )}
@@ -446,7 +533,7 @@ export function PortariaScreen() {
                         {a.destino ? ` · ${a.destino}` : ""}
                       </div>
                       {a.status === "confirmado" && (
-                        <span className="mt-1 inline-block rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-medium text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
+                        <span className={cn("mt-1 inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold", CLASSE_TOM.indisponivel.chip)}>
                           corrida não aberta
                         </span>
                       )}
@@ -479,9 +566,9 @@ export function PortariaScreen() {
 
 /** Pontinho de cor que identifica cada coluna (a cor fica só nele). */
 const TOM_COLUNA = {
-  passado: "bg-slate-400",
+  passado: "bg-st-encerrada-borda",
   agora: "bg-primary",
-  futuro: "bg-sky-500",
+  futuro: "bg-st-aguardando-borda",
 } as const;
 
 /** Painel de uma coluna do dia: cartão branco, título com contagem. */
@@ -502,13 +589,13 @@ function Coluna({
     <section className="overflow-hidden rounded-2xl border bg-card">
       <header className="border-b px-5 pb-3.5 pt-4">
         <div className="flex items-center gap-2">
-          <span className={cn("size-2 rounded-full", TOM_COLUNA[tom])} />
+          <span className={cn("size-2.5 rounded-full", TOM_COLUNA[tom])} />
           <h2 className="text-base font-semibold">{titulo}</h2>
           <span className="ml-auto rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
             {total}
           </span>
         </div>
-        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
           {explicacao}
         </p>
       </header>
@@ -525,7 +612,7 @@ function Subtitulo({
   children: React.ReactNode;
 }) {
   return (
-    <h3 className="flex items-center justify-between border-b bg-muted/40 px-5 py-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+    <h3 className="flex items-center justify-between border-b bg-muted/40 px-5 py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
       {children}
       <span className="tabular-nums">{total}</span>
     </h3>
@@ -533,11 +620,10 @@ function Subtitulo({
 }
 
 const TOM_ETIQUETA: Record<Etiqueta["tom"], string> = {
-  rose: "bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300",
-  amber: "bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300",
-  emerald:
-    "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300",
-  neutro: "bg-muted text-muted-foreground",
+  indisponivel: CLASSE_TOM.indisponivel.chip,
+  aguardando: CLASSE_TOM.aguardando.chip,
+  livre: CLASSE_TOM.livre.chip,
+  neutro: "border-border bg-muted text-muted-foreground",
 };
 
 /** Lista de reservas de uma coluna do dia. */
@@ -573,24 +659,20 @@ function ListaDia({
               "relative px-5 py-4",
               // Alerta: só uma barra fina à esquerda, sem pintar o cartão.
               alerta &&
-                "before:absolute before:inset-y-3 before:left-0 before:w-[3px] before:rounded-r-full before:bg-rose-500",
+                "before:absolute before:inset-y-3 before:left-0 before:w-[3px] before:rounded-r-full before:bg-st-indisponivel-borda",
             )}
           >
             <div className="flex items-baseline justify-between gap-2">
-              <div className="truncate text-sm font-semibold">
+              <div className="truncate text-base font-semibold">
                 {nomeVeiculo(v)}
               </div>
-              {v?.placa && (
-                <span className="shrink-0 rounded-md border px-1.5 py-px font-mono text-[11px] tracking-wide text-muted-foreground">
-                  {v.placa}
-                </span>
-              )}
+              {v?.placa && <Placa placa={v.placa} tamanho="sm" />}
             </div>
-            <div className="truncate text-xs text-muted-foreground">
+            <div className="truncate text-sm text-muted-foreground">
               {u?.nome ?? "—"}
               {siglaSec(u) ? ` · ${siglaSec(u)}` : ""}
             </div>
-            <div className="mt-2 space-y-1 text-xs text-foreground/80">
+            <div className="mt-2 space-y-1 text-sm text-foreground/85">
               <div className="flex items-start gap-1.5">
                 <MapPin className="mt-px size-3.5 shrink-0 text-muted-foreground" />
                 <span>{a.destino || "—"}</span>
@@ -607,7 +689,7 @@ function ListaDia({
                     <span
                       key={e.texto}
                       className={cn(
-                        "rounded-full px-2 py-0.5 text-[11px] font-medium",
+                        "rounded-full border px-2 py-0.5 text-xs font-semibold",
                         TOM_ETIQUETA[e.tom],
                       )}
                     >
@@ -639,25 +721,18 @@ function Contador({
 }: {
   rotulo: string;
   valor: number;
-  tom?: "rose" | "amber" | "emerald";
+  tom?: "indisponivel" | "emuso" | "livre";
   icone?: React.ReactNode;
 }) {
-  const corValor =
-    tom === "rose"
-      ? "text-rose-600 dark:text-rose-400"
-      : tom === "amber"
-        ? "text-amber-600 dark:text-amber-400"
-        : tom === "emerald"
-          ? "text-emerald-600 dark:text-emerald-400"
-          : "";
+  const corValor = tom ? CLASSE_TOM[tom].texto : "";
   return (
     // Ímpar e último numa grade de 2 colunas (celular): ocupa a linha toda.
     <div className="bg-card px-5 py-4 odd:last:col-span-2 sm:odd:last:col-span-1">
       <div
         className={cn(
-          "flex items-center gap-1.5 text-xs",
-          tom === "rose"
-            ? "font-medium text-rose-700 dark:text-rose-300"
+          "flex items-center gap-1.5 text-sm",
+          tom === "indisponivel"
+            ? cn("font-semibold", CLASSE_TOM.indisponivel.texto)
             : "text-muted-foreground",
         )}
       >
@@ -665,7 +740,7 @@ function Contador({
         {rotulo}
       </div>
       <div
-        className={cn("mt-1 text-3xl font-semibold tabular-nums leading-none", corValor)}
+        className={cn("mt-1 text-3xl font-extrabold tabular-nums leading-none", corValor)}
       >
         {valor}
       </div>
@@ -705,15 +780,15 @@ function TelefoneCopiavel({
       className={cn(
         "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-sm transition-colors",
         destaque
-          ? "border-rose-300 text-rose-700 hover:bg-rose-100 dark:border-rose-500/40 dark:text-rose-300 dark:hover:bg-rose-500/10"
+          ? cn(CLASSE_TOM.indisponivel.chip, "hover:brightness-95")
           : "hover:bg-muted",
         compacto && "border-0 px-1.5 py-0.5 text-xs",
       )}
     >
       {copiado ? (
         <>
-          <Check className="size-3.5 text-emerald-600" />
-          <span className="text-emerald-600">copiado</span>
+          <Check className="size-3.5 text-st-livre" />
+          <span className="text-st-livre">copiado</span>
         </>
       ) : (
         <>

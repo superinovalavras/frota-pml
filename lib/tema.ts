@@ -11,7 +11,7 @@ export type Tema = "claro" | "escuro" | "sistema";
 import { CHAVE_TEMA } from "@/lib/tema-script";
 const EVENTO = "frota-tema-mudou";
 
-function ler(): Tema {
+export function lerTema(): Tema {
   try {
     const t = localStorage.getItem(CHAVE_TEMA);
     return t === "claro" || t === "escuro" ? t : "sistema";
@@ -20,7 +20,7 @@ function ler(): Tema {
   }
 }
 
-function aplicarTema(t: Tema) {
+export function aplicarTema(t: Tema) {
   const escuro =
     t === "escuro" ||
     (t === "sistema" &&
@@ -41,7 +41,7 @@ export function definirTema(t: Tema) {
 function assinar(aviso: () => void) {
   const mq = window.matchMedia("(prefers-color-scheme: dark)");
   const aoMudarSistema = () => {
-    aplicarTema(ler());
+    aplicarTema(lerTema());
     aviso();
   };
   window.addEventListener(EVENTO, aviso);
@@ -55,6 +55,6 @@ function assinar(aviso: () => void) {
 }
 
 export function useTema(): [Tema, (t: Tema) => void] {
-  const tema = useSyncExternalStore(assinar, ler, () => "sistema" as Tema);
+  const tema = useSyncExternalStore(assinar, lerTema, () => "sistema" as Tema);
   return [tema, definirTema];
 }
