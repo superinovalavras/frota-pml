@@ -23,7 +23,6 @@ import type { Agendamento, Usuario, Veiculo } from "@/lib/mock/types";
 import { CLASSE_TOM, type TomStatus } from "@/lib/status-visual";
 import { PageHeader } from "@/components/page-header";
 import { Placa } from "@/components/placa";
-import { Indicador } from "@/components/indicador";
 import { StatusChip } from "@/components/status-chip";
 import { AgendamentoDetalhe } from "@/components/agenda/agendamento-detalhe";
 
@@ -273,27 +272,6 @@ export function PortariaScreen() {
         }
       />
 
-      <section
-        aria-label="Viagens de hoje"
-        className="grid grid-cols-3 gap-2 sm:gap-3"
-      >
-        {(Object.keys(GRUPOS) as Grupo[]).map((k) => (
-          <Indicador
-            key={k}
-            valor={listas[k].length}
-            rotulo={GRUPOS[k].rotulo}
-            tom={GRUPOS[k].tom}
-            icone={GRUPOS[k].icone}
-            empilhado
-            ativo={!q && grupo === k}
-            onClick={() => {
-              setGrupo(k);
-              setBusca("");
-            }}
-          />
-        ))}
-      </section>
-
       <div className="relative">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
@@ -315,28 +293,47 @@ export function PortariaScreen() {
         )}
       </div>
 
-      <section className="overflow-hidden rounded-2xl border bg-card">
+      {/* Abas como as do Chrome: a escolhida tem o fundo da lista e se
+          encaixa nela, sem linha entre as duas. Na busca, nenhuma fica ativa. */}
+      <div>
+        <div
+          role="tablist"
+          aria-label="Viagens de hoje"
+          className="grid grid-cols-3 items-end gap-1.5 sm:gap-2"
+        >
+          {(Object.keys(GRUPOS) as Grupo[]).map((k) => (
+            <AbaGrupo
+              key={k}
+              grupo={k}
+              valor={listas[k].length}
+              ativa={!q && grupo === k}
+              onClick={() => {
+                setGrupo(k);
+                setBusca("");
+              }}
+            />
+          ))}
+        </div>
+      <section
+        role={q ? undefined : "tabpanel"}
+        aria-label={q ? "Resultado da busca" : g.titulo}
+        className={cn(
+          "overflow-hidden rounded-2xl border bg-card",
+          // Sem canto arredondado embaixo da aba da ponta que está ativa.
+          !q && grupo === "abertas" && "rounded-tl-none",
+          !q && grupo === "fechadas" && "rounded-tr-none",
+          q && "mt-2",
+        )}
+      >
         <header className="flex items-center gap-2 border-b px-4 py-3 sm:px-5">
-          {q ? (
-            <h2 className="text-base font-semibold">Resultado da busca</h2>
-          ) : (
-            <>
-              <span
-                className={cn("size-2.5 rounded-full", CLASSE_TOM[g.tom].ponto)}
-                aria-hidden
-              />
-              <h2 className="text-base font-semibold">
-                {g.rotulo}
-                <span className="font-normal text-muted-foreground">
-                  {" "}
-                  · {g.titulo}
-                </span>
-              </h2>
-            </>
+          <h2 className="text-base font-semibold">
+            {q ? "Resultado da busca" : g.titulo}
+          </h2>
+          {q && (
+            <span className="ml-auto rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
+              {resultados.length}
+            </span>
           )}
-          <span className="ml-auto rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
-            {q ? resultados.length : lista.length}
-          </span>
         </header>
         {q ? (
           resultados.length === 0 ? (
@@ -350,9 +347,81 @@ export function PortariaScreen() {
           <ul className="divide-y">{lista.map((a) => item(a, false))}</ul>
         )}
       </section>
+      </div>
 
       <AgendamentoDetalhe agendamento={aberta} onClose={() => setAberta(null)} />
     </div>
+  );
+}
+
+/** Faixa de cima de cada aba, no tom do grupo (Tailwind precisa do literal). */
+const FAIXA_TOPO: Record<Grupo, string> = {
+  abertas: "border-t-st-emuso-borda",
+  futuras: "border-t-st-aguardando-borda",
+  fechadas: "border-t-st-encerrada-borda",
+};
+
+/**
+ * Aba com o número do grupo. A ativa é 8px mais alta, tem o fundo da lista
+ * e desce 1px por cima da borda dela: as duas viram uma peça só. As outras
+ * ficam rebaixadas, em fundo apagado.
+ */
+function AbaGrupo({
+  grupo,
+  valor,
+  ativa,
+  onClick,
+}: {
+  grupo: Grupo;
+  valor: number;
+  ativa: boolean;
+  onClick: () => void;
+}) {
+  const { rotulo, tom, icone: Icone } = GRUPOS[grupo];
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={ativa}
+      onClick={onClick}
+      className={cn(
+        "flex items-center gap-3 border border-t-4 p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+        "max-sm:flex-col max-sm:items-start max-sm:gap-2 max-sm:p-3",
+        FAIXA_TOPO[grupo],
+        ativa
+          ? "relative z-10 -mb-px rounded-t-2xl border-b-0 bg-card pb-6 max-sm:pb-5"
+          : "mb-2 rounded-2xl bg-muted/70 text-muted-foreground hover:bg-muted",
+      )}
+    >
+      <span
+        className={cn(
+          "flex size-10 shrink-0 items-center justify-center rounded-full",
+          CLASSE_TOM[tom].chip,
+          !ativa && "opacity-80",
+        )}
+        aria-hidden
+      >
+        <Icone className="size-5" />
+      </span>
+      <span className="block min-w-0">
+        <span
+          className={cn(
+            "block text-[2rem] leading-none font-extrabold tabular-nums",
+            ativa && "text-foreground",
+          )}
+        >
+          {valor}
+        </span>
+        <span
+          className={cn(
+            "mt-1 block truncate text-sm font-semibold",
+            ativa ? "text-foreground" : "text-muted-foreground",
+          )}
+        >
+          {rotulo}
+        </span>
+      </span>
+    </button>
   );
 }
 
