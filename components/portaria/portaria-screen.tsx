@@ -51,21 +51,21 @@ const GRUPOS: Record<
   abertas: {
     rotulo: "Abertas",
     titulo: "Carros na rua agora",
-    tom: "emuso",
+    tom: "livre",
     icone: Navigation,
     vazio: "Nenhum carro na rua agora.",
   },
   futuras: {
     rotulo: "Futuras",
     titulo: "Vão sair hoje",
-    tom: "aguardando",
+    tom: "emuso",
     icone: CalendarClock,
     vazio: "Nenhuma saída prevista para o resto de hoje.",
   },
   fechadas: {
     rotulo: "Fechadas",
     titulo: "Voltaram hoje",
-    tom: "encerrada",
+    tom: "indisponivel",
     icone: CheckCheck,
     vazio: "Nenhuma viagem encerrada hoje ainda.",
   },
@@ -401,7 +401,8 @@ function AbaGrupo({
         <span
           className={cn(
             "text-3xl leading-none font-extrabold tabular-nums",
-            ativa ? "text-foreground" : "text-muted-foreground",
+            CLASSE_TOM[tom].texto,
+            !ativa && "opacity-70",
           )}
         >
           {valor}
