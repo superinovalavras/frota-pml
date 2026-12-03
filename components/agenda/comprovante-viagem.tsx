@@ -8,6 +8,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { formatHora } from "@/lib/formatters";
+import { Placa } from "@/components/placa";
 import type { Agendamento, Usuario, Veiculo } from "@/lib/mock/types";
 
 /** Data + hora na hora de parede de Lavras (checkinEm/checkoutEm são UTC ISO). */
@@ -81,10 +82,10 @@ export function ComprovanteViagem({
         <div className="h-1.5 pml-faixa" />
 
         {/* Selo de confirmação */}
-        <div className="bg-emerald-600 text-white px-6 py-6 text-center">
+        <div className="bg-st-livre text-card px-6 py-6 text-center">
           <BadgeCheck className="size-14 mx-auto" strokeWidth={1.5} />
           <h2 className="text-2xl font-black tracking-tight mt-1">{titulo}</h2>
-          <p className="text-sm/relaxed opacity-90 mt-0.5">
+          <p className="text-base/relaxed font-medium mt-0.5">
             Apresente esta tela na portaria
           </p>
         </div>
@@ -92,11 +93,9 @@ export function ComprovanteViagem({
         <div className="px-6 py-5 space-y-3.5">
           {/* Veículo */}
           <Linha icon={Car} rotulo="Veículo">
-            <span className="font-semibold">{nomeVeic}</span>
+            <span className="text-lg font-semibold">{nomeVeic}</span>
             {veiculo?.placa && (
-              <span className="ml-1.5 font-mono text-sm text-muted-foreground">
-                {veiculo.placa}
-              </span>
+              <Placa placa={veiculo.placa} tamanho="lg" className="mt-2 flex" />
             )}
           </Linha>
 
@@ -134,18 +133,18 @@ export function ComprovanteViagem({
           )}
 
           {/* Janela reservada (referência) */}
-          <div className="pt-1 text-xs text-muted-foreground">
+          <div className="pt-1 text-sm text-muted-foreground">
             Reserva: {formatHora(a.inicio)}–{formatHora(a.fim)}
             {solicitante ? ` · Solicitante: ${solicitante.nome}` : ""}
           </div>
 
           {/* Selo simples anti-confusão */}
-          <div className="flex items-center justify-between border-t pt-3 text-[11px] text-muted-foreground">
+          <div className="flex items-center justify-between border-t pt-3 text-xs text-muted-foreground">
             <span>
               Registro <span className="font-mono font-semibold">#{idCurto}</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="size-2 rounded-full bg-emerald-500" />
+              <span className="size-2 rounded-full bg-st-livre-borda" />
               Registrado no FROTA PML
             </span>
           </div>
@@ -168,7 +167,7 @@ function Linha({
     <div className="flex items-start gap-3">
       <Icon className="size-5 text-muted-foreground mt-0.5 shrink-0" />
       <div className="min-w-0">
-        <div className="text-[11px] uppercase tracking-wide text-muted-foreground">
+        <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           {rotulo}
         </div>
         <div className="leading-tight">{children}</div>

@@ -13,7 +13,9 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
-import { StatusBadge } from "./status-badge";
+import { StatusChip } from "@/components/status-chip";
+import { Placa } from "@/components/placa";
+import { ReguaReserva } from "@/components/reservas/regua-reserva";
 import { ComprovanteViagem } from "./comprovante-viagem";
 import {
   formatHora,
@@ -43,7 +45,11 @@ import {
   CheckInOutDialog,
   type TipoCheck,
 } from "@/components/agendamentos/check-in-out-dialog";
-import { useConfirmacao } from "@/components/confirmacao-provider";
+import {
+  ResumoConfirmacao,
+  useConfirmacao,
+  type ItemResumo,
+} from "@/components/confirmacao-provider";
 import {
   NOTIFICACOES_EMAIL_ATIVAS,
   REGISTRO_PAINEL_ATIVO,
@@ -206,13 +212,67 @@ export function AgendamentoDetalhe({ agendamento, onClose, onEditar }: Props) {
     !agendamento.localDevolucao ||
     agendamento.localDevolucao === agendamento.localPartida;
 
+  // O que a pessoa confere antes de cancelar ou excluir.
+  const resumo: ItemResumo[] = [
+    {
+      rotulo: "Veículo",
+      valor: veiculo
+        ? [veiculo.marca, veiculo.modelo].filter(Boolean).join(" ") ||
+          veiculo.modelo
+        : "—",
+    },
+    ...(veiculo
+      ? [{ rotulo: "Placa", valor: <Placa placa={veiculo.placa} tamanho="sm" /> }]
+      : []),
+    {
+      rotulo: "Data",
+      valor: agendamento.diaTodo
+        ? `${formatDataExtenso(inicio)} · dia todo`
+        : `${formatDataExtenso(inicio)} · ${formatHora(agendamento.inicio)}–${formatHora(agendamento.fim)}`,
+    },
+    { rotulo: "Destino", valor: agendamento.destino || "—" },
+  ];
+
+  // Uma só ação principal, conforme o momento da reserva:
+  // Iniciar viagem (reservada) · Concluir viagem (em viagem) · Mostrar na
+  // portaria (concluída, com comprovante). Ninguém aprova reserva (0030);
+  // "Confirmar" só aparece em pendente antiga.
+  const acaoStatus = acoes[0];
+  const comprovantePrincipal = !acaoStatus && temComprovante;
+  const temSecundarias =
+    (temComprovante && !comprovantePrincipal) ||
+    (podeGerenciar && podeEditarDados && !!onEditar);
+  const temPerigosas = podeCancelarPropria || podeExcluirReserva;
+
+  function executarStatus(s: StatusAgendamento) {
+    if (!agendamento) return;
+    if (s === "em_andamento") {
+      setTipoCheck("saida");
+    } else if (s === "concluido") {
+      setTipoCheck("retorno");
+    } else {
+      alterarStatus(agendamento.id, s);
+      if (s === "confirmado") {
+        // Sino: avisa solicitante e motorista (exceto quem está confirmando).
+        notificarReservaConfirmada(
+          { ...agendamento, status: "confirmado" },
+          veiculo,
+          usuarioAtual.id,
+        );
+      }
+      onClose();
+    }
+  }
+
   async function aoExcluir() {
     if (!agendamento) return;
     const ok = await confirmar({
-      titulo: `Excluir reserva "${agendamento.destino}"?`,
-      mensagem: "Esta ação não pode ser desfeita.",
+      titulo: "Excluir esta reserva?",
+      mensagem: "A reserva some do sistema. Isso não pode ser desfeito.",
+      resumo,
       destrutivo: true,
-      rotuloOk: "Excluir",
+      rotuloOk: "Sim, excluir a reserva",
+      rotuloCancelar: "Voltar",
     });
     if (ok) {
       remover(agendamento.id);
@@ -225,12 +285,12 @@ export function AgendamentoDetalhe({ agendamento, onClose, onEditar }: Props) {
     <Dialog open={!!agendamento} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-lg max-h-[88vh] overflow-y-auto">
         <DialogHeader>
-          <div className="flex items-start justify-between gap-4">
+          <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 pr-8">
             <div className="flex-1 min-w-0">
-              <DialogTitle className="text-lg">
+              <DialogTitle className="text-xl font-extrabold leading-tight">
                 {agendamento.destino}
               </DialogTitle>
-              <DialogDescription className="flex items-center gap-2 flex-wrap">
+              <DialogDescription className="mt-1 flex items-center gap-2 flex-wrap text-[0.9375rem]">
                 {formatDataExtenso(inicio)}
                 {agendamento.diaTodo && (
                   <Badge variant="secondary" className="gap-1">
@@ -240,13 +300,14 @@ export function AgendamentoDetalhe({ agendamento, onClose, onEditar }: Props) {
                 )}
               </DialogDescription>
             </div>
-            <StatusBadge status={agendamento.status} />
+            <StatusChip agendamento={agendamento.status} />
           </div>
+          <ReguaReserva status={agendamento.status} className="mt-4" />
         </DialogHeader>
 
         <Separator />
 
-        <div className="space-y-3 text-sm">
+        <div className="space-y-3 text-[0.9375rem]">
           <Row icon={Clock} label={agendamento.diaTodo ? "Período" : "Horário"}>
             {agendamento.diaTodo ? (
               <span>
@@ -264,7 +325,7 @@ export function AgendamentoDetalhe({ agendamento, onClose, onEditar }: Props) {
             )}
           </Row>
           <Row icon={Car} label="Veículo">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {veiculo?.fotoUrl && (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img
@@ -273,11 +334,16 @@ export function AgendamentoDetalhe({ agendamento, onClose, onEditar }: Props) {
                   className="size-8 rounded object-cover ring-1 ring-border"
                 />
               )}
-              <span>
-                {veiculo
-                  ? `${[veiculo.marca, veiculo.modelo].filter(Boolean).join(" ")} · ${veiculo.placa}`
-                  : "—"}
-              </span>
+              {veiculo ? (
+                <>
+                  <span>
+                    {[veiculo.marca, veiculo.modelo].filter(Boolean).join(" ")}
+                  </span>
+                  <Placa placa={veiculo.placa} tamanho="sm" />
+                </>
+              ) : (
+                <span>—</span>
+              )}
             </div>
           </Row>
           <Row icon={MapPin} label="Local de partida">
@@ -359,7 +425,7 @@ export function AgendamentoDetalhe({ agendamento, onClose, onEditar }: Props) {
                             {p.nome}
                             <Badge
                               variant="outline"
-                              className="ml-2 text-[10px]"
+                              className="ml-2 text-xs"
                             >
                               Convidado
                             </Badge>
@@ -432,112 +498,95 @@ export function AgendamentoDetalhe({ agendamento, onClose, onEditar }: Props) {
           podeExcluirReserva) && (
           <>
             <Separator />
-            <div className="flex flex-wrap gap-2">
-              {temComprovante && (
+            <div className="space-y-3">
+              {acaoStatus && (
                 <Button
-                  size="sm"
-                  onClick={() => setComprovanteAberto(true)}
-                  className="bg-emerald-600 text-white hover:bg-emerald-700"
+                  size="lg"
+                  className="w-full"
+                  onClick={() => executarStatus(acaoStatus)}
                 >
-                  <BadgeCheck className="size-4" />
+                  {(() => {
+                    const Icon = ICONES_STATUS[acaoStatus];
+                    return <Icon />;
+                  })()}
+                  {rotuloAcaoStatus(acaoStatus)}
+                  {REGISTRO_PAINEL_ATIVO &&
+                    (acaoStatus === "em_andamento" ||
+                      acaoStatus === "concluido") && (
+                      <Camera className="opacity-80" aria-label="pede foto" />
+                    )}
+                </Button>
+              )}
+              {comprovantePrincipal && (
+                <Button
+                  size="lg"
+                  className="w-full"
+                  onClick={() => setComprovanteAberto(true)}
+                >
+                  <BadgeCheck />
                   Mostrar na portaria
                 </Button>
               )}
-              {acoes.map((s) => {
-                const Icon = ICONES_STATUS[s];
-                const variant =
-                  s === "cancelado"
-                    ? "outline"
-                    : s === "concluido"
-                      ? "secondary"
-                      : "default";
-                const exigeCheck =
-                  REGISTRO_PAINEL_ATIVO &&
-                  (s === "em_andamento" || s === "concluido");
-                return (
-                  <Button
-                    key={s}
-                    size="sm"
-                    variant={variant}
-                    disabled={s === "cancelado" && processandoCancel}
-                    onClick={() => {
-                      if (s === "em_andamento") {
-                        setTipoCheck("saida");
-                      } else if (s === "concluido") {
-                        setTipoCheck("retorno");
-                      } else if (s === "cancelado") {
-                        // Vai pelo cancelar() para aguardar a resposta do servidor
-                        // e mostrar erro caso o estado já tenha mudado.
-                        void aoCancelar();
-                      } else {
-                        alterarStatus(agendamento.id, s);
-                        if (s === "confirmado") {
-                          // Sino: avisa solicitante e motorista (exceto quem
-                          // está confirmando).
-                          notificarReservaConfirmada(
-                            { ...agendamento, status: "confirmado" },
-                            veiculo,
-                            usuarioAtual.id,
-                          );
-                        }
-                        onClose();
-                      }
-                    }}
-                    className={
-                      s === "cancelado"
-                        ? "text-destructive hover:text-destructive"
-                        : ""
-                    }
-                  >
-                    <Icon className="size-4" />
-                    {rotuloAcaoStatus(s)}
-                    {exigeCheck && (
-                      <Camera className="size-3.5 ml-0.5 opacity-70" />
-                    )}
-                  </Button>
-                );
-              })}
-              {podeGerenciar && podeEditarDados && onEditar && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => onEditar(agendamento)}
-                >
-                  <Pencil className="size-4" />
-                  Editar
-                </Button>
+
+              {temSecundarias && (
+                <div className="flex flex-wrap gap-2">
+                  {temComprovante && !comprovantePrincipal && (
+                    <Button
+                      variant="outline"
+                      className="flex-1"
+                      onClick={() => setComprovanteAberto(true)}
+                    >
+                      <BadgeCheck />
+                      Mostrar na portaria
+                    </Button>
+                  )}
+                  {podeGerenciar && podeEditarDados && onEditar && (
+                    <Button
+                      variant="outline"
+                      className="flex-1"
+                      onClick={() => onEditar(agendamento)}
+                    >
+                      <Pencil />
+                      Editar
+                    </Button>
+                  )}
+                </div>
               )}
-              {podeCancelarPropria && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={aoCancelar}
-                  disabled={processandoCancel}
-                  className="text-destructive border-destructive/40 hover:text-destructive"
-                >
-                  <XCircle className="size-4" />
-                  Cancelar reserva
-                </Button>
+
+              {!acaoStatus && !comprovantePrincipal && (
+                <p className="text-sm text-muted-foreground">
+                  Reserva{" "}
+                  {rotuloStatusAgendamento(agendamento.status).toLowerCase()}:
+                  não há o que fazer agora.
+                </p>
               )}
-              {podeExcluirReserva && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={aoExcluir}
-                  className="text-destructive hover:text-destructive ml-auto"
-                >
-                  <Trash2 className="size-4" />
-                  Excluir
-                </Button>
+
+              {temPerigosas && (
+                <div className="flex flex-wrap items-center gap-2 border-t border-dashed pt-3">
+                  {podeCancelarPropria && (
+                    <Button
+                      variant="outline"
+                      onClick={aoCancelar}
+                      disabled={processandoCancel}
+                      className="border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    >
+                      <XCircle />
+                      Cancelar reserva
+                    </Button>
+                  )}
+                  {podeExcluirReserva && (
+                    <Button
+                      variant="ghost"
+                      onClick={aoExcluir}
+                      className="ml-auto text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    >
+                      <Trash2 />
+                      Excluir
+                    </Button>
+                  )}
+                </div>
               )}
             </div>
-            {acoes.length === 0 && (
-              <p className="text-xs text-muted-foreground">
-                Reserva{" "}
-                {rotuloStatusAgendamento(agendamento.status).toLowerCase()} —
-                sem ações de status disponíveis.
-              </p>
-            )}
           </>
         )}
       </DialogContent>
@@ -569,9 +618,10 @@ export function AgendamentoDetalhe({ agendamento, onClose, onEditar }: Props) {
             A reserva fica registrada como cancelada, com o motivo.
           </DialogDescription>
         </DialogHeader>
+        <ResumoConfirmacao itens={resumo} />
         <div className="space-y-1.5">
-          <label htmlFor="motivo-cancel" className="text-sm font-medium">
-            Motivo
+          <label htmlFor="motivo-cancel" className="text-sm font-semibold">
+            Por que vai cancelar?
           </label>
           <Textarea
             id="motivo-cancel"
@@ -581,8 +631,8 @@ export function AgendamentoDetalhe({ agendamento, onClose, onEditar }: Props) {
             rows={3}
           />
         </div>
-        <DialogFooter>
-          <Button variant="ghost" onClick={() => setCancelAberto(false)}>
+        <DialogFooter className="flex-row flex-wrap sm:justify-end gap-2">
+          <Button variant="outline" onClick={() => setCancelAberto(false)}>
             Voltar
           </Button>
           <Button
@@ -590,7 +640,7 @@ export function AgendamentoDetalhe({ agendamento, onClose, onEditar }: Props) {
             onClick={() => void confirmarCancelamento()}
             disabled={processandoCancel || motivoCancel.trim().length < 3}
           >
-            Cancelar reserva
+            Sim, cancelar a reserva
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -707,8 +757,8 @@ function TelefoneCopiavel({ telefone }: { telefone: string }) {
       >
         {copiado ? (
           <>
-            <Check className="size-3.5 text-emerald-600" />
-            <span className="text-[10px] text-emerald-600">copiado</span>
+            <Check className="size-3.5 text-st-livre" />
+            <span className="text-xs text-st-livre">copiado</span>
           </>
         ) : (
           <Copy className="size-3.5" />

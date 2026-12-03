@@ -2,35 +2,33 @@ import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { StatusAgendamento } from "@/lib/mock/types";
 
-export const PASSOS_RESERVA = [
-  "Pedido enviado",
-  "Aprovada",
-  "Em viagem",
-  "Concluída",
-] as const;
+/**
+ * Desde a migration 0030 ninguém aprova reserva: ela já nasce confirmada.
+ * Pendentes antigas ficam no mesmo primeiro passo ("Reservada").
+ */
+export const PASSOS_RESERVA = ["Reservada", "Em viagem", "Concluída"] as const;
 
 /**
- * Em que passo a reserva está (0 a 3), só a partir do status.
+ * Em que passo a reserva está (0 a 2), só a partir do status.
  * Cancelada e substituída saem da régua (null): o chip já diz o que houve.
  */
 export function passoDaReserva(s: StatusAgendamento): number | null {
   switch (s) {
     case "pendente":
-      return 0;
     case "confirmado":
-      return 1;
+      return 0;
     case "em_andamento":
-      return 2;
+      return 1;
     case "concluido":
-      return 3;
+      return 2;
     default:
       return null;
   }
 }
 
 /**
- * "Em que pé está": régua de 4 passos.
- *  - compacta: 4 tracinhos (cabe na linha da lista);
+ * "Em que pé está": régua de 3 passos.
+ *  - compacta: 3 tracinhos (cabe na linha da lista);
  *  - completa: bolinhas numeradas com o nome de cada passo (detalhe).
  */
 export function ReguaReserva({
@@ -44,7 +42,7 @@ export function ReguaReserva({
 }) {
   const atual = passoDaReserva(status);
   if (atual === null) return null;
-  const descricao = `Passo ${atual + 1} de 4: ${PASSOS_RESERVA[atual]}`;
+  const descricao = `Passo ${atual + 1} de ${PASSOS_RESERVA.length}: ${PASSOS_RESERVA[atual]}`;
 
   if (variante === "compacta") {
     return (
@@ -70,7 +68,7 @@ export function ReguaReserva({
   return (
     <ol
       aria-label={`Andamento da reserva. ${descricao}`}
-      className={cn("grid grid-cols-4", className)}
+      className={cn("grid grid-cols-3", className)}
     >
       {PASSOS_RESERVA.map((p, i) => {
         const feito = i < atual;

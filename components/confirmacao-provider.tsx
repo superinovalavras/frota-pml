@@ -13,9 +13,17 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 
+/** Linha do resumo mostrado na confirmação (ex.: Veículo, Data, Destino). */
+export interface ItemResumo {
+  rotulo: string;
+  valor: ReactNode;
+}
+
 interface OpcoesConfirmar {
   titulo: string;
   mensagem?: string;
+  /** Do que se trata, para a pessoa conferir antes de dizer sim. */
+  resumo?: ItemResumo[];
   destrutivo?: boolean;
   rotuloOk?: string;
   rotuloCancelar?: string;
@@ -86,7 +94,10 @@ export function ConfirmacaoProvider({ children }: { children: ReactNode }) {
               </DialogDescription>
             )}
           </DialogHeader>
-          <DialogFooter className="flex-row sm:justify-end gap-2">
+          {estado?.tipo === "confirmar" &&
+            estado.resumo &&
+            estado.resumo.length > 0 && <ResumoConfirmacao itens={estado.resumo} />}
+          <DialogFooter className="flex-row flex-wrap sm:justify-end gap-2">
             {estado?.tipo === "confirmar" && (
               <Button variant="outline" onClick={() => fechar(false)}>
                 {estado.rotuloCancelar ?? "Cancelar"}
@@ -109,6 +120,20 @@ export function ConfirmacaoProvider({ children }: { children: ReactNode }) {
         </DialogContent>
       </Dialog>
     </Ctx.Provider>
+  );
+}
+
+/** Caixa com "do que se trata" (veículo, placa, data, destino). */
+export function ResumoConfirmacao({ itens }: { itens: ItemResumo[] }) {
+  return (
+    <dl className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2 rounded-xl border bg-muted/50 px-4 py-3 text-sm">
+      {itens.map((i) => (
+        <div key={i.rotulo} className="contents">
+          <dt className="text-muted-foreground">{i.rotulo}</dt>
+          <dd className="min-w-0 font-semibold break-words">{i.valor}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
