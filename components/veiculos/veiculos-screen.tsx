@@ -11,6 +11,7 @@ import { usePerfil } from "@/lib/perfil-context";
 import { useOrgaos } from "@/lib/store/orgaos-context";
 import { useSuperintendencias } from "@/lib/store/superintendencias-context";
 import { emOrdemDeArvore } from "@/lib/unidades";
+import { PageHeader } from "@/components/page-header";
 import { VeiculoCard } from "./veiculo-card";
 import { VeiculoForm } from "./veiculo-form";
 import type { Veiculo } from "@/lib/mock/types";
@@ -184,30 +185,27 @@ export function VeiculosScreen() {
 
   return (
     <div className="min-h-full bg-muted/50 p-4 md:p-6 space-y-6">
-      <div className="flex items-end justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Veículos</h1>
-          <p className="text-sm text-muted-foreground">
-            {visiveis.length} {visiveis.length === 1 ? "veículo" : "veículos"}
-            {frotaGeral ? " na frota" : " que você pode usar"}
-          </p>
-        </div>
-        {podeCadastrar && (
-          <Button onClick={abrirNovo}>
-            <Plus className="size-4" />
-            Novo veículo
-          </Button>
-        )}
-      </div>
+      <PageHeader
+        titulo="Veículos"
+        descricao={`${visiveis.length} ${visiveis.length === 1 ? "veículo" : "veículos"}${frotaGeral ? " na frota" : " que você pode usar"}. Toque num carro para ver os detalhes.`}
+        acao={
+          podeCadastrar && (
+            <Button onClick={abrirNovo}>
+              <Plus className="size-4" />
+              Novo veículo
+            </Button>
+          )
+        }
+      />
 
       {visiveis.length > 0 && (
-        <div className="relative max-w-sm">
-          <Search className="size-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+        <div className="relative max-w-md">
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
-            placeholder="Buscar por placa, marca ou modelo…"
-            className="bg-card pl-8"
+            placeholder="Buscar placa, marca ou modelo"
+            className="h-11 bg-card pl-9 text-base"
             aria-label="Buscar veículo"
           />
         </div>
@@ -236,21 +234,29 @@ export function VeiculosScreen() {
           Nenhum veículo encontrado para “{busca.trim()}”.
         </p>
       ) : (
-        <div className="space-y-8">
+        <div className="space-y-10">
           {secoes.map((secao) => (
-            <section
-              key={secao.chave}
-              className="overflow-hidden rounded-xl border border-primary/30 bg-muted/40 shadow-sm"
-            >
-              <div className="bg-primary px-4 py-3 text-primary-foreground">
-                <h2 className="text-base font-semibold">{secao.titulo}</h2>
-                <p className="text-xs text-primary-foreground/80">
+            <section key={secao.chave} aria-labelledby={`secao-${secao.chave}`}>
+              {/* Título simples sobre o fundo da página: o azul cheio fica só
+                  para a ação principal ("Novo veículo"). */}
+              <div className="mb-4 border-b pb-2.5">
+                <h2
+                  id={`secao-${secao.chave}`}
+                  className="flex items-center gap-2 text-lg font-bold"
+                >
+                  <span className="h-5 w-1 rounded-full bg-primary" aria-hidden />
+                  {secao.titulo}
+                  <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
+                    {secao.grupos.reduce((t, g) => t + g.veiculos.length, 0)}
+                  </span>
+                </h2>
+                <p className="mt-0.5 text-sm text-muted-foreground">
                   {secao.descricao}
                 </p>
               </div>
               {/* Uma grade só por seção: carros de unidades diferentes ficam
                   lado a lado, cada um com o nome da unidade em cima. */}
-              <div className="grid gap-4 p-3 sm:grid-cols-2 sm:p-4 lg:grid-cols-3 xl:grid-cols-4">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {secao.grupos.flatMap((g) =>
                   g.veiculos.map((v) => (
                     <div key={v.id} className="flex min-w-0 flex-col gap-1.5">

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Wrench, Loader2, Check, RotateCcw, Trash2, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
+import { StatusChip } from "@/components/status-chip";
 import { cn } from "@/lib/utils";
 import { usePerfil } from "@/lib/perfil-context";
 import { useAcesso } from "@/lib/store/acesso-context";
@@ -132,12 +132,12 @@ export function DefeitosVeiculo({
         <Wrench className="size-4 text-muted-foreground" />
         <span className="text-sm font-medium">Ocorrências / Defeitos</span>
         {abertos > 0 && (
-          <Badge
-            variant="secondary"
-            className="text-[11px] bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300"
-          >
-            {abertos} em aberto
-          </Badge>
+          <StatusChip
+            tom="manutencao"
+            icone={Wrench}
+            rotulo={`${abertos} em aberto`}
+            tamanho="sm"
+          />
         )}
       </div>
 
@@ -182,7 +182,9 @@ export function DefeitosVeiculo({
                 key={r.id}
                 className={cn(
                   "rounded-md border p-2.5 text-sm",
-                  r.resolvido ? "bg-muted/30" : "bg-amber-50/60 dark:bg-amber-500/5",
+                  r.resolvido
+                    ? "bg-muted/30"
+                    : "border-st-manutencao-borda/40 bg-st-manutencao-bg/50",
                 )}
               >
                 <div className="flex items-start justify-between gap-2">
@@ -195,16 +197,19 @@ export function DefeitosVeiculo({
                     {r.descricao}
                   </p>
                   {r.resolvido ? (
-                    <Badge variant="secondary" className="text-[10px] shrink-0">
-                      Resolvido
-                    </Badge>
+                    <StatusChip
+                      tom="encerrada"
+                      icone={Check}
+                      rotulo="Resolvido"
+                      tamanho="sm"
+                    />
                   ) : (
-                    <Badge
-                      variant="secondary"
-                      className="text-[10px] shrink-0 bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300"
-                    >
-                      Aberto
-                    </Badge>
+                    <StatusChip
+                      tom="manutencao"
+                      icone={Wrench}
+                      rotulo="Aberto"
+                      tamanho="sm"
+                    />
                   )}
                 </div>
                 <div className="mt-1 flex items-center justify-between gap-2">
