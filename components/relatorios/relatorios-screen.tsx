@@ -19,6 +19,10 @@ import {
   X,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
+import { Indicador } from "@/components/indicador";
+import { PageHeader } from "@/components/page-header";
+import { Segmentado } from "@/components/segmentado";
+import { CLASSE_TOM, VISUAL_AGENDAMENTO } from "@/lib/status-visual";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -448,44 +452,35 @@ export function RelatoriosScreen() {
 
   return (
     <div className="min-h-full bg-muted/50 p-4 md:p-6 space-y-6">
-      <div className="flex items-end justify-between gap-3 flex-wrap">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Relatórios</h1>
-          <p className="text-sm text-muted-foreground max-w-2xl">
-            {visao === "frota"
-              ? acesso.frotaGeral
-                ? "Reservas e movimentação dos veículos de todas as secretarias."
-                : "Reservas e movimentação dos veículos que você gere."
-              : "Viagens das pessoas da sua equipe, em qualquer carro — inclusive os emprestados de outras unidades."}
-          </p>
-        </div>
-        {podeFrota && temEquipe && (
-          <div
-            role="tablist"
-            aria-label="Visão do relatório"
-            className="inline-flex rounded-full border bg-card p-1 shadow-xs"
-          >
-            <BotaoVisao
-              ativo={visao === "frota"}
-              onClick={() => trocarVisao("frota")}
-            >
-              <Car className="size-4" />
-              Frota que você gere
-            </BotaoVisao>
-            <BotaoVisao
-              ativo={visao === "equipe"}
-              onClick={() => trocarVisao("equipe")}
-            >
-              <Users className="size-4" />
-              Uso pela sua equipe
-            </BotaoVisao>
-          </div>
-        )}
-      </div>
+      <PageHeader
+        titulo="Relatórios"
+        descricao={
+          visao === "frota"
+            ? acesso.frotaGeral
+              ? "Reservas e movimentação dos veículos de todas as secretarias."
+              : "Reservas e movimentação dos veículos que você gere."
+            : "Viagens das pessoas da sua equipe, em qualquer carro — inclusive os emprestados de outras unidades."
+        }
+        acao={
+          podeFrota &&
+          temEquipe && (
+            <Segmentado
+              rotulo="Visão do relatório"
+              className="w-full sm:w-auto [&_button]:px-2 sm:[&_button]:px-4 [&_svg]:hidden sm:[&_svg]:block"
+              valor={visao}
+              onChange={trocarVisao}
+              opcoes={[
+                { valor: "frota", rotulo: "Frota que você gere", icone: Car },
+                { valor: "equipe", rotulo: "Uso pela sua equipe", icone: Users },
+              ]}
+            />
+          )
+        }
+      />
 
       {/* Filtros */}
-      <Card className="shadow-xs">
-        <CardContent className="p-4 space-y-3">
+      <Card>
+        <CardContent className="space-y-3 px-4 py-0">
           <div className="flex items-center justify-between gap-2">
             <span className="flex items-center gap-1.5 text-sm font-medium">
               <Filter className="size-4" />
@@ -635,65 +630,125 @@ export function RelatoriosScreen() {
         </CardContent>
       </Card>
 
-      {/* KPIs */}
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
-        <Kpi
-          icon={CalendarCheck}
-          label="Reservas"
+      {/* Totais */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+        <Indicador
+          icone={CalendarCheck}
+          rotulo="Reservas"
           valor={ags.length}
           sub={`${ativas} ativas`}
+          iconeSoNoGrande
         />
-        <Kpi
-          icon={Clock}
-          label="Horas reservadas"
-          valor={`${horas.toFixed(1)}h`}
+        <Indicador
+          icone={Clock}
+          rotulo="Horas reservadas"
+          valor={horas.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}
+          iconeSoNoGrande
         />
-        <Kpi
-          icon={Gauge}
-          label="Km rodados"
-          valor={`${km.toLocaleString("pt-BR")} km`}
+        <Indicador
+          icone={Gauge}
+          rotulo="Km rodados"
+          valor={km.toLocaleString("pt-BR")}
+          iconeSoNoGrande
         />
-        <Kpi
-          icon={TrendingUp}
-          label="Concluídas"
+        <Indicador
+          icone={TrendingUp}
+          rotulo="Concluídas"
+          tom="encerrada"
           valor={concluidas}
           sub={
             semCorrida > 0
               ? `${semCorrida} sem corrida · ${canceladas} canceladas`
               : `${canceladas} canceladas`
           }
+          iconeSoNoGrande
         />
         {visao === "frota" ? (
-          <Kpi
-            icon={Car}
-            label="Veículos"
+          <Indicador
+            icone={Car}
+            rotulo="Veículos"
             valor={opcoesVeiculo.length}
             sub={`${opcoesVeiculo.filter((v) => v.status === "em_uso").length} em uso agora`}
+            iconeSoNoGrande
           />
         ) : (
-          <Kpi
-            icon={Repeat}
-            label="Em carros de fora"
+          <Indicador
+            icone={Repeat}
+            rotulo="Em carros de fora"
             valor={emprestadas}
             sub="de outra unidade ou secretaria"
+            iconeSoNoGrande
           />
         )}
-        <Kpi
-          icon={AlertTriangle}
-          label="Devoluções atrasadas"
+        <Indicador
+          icone={AlertTriangle}
+          rotulo="Devoluções atrasadas"
+          tom={devolucoesAtrasadas.length > 0 ? "indisponivel" : "encerrada"}
           valor={devolucoesAtrasadas.length}
           sub={`${foraAtrasados.length} ainda fora`}
+          iconeSoNoGrande
         />
       </div>
 
       {comparacao.length > 1 && (
-        <Card className="pt-0 shadow-sm">
-          <CardContent className="p-6">
-            <h3 className="-mx-6 -mt-6 border-b bg-accent px-6 py-3 font-semibold text-foreground mb-4 flex items-center gap-2">
-              <Building2 className="size-4" />
+        <Card>
+          <CardContent className="px-4 py-2 sm:px-6">
+            <h2 className="mb-4 flex items-center gap-2 text-lg font-bold">
+              <Building2 className="size-5 text-primary" />
               Comparação entre secretarias
-            </h3>
-            <div className="overflow-x-auto -mx-2">
+            </h2>
+            {/* Celular: um cartão por secretaria; toque filtra por ela. */}
+            <ul className="space-y-2 sm:hidden">
+              {comparacao.map((c) => {
+                const max = Math.max(1, ...comparacao.map((x) => x.reservas));
+                return (
+                  <li key={c.id}>
+                    <button
+                      type="button"
+                      onClick={() => setFSecretaria(c.id)}
+                      className="w-full rounded-xl border bg-card p-3 text-left transition-colors hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                    >
+                      <span className="flex items-baseline justify-between gap-2">
+                        <span className="font-bold">{c.sigla}</span>
+                        <span className="text-sm text-foreground/80">
+                          Filtrar
+                        </span>
+                      </span>
+                      <span className="mt-0.5 block text-sm text-foreground/80">
+                        {c.nome}
+                      </span>
+                      <span className="mt-2 block">
+                        <Barra
+                          porcentagem={(c.reservas / max) * 100}
+                          cor="bg-primary"
+                        />
+                      </span>
+                      <span className="mt-2 grid grid-cols-3 gap-x-3 gap-y-2 text-sm">
+                        <NumeroCartao rotulo="Reservas" valor={c.reservas} />
+                        <NumeroCartao rotulo="Concluídas" valor={c.concluidas} />
+                        <NumeroCartao rotulo="Veículos" valor={c.veiculos} />
+                        <NumeroCartao
+                          rotulo="Horas"
+                          valor={c.horas.toLocaleString("pt-BR", {
+                            maximumFractionDigits: 1,
+                          })}
+                        />
+                        <NumeroCartao
+                          rotulo="Km"
+                          valor={c.km.toLocaleString("pt-BR")}
+                        />
+                        <NumeroCartao
+                          rotulo="Atrasadas"
+                          valor={c.atrasos}
+                          alerta={c.atrasos > 0}
+                        />
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="-mx-2 hidden overflow-x-auto sm:block">
               <table className="w-full text-sm min-w-[560px]">
                 <thead>
                   <tr className="bg-muted text-left text-xs font-semibold text-foreground/80 uppercase tracking-wide">
@@ -746,7 +801,7 @@ export function RelatoriosScreen() {
                           {c.concluidas}
                         </td>
                         <td className="px-2 py-2 text-right font-mono">
-                          {c.horas.toFixed(1)}
+                          {c.horas.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
                         </td>
                         <td className="px-2 py-2 text-right font-mono">
                           {c.km.toLocaleString("pt-BR")}
@@ -770,11 +825,11 @@ export function RelatoriosScreen() {
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Card className="pt-0 shadow-sm">
-          <CardContent className="p-6">
-            <h3 className="-mx-6 -mt-6 border-b bg-accent px-6 py-3 font-semibold text-foreground mb-4">
+        <Card>
+          <CardContent className="px-4 py-2 sm:px-6">
+            <h2 className="mb-4 text-lg font-bold">
               Reservas por status
-            </h3>
+            </h2>
             <ListaBarras
               itens={porStatus.map((s) => ({
                 rotulo: rotuloStatusAgendamento(s.status),
@@ -784,48 +839,48 @@ export function RelatoriosScreen() {
             />
           </CardContent>
         </Card>
-        <Card className="pt-0 shadow-sm">
-          <CardContent className="p-6">
-            <h3 className="-mx-6 -mt-6 border-b bg-accent px-6 py-3 font-semibold text-foreground mb-4 flex items-center gap-2">
-              <Car className="size-4" />
+        <Card>
+          <CardContent className="px-4 py-2 sm:px-6">
+            <h2 className="mb-4 flex items-center gap-2 text-lg font-bold">
+              <Car className="size-5 text-primary" />
               Veículos mais reservados
-            </h3>
+            </h2>
             <ListaBarras
               itens={topVeiculos.map((x) => ({ ...x, cor: "bg-primary" }))}
             />
           </CardContent>
         </Card>
-        <Card className="pt-0 shadow-sm">
-          <CardContent className="p-6">
-            <h3 className="-mx-6 -mt-6 border-b bg-accent px-6 py-3 font-semibold text-foreground mb-4 flex items-center gap-2">
-              <MapPin className="size-4" />
+        <Card>
+          <CardContent className="px-4 py-2 sm:px-6">
+            <h2 className="mb-4 flex items-center gap-2 text-lg font-bold">
+              <MapPin className="size-5 text-primary" />
               Destinos mais frequentes
-            </h3>
+            </h2>
             <ListaBarras
-              itens={topDestinos.map((x) => ({ ...x, cor: "bg-amber-400" }))}
+              itens={topDestinos.map((x) => ({ ...x, cor: "bg-primary" }))}
             />
           </CardContent>
         </Card>
-        <Card className="pt-0 shadow-sm">
-          <CardContent className="p-6">
-            <h3 className="-mx-6 -mt-6 border-b bg-accent px-6 py-3 font-semibold text-foreground mb-4 flex items-center gap-2">
-              <Users className="size-4" />
+        <Card>
+          <CardContent className="px-4 py-2 sm:px-6">
+            <h2 className="mb-4 flex items-center gap-2 text-lg font-bold">
+              <Users className="size-5 text-primary" />
               {visao === "equipe" ? "Quem mais viajou" : "Maiores solicitantes"}
-            </h3>
+            </h2>
             <ListaBarras
-              itens={topPessoas.map((x) => ({ ...x, cor: "bg-sky-500" }))}
+              itens={topPessoas.map((x) => ({ ...x, cor: "bg-primary" }))}
             />
           </CardContent>
         </Card>
       </div>
 
       {/* Portaria */}
-      <Card className="pt-0 shadow-sm">
-        <CardContent className="p-6 space-y-4">
-          <h3 className="-mx-6 -mt-6 border-b bg-accent px-6 py-3 font-semibold text-foreground flex items-center gap-2">
-            <DoorOpen className="size-4" />
+      <Card>
+        <CardContent className="space-y-4 px-4 py-2 sm:px-6">
+          <h2 className="flex items-center gap-2 text-lg font-bold">
+            <DoorOpen className="size-5 text-primary" />
             Movimentação da portaria
-          </h3>
+          </h2>
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
             <MiniNumero rotulo="Saídas" valor={saidas.length} />
             <MiniNumero rotulo="Retornos" valor={retornos.length} />
@@ -865,7 +920,7 @@ export function RelatoriosScreen() {
                     {tipo === "saida" ? (
                       <LogOut className="size-4 text-primary shrink-0" />
                     ) : (
-                      <LogIn className="size-4 text-emerald-600 shrink-0" />
+                      <LogIn className="size-4 shrink-0 text-st-livre" />
                     )}
                     <span className="w-28 shrink-0 text-muted-foreground text-xs">
                       {formatDataCurta(new Date(em))} {formatHora(em)}
@@ -892,15 +947,15 @@ export function RelatoriosScreen() {
       </Card>
 
       {visao === "equipe" && (
-        <Card className="pt-0 shadow-sm">
-          <CardContent className="p-6 space-y-3">
-            <h3 className="-mx-6 -mt-6 border-b bg-accent px-6 py-3 font-semibold text-foreground flex items-center gap-2">
-              <Users className="size-4" />
+        <Card>
+          <CardContent className="space-y-3 px-4 py-2 sm:px-6">
+            <h2 className="flex items-center gap-2 text-lg font-bold">
+              <Users className="size-5 text-primary" />
               Viagens da equipe
-              <span className="text-xs font-normal text-muted-foreground">
+              <span className="text-sm font-normal text-muted-foreground">
                 ({viagensEquipe.length})
               </span>
-            </h3>
+            </h2>
             {viagensEquipe.length === 0 ? (
               <p className="text-sm text-muted-foreground">
                 Nenhuma viagem no período.
@@ -935,11 +990,11 @@ export function RelatoriosScreen() {
                         {v ? ` (${rotuloUnidadeVeiculo(v)})` : ""}
                       </span>
                       {deFora(a) && (
-                        <Badge variant="secondary" className="text-[10px]">
+                        <Badge variant="secondary">
                           emprestado
                         </Badge>
                       )}
-                      <Badge variant="outline" className="text-[10px]">
+                      <Badge variant="outline">
                         {rotuloStatusAgendamento(a.status)}
                       </Badge>
                     </li>
@@ -959,33 +1014,6 @@ export function RelatoriosScreen() {
   );
 }
 
-function BotaoVisao({
-  ativo,
-  onClick,
-  children,
-}: {
-  ativo: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={ativo}
-      onClick={onClick}
-      className={cn(
-        "inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-sm font-medium transition-colors",
-        ativo
-          ? "bg-primary text-primary-foreground shadow-sm"
-          : "text-muted-foreground hover:text-foreground",
-      )}
-    >
-      {children}
-    </button>
-  );
-}
-
 function Filtro({
   rotulo,
   children,
@@ -1001,34 +1029,27 @@ function Filtro({
   );
 }
 
-function Kpi({
-  icon: Icon,
-  label,
+function NumeroCartao({
+  rotulo,
   valor,
-  sub,
+  alerta,
 }: {
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
+  rotulo: string;
   valor: number | string;
-  sub?: string;
+  alerta?: boolean;
 }) {
   return (
-    <Card className="border-l-4 border-l-primary shadow-sm">
-      <CardContent className="p-5">
-        <div className="flex items-start gap-3">
-          <div className="size-10 rounded-md bg-primary text-primary-foreground flex items-center justify-center shrink-0">
-            <Icon className="size-5" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-              {label}
-            </p>
-            <p className="text-2xl font-bold leading-tight mt-1">{valor}</p>
-            {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
-          </div>
-        </div>
-      </CardContent>
-    </Card>
+    <span className="block">
+      <span className="block text-xs text-foreground/80">{rotulo}</span>
+      <span
+        className={cn(
+          "block font-semibold tabular-nums",
+          alerta && "text-destructive",
+        )}
+      >
+        {valor}
+      </span>
+    </span>
   );
 }
 
@@ -1095,14 +1116,7 @@ function Barra({ porcentagem, cor }: { porcentagem: number; cor: string }) {
   );
 }
 
+/** Cor da barra = cor do estado no sistema todo (tokens --st-*). */
 function corPorStatus(s: StatusAgendamento): string {
-  const m: Record<StatusAgendamento, string> = {
-    pendente: "bg-amber-400",
-    confirmado: "bg-sky-500",
-    em_andamento: "bg-emerald-500",
-    concluido: "bg-zinc-400",
-    cancelado: "bg-rose-400",
-    substituido: "bg-violet-400",
-  };
-  return m[s];
+  return CLASSE_TOM[VISUAL_AGENDAMENTO[s].tom].ponto;
 }

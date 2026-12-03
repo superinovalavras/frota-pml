@@ -34,7 +34,7 @@ function formatar(mb: number): string {
 }
 function corBarra(pct: number): string {
   if (pct >= 85) return "bg-destructive";
-  if (pct >= 60) return "bg-amber-500";
+  if (pct >= 60) return "bg-st-aguardando-borda";
   return "bg-primary";
 }
 
@@ -71,7 +71,7 @@ function Barra({
         />
       </div>
       {detalhe && (
-        <p className="text-[11px] text-muted-foreground">{detalhe}</p>
+        <p className="text-[0.8125rem] text-foreground/80">{detalhe}</p>
       )}
     </div>
   );
@@ -154,10 +154,10 @@ export function MedidorArmazenamento() {
   const alerta = pctBanco >= 80;
 
   return (
-    <Card className="pt-0 shadow-sm">
-      <CardContent className="p-6 space-y-4">
-        <div className="-mx-6 -mt-6 flex items-center justify-between gap-2 border-b bg-accent px-6 py-3">
-          <h2 className="text-lg font-semibold flex items-center gap-2">
+    <Card>
+      <CardContent className="space-y-4 px-4 py-2 sm:px-6">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 text-lg font-bold">
             <HardDrive className="size-5 text-primary" />
             Armazenamento
           </h2>
@@ -176,8 +176,8 @@ export function MedidorArmazenamento() {
         {carregando && !dados ? (
           <p className="text-sm text-muted-foreground">Medindo…</p>
         ) : erro ? (
-          <div className="flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/5 p-3 text-sm">
-            <AlertTriangle className="size-4 text-amber-600 shrink-0 mt-0.5" />
+          <div className="flex items-start gap-2 rounded-xl border border-st-aguardando-borda/40 bg-st-aguardando-bg p-3 text-sm">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-st-aguardando" />
             <div>
               <p className="font-medium">Medição indisponível</p>
               <p className="text-muted-foreground mt-0.5">{erro}</p>
@@ -199,7 +199,7 @@ export function MedidorArmazenamento() {
               limiteMb={LIMITE_FOTOS_MB}
               detalhe={`${dados.fotosArquivos} arquivo${dados.fotosArquivos === 1 ? "" : "s"} (fotos de perfil e de veículos).`}
             />
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-[0.8125rem] text-foreground/80">
               Limites do plano gratuito do Supabase (500 MB de banco · 1 GB de
               fotos).
               {alerta
@@ -209,7 +209,7 @@ export function MedidorArmazenamento() {
 
             <div className="border-t pt-4 space-y-2">
               <p className="text-sm font-medium">Fotos sem uso</p>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-[0.8125rem] text-foreground/80">
                 Fotos antigas de perfil, veículo ou logo que não estão mais em
                 nenhum cadastro. Fotos enviadas nas últimas 24 horas são
                 ignoradas.

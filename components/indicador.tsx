@@ -4,22 +4,31 @@ import { CLASSE_TOM, type TomStatus } from "@/lib/status-visual";
 
 /**
  * Número grande + rótulo, com a cor e o ícone do estado (nunca só a cor).
- * Usado no topo das Reservas e, depois, na Portaria e nos Relatórios.
+ * Usado no topo das Reservas e nos Relatórios. Sem `tom`, fica no azul da
+ * marca (número que não é um estado, como "Km rodados").
  */
 export function Indicador({
   valor,
   rotulo,
   tom,
   icone: Icone,
+  sub,
+  iconeSoNoGrande,
   className,
 }: {
-  valor: number;
+  valor: number | string;
   rotulo: string;
-  tom: TomStatus;
+  tom?: TomStatus;
   icone: LucideIcon;
+  /** Linha de apoio abaixo do rótulo. */
+  sub?: string;
+  /** Esconde o ícone abaixo de `sm` (sobra espaço para o número). */
+  iconeSoNoGrande?: boolean;
   className?: string;
 }) {
-  const c = CLASSE_TOM[tom];
+  const c = tom
+    ? CLASSE_TOM[tom]
+    : { borda: "border-l-primary", chip: "bg-primary/10 text-primary" };
   return (
     <div
       className={cn(
@@ -31,6 +40,7 @@ export function Indicador({
       <span
         className={cn(
           "flex size-10 shrink-0 items-center justify-center rounded-full",
+          iconeSoNoGrande && "hidden sm:flex",
           c.chip,
         )}
         aria-hidden
@@ -41,9 +51,14 @@ export function Indicador({
         <div className="text-[2rem] leading-none font-extrabold tabular-nums">
           {valor}
         </div>
-        <div className="mt-1 truncate text-sm font-semibold text-muted-foreground">
+        <div className="mt-1 text-sm leading-tight font-semibold text-muted-foreground">
           {rotulo}
         </div>
+        {sub && (
+          <div className="mt-0.5 text-[0.8125rem] leading-tight text-foreground/80">
+            {sub}
+          </div>
+        )}
       </div>
     </div>
   );
