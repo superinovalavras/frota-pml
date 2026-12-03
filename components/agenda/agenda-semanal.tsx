@@ -31,8 +31,6 @@ import {
   formatHora,
   formatTelefone,
   corStatusAgendamento,
-  corStatusVeiculo,
-  rotuloStatusVeiculo,
   rotuloStatusAgendamento,
 } from "@/lib/formatters";
 import { formatDuracao } from "@/lib/agendamento-utils";
@@ -47,7 +45,12 @@ import type {
 import { StatusChip } from "@/components/status-chip";
 import { Placa } from "@/components/placa";
 import { Segmentado } from "@/components/segmentado";
-import { CLASSE_TOM, VISUAL_AGENDAMENTO } from "@/lib/status-visual";
+import {
+  CLASSE_TOM,
+  VISUAL_AGENDAMENTO,
+  VISUAL_VEICULO,
+} from "@/lib/status-visual";
+import { Indicador } from "@/components/indicador";
 
 const HORA_INICIO = 6;
 const HORA_FIM = 20;
@@ -853,33 +856,32 @@ export function ResumoFrota() {
     {} as Record<string, number>,
   );
 
-  const itens = (
-    ["disponivel", "em_uso", "manutencao", "indisponivel"] as const
-  ).map((s) => ({
-    status: s,
-    label: rotuloStatusVeiculo(s),
-    cor: corStatusVeiculo(s),
-    qtd: contagem[s] ?? 0,
-  }));
+  // Rótulos no plural, como a pessoa conta os carros no pátio.
+  const itens = [
+    { status: "disponivel", rotulo: "Livres agora" },
+    { status: "em_uso", rotulo: "Em uso" },
+    { status: "manutencao", rotulo: "Em manutenção" },
+    { status: "indisponivel", rotulo: "Indisponíveis" },
+  ] as const;
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 px-4 md:px-6 pb-2">
-      {itens.map((i) => (
-        <Card key={i.status} className="p-4">
-          <div className="flex items-center gap-3">
-            <span className={cn("size-3 rounded-full", i.cor)} />
-            <div className="flex-1">
-              <div className="text-2xl font-semibold leading-none">
-                {i.qtd}
-              </div>
-              <div className="text-xs text-muted-foreground mt-1">
-                {i.label}
-              </div>
-            </div>
-          </div>
-        </Card>
-      ))}
-    </div>
+    <section
+      aria-label="Situação dos veículos agora"
+      className="grid grid-cols-2 lg:grid-cols-4 gap-3 px-4 md:px-6 pb-2"
+    >
+      {itens.map((i) => {
+        const { tom, icone } = VISUAL_VEICULO[i.status];
+        return (
+          <Indicador
+            key={i.status}
+            valor={contagem[i.status] ?? 0}
+            rotulo={i.rotulo}
+            tom={tom}
+            icone={icone}
+          />
+        );
+      })}
+    </section>
   );
 }
 

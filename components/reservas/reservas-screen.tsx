@@ -71,7 +71,7 @@ export function ReservasScreen() {
                 )}
               >
                 <Hourglass className="size-4" aria-hidden />
-                {pendentes} aguardando sua aprovação
+                {pendentes} {pendentes === 1 ? "reserva" : "reservas"} para confirmar
               </button>
             )}
             <Button

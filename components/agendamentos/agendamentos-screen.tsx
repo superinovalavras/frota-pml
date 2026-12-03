@@ -40,7 +40,7 @@ const ESCOPOS: { valor: string; label: string }[] = [
   { valor: "minhas", label: "Minhas reservas" },
   { valor: "como_motorista", label: "Onde sou motorista" },
 ];
-const ESCOPO_APROVAR = { valor: "aprovar", label: "Aguardando minha aprovação" };
+const ESCOPO_APROVAR = { valor: "aprovar", label: "Para eu confirmar" };
 
 interface Props {
   /** Dentro da tela de Reservas: sem o título próprio. */
