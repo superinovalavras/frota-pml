@@ -248,13 +248,13 @@ export function UnidadesScreen() {
             <Card key={o.id} className="gap-0 overflow-hidden p-0">
               {/* Cabeçalho do órgão: o azul cheio fica só para a ação
                   principal ("Novo órgão"). */}
-              <div className="flex items-center gap-3 border-b px-4 py-3">
-                <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-3">
+                <div className="hidden size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary sm:flex">
                   <Building2 className="size-5" />
                 </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="truncate text-lg font-bold leading-tight">
+                <div className="min-w-0 flex-1 basis-60">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <h2 className="text-lg font-bold leading-tight text-balance">
                       {o.nome}
                     </h2>
                     <Badge variant="outline" className="font-mono">
@@ -270,7 +270,7 @@ export function UnidadesScreen() {
                   <LinhaResponsaveis nomes={nomesResponsaveis(o.id, null)} />
                 </div>
                 {master && (
-                  <div className="flex shrink-0 items-center gap-1 text-muted-foreground">
+                  <div className="ml-auto flex shrink-0 items-center gap-1 text-muted-foreground">
                     <Button
                       variant="ghost"
                       size="icon"
@@ -390,9 +390,9 @@ export function UnidadesScreen() {
 function LinhaResponsaveis({ nomes }: { nomes: string[] }) {
   if (nomes.length === 0) return null;
   return (
-    <p className="mt-0.5 flex min-w-0 items-center gap-1 text-sm text-foreground/80">
-      <UserCog className="size-3.5 shrink-0 text-primary" />
-      <span className="truncate">Responsável: {nomes.join(", ")}</span>
+    <p className="mt-0.5 flex min-w-0 items-start gap-1 text-sm text-foreground/80">
+      <UserCog className="mt-0.5 size-3.5 shrink-0 text-primary" />
+      <span>Responsável: {nomes.join(", ")}</span>
     </p>
   );
 }
@@ -443,8 +443,10 @@ function RamoSubdivisoes({
             )}
             <Network className="size-4 text-primary shrink-0" />
             <div className="min-w-0 flex-1 basis-40">
-              <div className="flex min-w-0 items-center gap-2">
-                <span className="truncate text-[0.9375rem] font-semibold">{s.nome}</span>
+              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="text-[0.9375rem] font-semibold">
+                  {s.nome}
+                </span>
                 <Badge variant="outline" className="font-mono">
                   {s.sigla}
                 </Badge>

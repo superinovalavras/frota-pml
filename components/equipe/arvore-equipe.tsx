@@ -173,7 +173,7 @@ export function ArvoreEquipe({
         )}
         <span className="min-w-0 flex-1">
           <span
-            className={`block truncate ${
+            className={`block text-balance ${
               raiz ? "text-lg font-bold" : "text-[0.9375rem] font-semibold"
             }`}
           >
@@ -186,11 +186,11 @@ export function ArvoreEquipe({
           </span>
           {no.responsaveis.length > 0 && (
             <span
-              className={`mt-0.5 flex items-center gap-1 truncate ${
+              className={`mt-0.5 flex items-start gap-1 ${
                 raiz ? "text-sm text-foreground/80" : "text-xs text-muted-foreground"
               }`}
             >
-              <Crown className="size-3.5 shrink-0 text-primary" />
+              <Crown className="mt-0.5 size-3.5 shrink-0 text-primary" />
               Responsável: {no.responsaveis.join(", ")}
             </span>
           )}

@@ -27,9 +27,20 @@
 
 -- ÓRGÃOS -------------------------------------------------------------
 insert into public.secretarias (id, nome, sigla) values
-  ('sec-sdes',  'Secretaria de Desenvolvimento (teste)', 'SDES'),
-  ('sec-semad', 'Secretaria de Administração (teste)',   'SEMAD'),
-  ('sec-sms',   'Secretaria de Saúde (teste)',           'SMS')
+  -- As 12 secretarias reais de Lavras (só nome e sigla). As três primeiras
+  -- mantêm o id e a sigla antigos, que os perfis de teste usam.
+  ('sec-sdes',   'Secretaria Municipal de Desenvolvimento Econômico, Urbanismo e Inovação', 'SDES'),
+  ('sec-semad',  'Secretaria Municipal de Administração e Recursos Humanos',               'SEMAD'),
+  ('sec-sms',    'Secretaria Municipal de Saúde',                                          'SMS'),
+  ('sec-smfp',   'Secretaria Municipal de Fazenda e Planejamento',                         'SMFP'),
+  ('sec-smgri',  'Secretaria Municipal de Governo e Relações Institucionais',              'SMGRI'),
+  ('sec-sme',    'Secretaria Municipal de Educação',                                       'SME'),
+  ('sec-smdsc',  'Secretaria Municipal de Desenvolvimento Social e Cidadania',             'SMDSC'),
+  ('sec-smos',   'Secretaria Municipal de Obras e Serviços',                               'SMOS'),
+  ('sec-smsptm', 'Secretaria Municipal de Segurança Pública, Trânsito e Mobilidade Urbana','SMSPTMU'),
+  ('sec-smma',   'Secretaria Municipal de Meio Ambiente',                                  'SMMA'),
+  ('sec-smagro', 'Secretaria Municipal de Agronegócios',                                   'SMAGRO'),
+  ('sec-smelt',  'Secretaria Municipal de Esporte, Lazer e Turismo',                       'SMELT')
 on conflict (id) do nothing;
 
 -- ÁRVORE: SDES → INOV → LAB ; SDES → REG ; SEMAD → TRANSP ------------
