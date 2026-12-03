@@ -294,12 +294,13 @@ export function PortariaScreen() {
       </div>
 
       {/* Abas como as do Chrome: a escolhida tem o fundo da lista e se
-          encaixa nela, sem linha entre as duas. Na busca, nenhuma fica ativa. */}
+          emenda nela; as outras são só texto. Na busca, nenhuma fica ativa.
+          O recuo de 24px deixa espaço para os "pezinhos" curvos da aba. */}
       <div>
         <div
           role="tablist"
           aria-label="Viagens de hoje"
-          className="grid grid-cols-3 items-end gap-1.5 sm:gap-2"
+          className="grid grid-cols-3 items-end px-6 sm:w-fit sm:grid-cols-[repeat(3,11rem)]"
         >
           {(Object.keys(GRUPOS) as Grupo[]).map((k) => (
             <AbaGrupo
@@ -314,39 +315,33 @@ export function PortariaScreen() {
             />
           ))}
         </div>
-      <section
-        role={q ? undefined : "tabpanel"}
-        aria-label={q ? "Resultado da busca" : g.titulo}
-        className={cn(
-          "overflow-hidden rounded-2xl border bg-card",
-          // Sem canto arredondado embaixo da aba da ponta que está ativa.
-          !q && grupo === "abertas" && "rounded-tl-none",
-          !q && grupo === "fechadas" && "rounded-tr-none",
-          q && "mt-2",
-        )}
-      >
-        <header className="flex items-center gap-2 border-b px-4 py-3 sm:px-5">
-          <h2 className="text-base font-semibold">
-            {q ? "Resultado da busca" : g.titulo}
-          </h2>
-          {q && (
-            <span className="ml-auto rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
-              {resultados.length}
-            </span>
-          )}
-        </header>
-        {q ? (
-          resultados.length === 0 ? (
-            <Vazio>Nenhuma viagem encontrada para “{busca.trim()}”.</Vazio>
+        <section
+          role={q ? undefined : "tabpanel"}
+          aria-label={q ? "Resultado da busca" : g.titulo}
+          className="overflow-hidden rounded-2xl border bg-card shadow-xs"
+          >
+          <header className="flex items-center gap-2 border-b px-4 py-3 sm:px-5">
+            <h2 className="text-base font-semibold">
+              {q ? "Resultado da busca" : g.titulo}
+            </h2>
+            {q && (
+              <span className="ml-auto rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
+                {resultados.length}
+              </span>
+            )}
+          </header>
+          {q ? (
+            resultados.length === 0 ? (
+              <Vazio>Nenhuma viagem encontrada para “{busca.trim()}”.</Vazio>
+            ) : (
+              <ul className="divide-y">{resultados.map((a) => item(a, true))}</ul>
+            )
+          ) : lista.length === 0 ? (
+            <Vazio>{g.vazio}</Vazio>
           ) : (
-            <ul className="divide-y">{resultados.map((a) => item(a, true))}</ul>
-          )
-        ) : lista.length === 0 ? (
-          <Vazio>{g.vazio}</Vazio>
-        ) : (
-          <ul className="divide-y">{lista.map((a) => item(a, false))}</ul>
-        )}
-      </section>
+            <ul className="divide-y">{lista.map((a) => item(a, false))}</ul>
+          )}
+        </section>
       </div>
 
       <AgendamentoDetalhe agendamento={aberta} onClose={() => setAberta(null)} />
@@ -354,17 +349,19 @@ export function PortariaScreen() {
   );
 }
 
-/** Faixa de cima de cada aba, no tom do grupo (Tailwind precisa do literal). */
-const FAIXA_TOPO: Record<Grupo, string> = {
-  abertas: "border-t-st-emuso-borda",
-  futuras: "border-t-st-aguardando-borda",
-  fechadas: "border-t-st-encerrada-borda",
-};
+/**
+ * "Pezinhos" da aba ativa: um quarto de círculo de cada lado que curva a
+ * borda da aba para fora até a borda da lista, como no Chrome. Fora do arco
+ * é transparente; dentro, a cor do cartão; no arco, 1px da cor da borda.
+ */
+const PEZINHOS =
+  "before:absolute before:-left-3 before:bottom-0 before:size-3 before:bg-[radial-gradient(circle_at_0_0,transparent_11px,var(--border)_11px,var(--border)_12px,var(--card)_12.5px)] " +
+  "after:absolute after:-right-3 after:bottom-0 after:size-3 after:bg-[radial-gradient(circle_at_100%_0,transparent_11px,var(--border)_11px,var(--border)_12px,var(--card)_12.5px)]";
 
 /**
- * Aba com o número do grupo. A ativa é 8px mais alta, tem o fundo da lista
- * e desce 1px por cima da borda dela: as duas viram uma peça só. As outras
- * ficam rebaixadas, em fundo apagado.
+ * Aba com o número do grupo. A ativa tem o fundo da lista, um traço fino no
+ * tom do grupo em cima e desce 1px por cima da borda da lista: as duas viram
+ * uma peça só. As outras são só texto, com fundo leve ao passar o mouse.
  */
 function AbaGrupo({
   grupo,
@@ -385,41 +382,46 @@ function AbaGrupo({
       aria-selected={ativa}
       onClick={onClick}
       className={cn(
-        "flex items-center gap-3 border border-t-4 p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-        "max-sm:flex-col max-sm:items-start max-sm:gap-2 max-sm:p-3",
-        FAIXA_TOPO[grupo],
+        "relative block min-w-0 border border-transparent px-3 pt-3 pb-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:px-4",
         ativa
-          ? "relative z-10 -mb-px rounded-t-2xl border-b-0 bg-card pb-6 max-sm:pb-5"
-          : "mb-2 rounded-2xl bg-muted/70 text-muted-foreground hover:bg-muted",
+          ? cn("z-10 -mb-px rounded-t-xl border-border border-b-0 bg-card", PEZINHOS)
+          : "mb-1 rounded-xl text-muted-foreground hover:bg-muted/80",
       )}
     >
-      <span
-        className={cn(
-          "flex size-10 shrink-0 items-center justify-center rounded-full",
-          CLASSE_TOM[tom].chip,
-          !ativa && "opacity-80",
-        )}
-        aria-hidden
-      >
-        <Icone className="size-5" />
-      </span>
-      <span className="block min-w-0">
+      {ativa && (
         <span
           className={cn(
-            "block text-[2rem] leading-none font-extrabold tabular-nums",
-            ativa && "text-foreground",
+            "absolute inset-x-3 top-0 h-[3px] rounded-b-full sm:inset-x-4",
+            CLASSE_TOM[tom].ponto,
+          )}
+          aria-hidden
+        />
+      )}
+      <span className="flex items-center justify-between gap-2">
+        <span
+          className={cn(
+            "text-3xl leading-none font-extrabold tabular-nums",
+            ativa ? "text-foreground" : "text-muted-foreground",
           )}
         >
           {valor}
         </span>
-        <span
+        <Icone
           className={cn(
-            "mt-1 block truncate text-sm font-semibold",
-            ativa ? "text-foreground" : "text-muted-foreground",
+            "size-5 shrink-0",
+            CLASSE_TOM[tom].texto,
+            !ativa && "opacity-60",
           )}
-        >
-          {rotulo}
-        </span>
+          aria-hidden
+        />
+      </span>
+      <span
+        className={cn(
+          "mt-1.5 block truncate text-sm font-semibold",
+          ativa ? "text-foreground" : "text-muted-foreground",
+        )}
+      >
+        {rotulo}
       </span>
     </button>
   );
