@@ -32,7 +32,15 @@ export type TomStatus =
 /** Classes prontas por tom (Tailwind precisa dos nomes literais). */
 export const CLASSE_TOM: Record<
   TomStatus,
-  { chip: string; ponto: string; bloco: string; texto: string; borda: string }
+  {
+    chip: string;
+    ponto: string;
+    bloco: string;
+    texto: string;
+    borda: string;
+    /** Contorno (ring) do item escolhido. */
+    anel: string;
+  }
 > = {
   livre: {
     chip: "bg-st-livre-bg text-st-livre border-st-livre-borda/40",
@@ -40,6 +48,7 @@ export const CLASSE_TOM: Record<
     bloco: "bg-st-livre-bg text-st-livre border-st-livre-borda",
     texto: "text-st-livre",
     borda: "border-st-livre-borda",
+    anel: "ring-st-livre-borda",
   },
   aguardando: {
     chip: "bg-st-aguardando-bg text-st-aguardando border-st-aguardando-borda/40",
@@ -47,6 +56,7 @@ export const CLASSE_TOM: Record<
     bloco: "bg-st-aguardando-bg text-st-aguardando border-st-aguardando-borda",
     texto: "text-st-aguardando",
     borda: "border-st-aguardando-borda",
+    anel: "ring-st-aguardando-borda",
   },
   emuso: {
     chip: "bg-st-emuso-bg text-st-emuso border-st-emuso-borda/40",
@@ -54,6 +64,7 @@ export const CLASSE_TOM: Record<
     bloco: "bg-st-emuso-bg text-st-emuso border-st-emuso-borda",
     texto: "text-st-emuso",
     borda: "border-st-emuso-borda",
+    anel: "ring-st-emuso-borda",
   },
   manutencao: {
     chip: "bg-st-manutencao-bg text-st-manutencao border-st-manutencao-borda/40",
@@ -61,6 +72,7 @@ export const CLASSE_TOM: Record<
     bloco: "bg-st-manutencao-bg text-st-manutencao border-st-manutencao-borda",
     texto: "text-st-manutencao",
     borda: "border-st-manutencao-borda",
+    anel: "ring-st-manutencao-borda",
   },
   indisponivel: {
     chip: "bg-st-indisponivel-bg text-st-indisponivel border-st-indisponivel-borda/40",
@@ -68,6 +80,7 @@ export const CLASSE_TOM: Record<
     bloco: "bg-st-indisponivel-bg text-st-indisponivel border-st-indisponivel-borda",
     texto: "text-st-indisponivel",
     borda: "border-st-indisponivel-borda",
+    anel: "ring-st-indisponivel-borda",
   },
   encerrada: {
     chip: "bg-st-encerrada-bg text-st-encerrada border-st-encerrada-borda/40",
@@ -75,6 +88,7 @@ export const CLASSE_TOM: Record<
     bloco: "bg-st-encerrada-bg text-st-encerrada border-st-encerrada-borda",
     texto: "text-st-encerrada",
     borda: "border-st-encerrada-borda",
+    anel: "ring-st-encerrada-borda",
   },
 };
 
