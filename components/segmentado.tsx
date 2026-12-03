@@ -41,7 +41,7 @@ export function Segmentado<T extends string>({
               "inline-flex h-9 sm:h-8 flex-1 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-semibold whitespace-nowrap transition-colors outline-none",
               "focus-visible:ring-3 focus-visible:ring-ring/50",
               ativo
-                ? "bg-card text-primary shadow-sm"
+                ? "bg-card text-primary shadow-sm dark:bg-primary dark:text-primary-foreground"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >

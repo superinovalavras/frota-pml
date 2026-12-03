@@ -32,11 +32,13 @@ export function ReservasScreen() {
   const modo: Modo = params.get("modo") === "lista" ? "lista" : "calendario";
   const filtro = params.get("filtro") ?? undefined;
   const pendentes = useReservasParaAprovar().length;
-  const { pronto, temAlguma } = useAcesso();
+  const { pronto, temAlguma, frotaGeral, ehMaster } = useAcesso();
   const [criando, setCriando] = useState(false);
 
-  // Quem não aprova nada começa vendo só as próprias reservas.
-  const soMinhas = pronto && !temAlguma("reservas_aprovar");
+  // Quem não aprova nada (nem Master, nem frota geral, nem responsável ou
+  // permissão avulsa) começa vendo só as próprias reservas.
+  const aprovaAlgo = ehMaster || frotaGeral || temAlguma("reservas_aprovar");
+  const soMinhas = pronto && !aprovaAlgo;
   const chaveVisao = pronto ? (soMinhas ? "minhas" : "todas") : "carregando";
 
   function ir(novoModo: Modo, novoFiltro?: string) {
