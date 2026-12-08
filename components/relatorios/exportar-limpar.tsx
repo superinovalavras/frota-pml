@@ -22,6 +22,7 @@ import { usePerfil } from "@/lib/perfil-context";
 import { timestamptzParaIsoLocal } from "@/lib/data/mappers";
 import { rotuloStatusAgendamento } from "@/lib/formatters";
 import { apagarReservasEncerradas } from "@/app/(dashboard)/relatorios/actions";
+import { baixarPdf } from "@/lib/relatorio-arquivo";
 import type { Agendamento } from "@/lib/mock/types";
 
 // Helpers de data a partir da string LOCAL de Lavras ("YYYY-MM-DDTHH:MM:SS").
@@ -40,7 +41,7 @@ function inicioDoAno(): string {
 }
 
 /**
- * Ferramenta (só Master) para arquivar reservas: gera um PDF do período e,
+ * Ferramenta (só Master, no fim dos Relatórios) para arquivar reservas: gera um PDF do período e,
  * depois, permite apagar do banco as reservas JÁ ENCERRADAS daquele período —
  * liberando espaço sem perder o registro (o PDF é o arquivo permanente).
  *
@@ -98,57 +99,29 @@ export function ExportarLimpar() {
     return o?.sigla ?? "—";
   }
 
-  async function baixarPdf() {
+  async function gerarPdf() {
     if (!periodoValido) return;
     setProcessando(true);
     try {
-      const { jsPDF } = await import("jspdf");
-      const autoTable = (await import("jspdf-autotable")).default;
-
-      const doc = new jsPDF({
-        orientation: "landscape",
-        unit: "pt",
-        format: "a4",
-      });
-      const margem = 40;
-
-      doc.setFontSize(14);
-      doc.text("Relatório de Reservas — FROTA PML", margem, 40);
-      doc.setFontSize(10);
-      doc.setTextColor(90);
-      doc.text(
-        `Período: ${dataBr(`${dataInicio}T00:00:00`)} a ${dataBr(`${dataFim}T00:00:00`)}`,
-        margem,
-        58,
-      );
       const geradoEm = timestamptzParaIsoLocal(new Date().toISOString());
-      doc.text(
-        `Gerado por ${usuario.nome} em ${dataBr(geradoEm)} ${horaBr(geradoEm)}`,
-        margem,
-        72,
-      );
-      doc.text(
-        `Total no período: ${reservasPeriodo.length}  ·  Já encerradas: ${encerradas.length}`,
-        margem,
-        86,
-      );
-      doc.setTextColor(0);
-
-      autoTable(doc, {
-        startY: 100,
-        head: [
-          [
-            "Data",
-            "Horário",
-            "Veículo",
-            "Motorista",
-            "Solicitante",
-            "Órgão",
-            "Destino",
-            "Status",
-          ],
+      await baixarPdf({
+        titulo: "Relatório de Reservas — FROTA PML",
+        linhasInfo: [
+          `Período: ${dataBr(`${dataInicio}T00:00:00`)} a ${dataBr(`${dataFim}T00:00:00`)}`,
+          `Gerado por ${usuario.nome} em ${dataBr(geradoEm)} ${horaBr(geradoEm)}`,
+          `Total no período: ${reservasPeriodo.length}  ·  Já encerradas: ${encerradas.length}`,
         ],
-        body: reservasPeriodo.map((a) => [
+        cabecalho: [
+          "Data",
+          "Horário",
+          "Veículo",
+          "Motorista",
+          "Solicitante",
+          "Órgão",
+          "Destino",
+          "Status",
+        ],
+        linhas: reservasPeriodo.map((a) => [
           dataBr(a.inicio),
           a.diaTodo ? "Dia todo" : `${horaBr(a.inicio)}–${horaBr(a.fim)}`,
           nomeVeiculo(a),
@@ -158,29 +131,8 @@ export function ExportarLimpar() {
           a.destino || "—",
           rotuloStatusAgendamento(a.status),
         ]),
-        styles: { fontSize: 8, cellPadding: 3, overflow: "linebreak" },
-        headStyles: { fillColor: [37, 47, 129], textColor: 255 },
-        alternateRowStyles: { fillColor: [244, 246, 252] },
-        margin: { left: margem, right: margem },
-        didDrawPage: () => {
-          doc.setFontSize(8);
-          doc.setTextColor(120);
-          doc.text(
-            `Página ${doc.getNumberOfPages()}`,
-            doc.internal.pageSize.getWidth() - margem,
-            doc.internal.pageSize.getHeight() - 12,
-            { align: "right" },
-          );
-          doc.setTextColor(0);
-        },
+        nomeArquivo: `relatorio-frota_${dataInicio}_a_${dataFim}`,
       });
-
-      if (reservasPeriodo.length === 0) {
-        doc.setFontSize(11);
-        doc.text("Nenhuma reserva neste período.", margem, 120);
-      }
-
-      doc.save(`relatorio-frota_${dataInicio}_a_${dataFim}.pdf`);
       setPdfGerado(true);
     } catch (e) {
       console.error(e);
@@ -291,7 +243,7 @@ export function ExportarLimpar() {
 
         <div className="flex flex-wrap items-center gap-3 pt-1">
           <Button
-            onClick={baixarPdf}
+            onClick={gerarPdf}
             disabled={!periodoValido || processando}
             className="gap-2"
           >

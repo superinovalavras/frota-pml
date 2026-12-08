@@ -7,7 +7,6 @@ import {
   Palette,
   ShieldAlert,
   Megaphone,
-  HardDrive,
 } from "lucide-react";
 import {
   Tabs,
@@ -20,8 +19,6 @@ import { useAcesso } from "@/lib/store/acesso-context";
 import { HierarquiaTab } from "@/components/admin/hierarquia-tab";
 import { MarcaTab } from "@/components/admin/marca-tab";
 import { ComunicadosTab } from "@/components/admin/comunicados-tab";
-import { MedidorArmazenamento } from "@/components/relatorios/medidor-armazenamento";
-import { ExportarLimpar } from "@/components/relatorios/exportar-limpar";
 import { AcessosTab } from "./acessos-tab";
 
 /**
@@ -55,8 +52,8 @@ export function ConfiguracoesScreen() {
       <div>
         <h1 className="text-2xl font-semibold">Configurações</h1>
         <p className="text-sm text-muted-foreground">
-          Funções, acessos especiais, comunicados, marca e armazenamento do
-          sistema.
+          Funções, acessos especiais, comunicados e marca do sistema. O armazenamento
+          fica em Relatórios.
         </p>
       </div>
 
@@ -80,11 +77,6 @@ export function ConfiguracoesScreen() {
             <Palette className="size-4" />
             Marca
           </TabsTrigger>
-          <TabsTrigger value="armazenamento" className="gap-2 px-3 sm:px-4 py-2">
-            <HardDrive className="size-4" />
-            <span className="hidden sm:inline">Armazenamento</span>
-            <span className="sm:hidden">Dados</span>
-          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="hierarquia">
@@ -98,12 +90,6 @@ export function ConfiguracoesScreen() {
         </TabsContent>
         <TabsContent value="marca">
           <MarcaTab />
-        </TabsContent>
-        <TabsContent value="armazenamento">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <MedidorArmazenamento />
-            <ExportarLimpar />
-          </div>
         </TabsContent>
       </Tabs>
     </div>

@@ -17,7 +17,26 @@ import {
   Building2,
   Repeat,
   X,
+  Download,
+  FileText,
+  FileSpreadsheet,
+  HardDrive,
+  Loader2,
 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useConfirmacao } from "@/components/confirmacao-provider";
+import { MedidorArmazenamento } from "@/components/relatorios/medidor-armazenamento";
+import { ExportarLimpar } from "@/components/relatorios/exportar-limpar";
+import {
+  baixarPdf,
+  baixarPlanilha,
+  type TabelaRelatorio,
+} from "@/lib/relatorio-arquivo";
 import { Card, CardContent } from "@/components/ui/card";
 import { Indicador } from "@/components/indicador";
 import { PageHeader } from "@/components/page-header";
@@ -147,6 +166,8 @@ export function RelatoriosScreen() {
   const { superintendencias, buscarPorId: buscarSub } = useSuperintendencias();
   const { usuario } = usePerfil();
   const acesso = useAcesso();
+  const { avisar } = useConfirmacao();
+  const [baixando, setBaixando] = useState(false);
 
   // Responsável por alguma unidade ou permissão avulsa "relatórios" (0023).
   const temEquipe = acesso.temAlguma("relatorios");
@@ -450,6 +471,99 @@ export function RelatoriosScreen() {
     return sub ? `${sec} › ${sub}` : sec;
   }
 
+  // ---- Baixar (PDF ou planilha) com exatamente o que os filtros mostram ----
+  function montarTabela(): TabelaRelatorio {
+    const data = (iso: string) => new Date(iso).toLocaleDateString("pt-BR");
+    const hora = (iso: string) =>
+      new Date(iso).toLocaleTimeString("pt-BR", {
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+    const rotuloPeriodo =
+      periodo === "personalizado"
+        ? `${de ? data(`${de}T12:00:00`) : "início"} a ${ate ? data(`${ate}T12:00:00`) : "hoje"}`
+        : (PERIODOS.find((p) => p.valor === periodo)?.label ?? "");
+    const filtros: string[] = [];
+    if (fSecretaria !== TODOS) {
+      filtros.push(`Secretaria: ${buscarOrgao(fSecretaria)?.sigla ?? "—"}`);
+    }
+    if (fUnidade !== TODOS) {
+      const o = opcoesUnidade.find(
+        (x) => chaveUnidade(x.secretariaId, x.superintendenciaId) === fUnidade,
+      );
+      filtros.push(`Unidade: ${o?.rotulo ?? "—"}`);
+    }
+    if (fVeiculo !== TODOS) {
+      filtros.push(`Veículo: ${rotuloVeiculo(veiculoPorId.get(fVeiculo))}`);
+    }
+    if (fPessoa !== TODOS) {
+      filtros.push(`Pessoa: ${buscarUsuario(fPessoa)?.nome ?? "—"}`);
+    }
+    if (fStatus !== TODOS) {
+      filtros.push(
+        `Status: ${rotuloStatusAgendamento(fStatus as StatusAgendamento)}`,
+      );
+    }
+    const agora = new Date().toISOString();
+    const ordenadas = [...ags].sort((a, b) => a.inicio.localeCompare(b.inicio));
+    return {
+      titulo: "Relatório de Reservas — FROTA PML",
+      linhasInfo: [
+        `${visao === "frota" ? "Frota que você gere" : "Uso pela sua equipe"} · Período: ${rotuloPeriodo}`,
+        filtros.length ? filtros.join("  ·  ") : "Sem outros filtros",
+        `${ordenadas.length} reserva${ordenadas.length === 1 ? "" : "s"} · ${Math.round(horas)} h · ${km.toLocaleString("pt-BR")} km · Gerado por ${usuario.nome} em ${data(agora)} ${hora(agora)}`,
+      ],
+      cabecalho: [
+        "Data",
+        "Horário",
+        "Veículo",
+        "Unidade do veículo",
+        "Solicitante",
+        "Motorista",
+        "Destino",
+        "Status",
+        "Saída",
+        "Retorno",
+        "KM",
+      ],
+      linhas: ordenadas.map((a) => {
+        const v = veiculoPorId.get(a.veiculoId);
+        const km = kmDe(a);
+        return [
+          data(a.inicio),
+          a.diaTodo ? "Dia todo" : `${hora(a.inicio)}–${hora(a.fim)}`,
+          rotuloVeiculo(v),
+          rotuloUnidadeVeiculo(v) || "—",
+          buscarUsuario(a.solicitanteId)?.nome ?? "—",
+          a.motoristaId ? (buscarUsuario(a.motoristaId)?.nome ?? "—") : "—",
+          a.destino || "—",
+          rotuloStatusAgendamento(a.status),
+          a.checkinEm ? `${data(a.checkinEm)} ${hora(a.checkinEm)}` : "—",
+          a.checkoutEm ? `${data(a.checkoutEm)} ${hora(a.checkoutEm)}` : "—",
+          km ? String(km) : "—",
+        ];
+      }),
+      nomeArquivo: `relatorio-frota_${new Date().toLocaleDateString("sv-SE")}`,
+    };
+  }
+
+  async function baixar(formato: "pdf" | "planilha") {
+    setBaixando(true);
+    try {
+      const t = montarTabela();
+      if (formato === "pdf") await baixarPdf(t);
+      else baixarPlanilha(t);
+    } catch (e) {
+      console.error(e);
+      await avisar({
+        titulo: "Não foi possível baixar",
+        mensagem: "Tente de novo. Se continuar, recarregue a página.",
+      });
+    } finally {
+      setBaixando(false);
+    }
+  }
+
   return (
     <div className="min-h-full bg-muted/50 p-4 md:p-6 space-y-6">
       <PageHeader
@@ -486,12 +600,36 @@ export function RelatoriosScreen() {
               <Filter className="size-4" />
               Filtros
             </span>
-            {filtrosAtivos && (
-              <Button variant="ghost" size="sm" onClick={limparFiltros}>
-                <X className="size-3.5" />
-                Limpar
-              </Button>
-            )}
+            <div className="flex items-center gap-1">
+              {filtrosAtivos && (
+                <Button variant="ghost" size="sm" onClick={limparFiltros}>
+                  <X className="size-3.5" />
+                  Limpar
+                </Button>
+              )}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button size="sm" disabled={baixando}>
+                    {baixando ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                      <Download className="size-4" />
+                    )}
+                    Baixar ({ags.length})
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={() => void baixar("pdf")}>
+                    <FileText className="size-4" />
+                    PDF
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => void baixar("planilha")}>
+                    <FileSpreadsheet className="size-4" />
+                    Planilha (Excel)
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           </div>
           <div className="grid gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
             <Filtro rotulo="Período">
@@ -1009,6 +1147,20 @@ export function RelatoriosScreen() {
             )}
           </CardContent>
         </Card>
+      )}
+
+      {/* Armazenamento: o que ocupa espaço e o arquivamento (só Master). */}
+      {acesso.ehMaster && (
+        <section className="space-y-3">
+          <h2 className="flex items-center gap-2 text-lg font-semibold">
+            <HardDrive className="size-5 text-primary" />
+            Armazenamento
+          </h2>
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <MedidorArmazenamento />
+            <ExportarLimpar />
+          </div>
+        </section>
       )}
     </div>
   );
