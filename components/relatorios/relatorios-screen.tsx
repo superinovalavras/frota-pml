@@ -24,18 +24,21 @@ import {
   Loader2,
 } from "lucide-react";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useConfirmacao } from "@/components/confirmacao-provider";
 import { MedidorArmazenamento } from "@/components/relatorios/medidor-armazenamento";
 import { ExportarLimpar } from "@/components/relatorios/exportar-limpar";
 import {
   baixarPdf,
   baixarPlanilha,
-  type TabelaRelatorio,
+  type ArquivoRelatorio,
+  type SecaoRelatorio,
 } from "@/lib/relatorio-arquivo";
 import { Card, CardContent } from "@/components/ui/card";
 import { Indicador } from "@/components/indicador";
@@ -120,6 +123,60 @@ function envolvidos(a: Agendamento): string[] {
   return ids;
 }
 
+/** O que a pessoa pode escolher pôr no arquivo baixado. */
+type SecaoId =
+  | "resumo"
+  | "status"
+  | "veiculos"
+  | "secretarias"
+  | "destinos"
+  | "pessoas"
+  | "atrasos"
+  | "lista";
+
+const SECOES: { id: SecaoId; rotulo: string; descricao: string }[] = [
+  {
+    id: "resumo",
+    rotulo: "Resumo",
+    descricao: "Total de reservas, concluídas, canceladas, horas e km.",
+  },
+  {
+    id: "status",
+    rotulo: "Reservas por status",
+    descricao: "Quantas pendentes, confirmadas, em andamento, concluídas…",
+  },
+  {
+    id: "veiculos",
+    rotulo: "Veículos mais reservados",
+    descricao: "Cada veículo com reservas, horas e km, do mais usado ao menos.",
+  },
+  {
+    id: "secretarias",
+    rotulo: "Comparação entre secretarias",
+    descricao: "Reservas, horas, km e atrasos de cada secretaria.",
+  },
+  {
+    id: "destinos",
+    rotulo: "Destinos mais frequentes",
+    descricao: "Para onde mais se vai.",
+  },
+  {
+    id: "pessoas",
+    rotulo: "Quem mais reserva",
+    descricao: "Pessoas com mais reservas no período.",
+  },
+  {
+    id: "atrasos",
+    rotulo: "Saídas e devoluções com atraso",
+    descricao: "Quem saiu ou devolveu mais de 15 min depois do horário.",
+  },
+  {
+    id: "lista",
+    rotulo: "Lista de reservas",
+    descricao: "Uma linha por reserva, com veículo, pessoas, destino e km.",
+  },
+];
+
 function intervaloDo(
   periodo: Periodo,
   de: string,
@@ -168,6 +225,10 @@ export function RelatoriosScreen() {
   const acesso = useAcesso();
   const { avisar } = useConfirmacao();
   const [baixando, setBaixando] = useState(false);
+  const [escolhaAberta, setEscolhaAberta] = useState(false);
+  const [escolhidas, setEscolhidas] = useState<Set<SecaoId>>(
+    () => new Set<SecaoId>(["resumo", "status", "veiculos", "lista"]),
+  );
 
   // Responsável por alguma unidade ou permissão avulsa "relatórios" (0023).
   const temEquipe = acesso.temAlguma("relatorios");
@@ -472,13 +533,15 @@ export function RelatoriosScreen() {
   }
 
   // ---- Baixar (PDF ou planilha) com exatamente o que os filtros mostram ----
-  function montarTabela(): TabelaRelatorio {
+  function montarArquivo(): ArquivoRelatorio {
     const data = (iso: string) => new Date(iso).toLocaleDateString("pt-BR");
     const hora = (iso: string) =>
       new Date(iso).toLocaleTimeString("pt-BR", {
         hour: "2-digit",
         minute: "2-digit",
       });
+    const n = (x: number) =>
+      x.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
     const rotuloPeriodo =
       periodo === "personalizado"
         ? `${de ? data(`${de}T12:00:00`) : "início"} a ${ate ? data(`${ate}T12:00:00`) : "hoje"}`
@@ -506,53 +569,218 @@ export function RelatoriosScreen() {
     }
     const agora = new Date().toISOString();
     const ordenadas = [...ags].sort((a, b) => a.inicio.localeCompare(b.inicio));
+
+    /** Agrupa e soma reservas, horas e km por chave; mais reservas primeiro. */
+    const agrupar = (chave: (a: Agendamento) => string) => {
+      const m = new Map<string, { qtd: number; horas: number; km: number }>();
+      for (const a of ags) {
+        const k = chave(a);
+        const g = m.get(k) ?? { qtd: 0, horas: 0, km: 0 };
+        g.qtd += 1;
+        g.horas += horasDe(a);
+        g.km += kmDe(a);
+        m.set(k, g);
+      }
+      return Array.from(m.entries()).sort((x, y) => y[1].qtd - x[1].qtd);
+    };
+
+    const secoes: SecaoRelatorio[] = [];
+    for (const { id, rotulo } of SECOES) {
+      if (!escolhidas.has(id)) continue;
+      if (id === "secretarias" && !multiSecretaria) continue;
+      if (id === "resumo") {
+        secoes.push({
+          titulo: rotulo,
+          cabecalho: ["Indicador", "Valor"],
+          linhas: [
+            ["Reservas", String(ags.length)],
+            ["Ativas", String(ativas)],
+            ["Concluídas", String(concluidas)],
+            ["Canceladas", String(canceladas)],
+            ["Reservas sem corrida aberta", String(semCorrida)],
+            ["Horas reservadas", n(horas)],
+            ["Km rodados", n(km)],
+          ],
+        });
+      } else if (id === "status") {
+        secoes.push({
+          titulo: rotulo,
+          cabecalho: ["Status", "Reservas", "% do total"],
+          linhas: porStatus.map((p) => [
+            rotuloStatusAgendamento(p.status),
+            String(p.qtd),
+            ags.length ? `${n((p.qtd / ags.length) * 100)}%` : "—",
+          ]),
+        });
+      } else if (id === "veiculos") {
+        secoes.push({
+          titulo: rotulo,
+          cabecalho: ["Veículo", "Unidade", "Reservas", "Horas", "Km"],
+          linhas: agrupar((a) => a.veiculoId).map(([vid, g]) => {
+            const v = veiculoPorId.get(vid);
+            return [
+              rotuloVeiculo(v),
+              rotuloUnidadeVeiculo(v) || "—",
+              String(g.qtd),
+              n(g.horas),
+              n(g.km),
+            ];
+          }),
+        });
+      } else if (id === "secretarias") {
+        const linhas = agrupar(
+          (a) => veiculoPorId.get(a.veiculoId)?.secretariaId ?? "",
+        ).map(([sid, g]) => {
+          const daSec = ags.filter(
+            (a) => (veiculoPorId.get(a.veiculoId)?.secretariaId ?? "") === sid,
+          );
+          return [
+            sid ? (buscarOrgao(sid)?.sigla ?? "—") : "Outra secretaria",
+            String(g.qtd),
+            String(daSec.filter((a) => a.status === "concluido").length),
+            n(g.horas),
+            n(g.km),
+            String(daSec.filter(devolveuAtrasado).length),
+          ];
+        });
+        secoes.push({
+          titulo: rotulo,
+          cabecalho: [
+            "Secretaria",
+            "Reservas",
+            "Concluídas",
+            "Horas",
+            "Km",
+            "Devoluções atrasadas",
+          ],
+          linhas,
+        });
+      } else if (id === "destinos") {
+        secoes.push({
+          titulo: rotulo,
+          cabecalho: ["Destino", "Reservas", "Km"],
+          linhas: agrupar((a) => a.destino.trim() || "—").map(([d, g]) => [
+            d,
+            String(g.qtd),
+            n(g.km),
+          ]),
+        });
+      } else if (id === "pessoas") {
+        secoes.push({
+          titulo: rotulo,
+          cabecalho: ["Pessoa", "Reservas", "Horas", "Km"],
+          linhas: agrupar((a) => a.solicitanteId).map(([pid, g]) => [
+            buscarUsuario(pid)?.nome ?? "Pessoa de outra secretaria",
+            String(g.qtd),
+            n(g.horas),
+            n(g.km),
+          ]),
+        });
+      } else if (id === "atrasos") {
+        const linhas = [
+          ...saidasAtrasadas.map((a) => ({
+            a,
+            tipo: "Saída",
+            previsto: a.inicio,
+            real: a.checkinEm!,
+          })),
+          ...devolucoesAtrasadas.map((a) => ({
+            a,
+            tipo: "Devolução",
+            previsto: a.fim,
+            real: a.checkoutEm!,
+          })),
+        ]
+          .sort((x, y) => x.real.localeCompare(y.real))
+          .map(({ a, tipo, previsto, real }) => [
+            data(real),
+            tipo,
+            rotuloVeiculo(veiculoPorId.get(a.veiculoId)),
+            buscarUsuario(a.motoristaId ?? a.solicitanteId)?.nome ?? "—",
+            hora(previsto),
+            hora(real),
+            `${Math.round(minutosEntre(real, previsto))} min`,
+          ]);
+        secoes.push({
+          titulo: rotulo,
+          cabecalho: [
+            "Data",
+            "Tipo",
+            "Veículo",
+            "Condutor",
+            "Previsto",
+            "Real",
+            "Atraso",
+          ],
+          linhas,
+        });
+      } else if (id === "lista") {
+        secoes.push({
+          titulo: rotulo,
+          cabecalho: [
+            "Data",
+            "Horário",
+            "Veículo",
+            "Unidade do veículo",
+            "Solicitante",
+            "Motorista",
+            "Destino",
+            "Status",
+            "Saída",
+            "Retorno",
+            "KM",
+          ],
+          linhas: ordenadas.map((a) => {
+            const v = veiculoPorId.get(a.veiculoId);
+            const k = kmDe(a);
+            return [
+              data(a.inicio),
+              a.diaTodo ? "Dia todo" : `${hora(a.inicio)}–${hora(a.fim)}`,
+              rotuloVeiculo(v),
+              rotuloUnidadeVeiculo(v) || "—",
+              buscarUsuario(a.solicitanteId)?.nome ?? "—",
+              a.motoristaId ? (buscarUsuario(a.motoristaId)?.nome ?? "—") : "—",
+              a.destino || "—",
+              rotuloStatusAgendamento(a.status),
+              a.checkinEm ? `${data(a.checkinEm)} ${hora(a.checkinEm)}` : "—",
+              a.checkoutEm
+                ? `${data(a.checkoutEm)} ${hora(a.checkoutEm)}`
+                : "—",
+              k ? String(k) : "—",
+            ];
+          }),
+        });
+      }
+    }
+
     return {
-      titulo: "Relatório de Reservas — FROTA PML",
+      titulo: "Relatório da frota — FROTA PML",
       linhasInfo: [
         `${visao === "frota" ? "Frota que você gere" : "Uso pela sua equipe"} · Período: ${rotuloPeriodo}`,
         filtros.length ? filtros.join("  ·  ") : "Sem outros filtros",
-        `${ordenadas.length} reserva${ordenadas.length === 1 ? "" : "s"} · ${Math.round(horas)} h · ${km.toLocaleString("pt-BR")} km · Gerado por ${usuario.nome} em ${data(agora)} ${hora(agora)}`,
+        `Gerado por ${usuario.nome} em ${data(agora)} ${hora(agora)}`,
       ],
-      cabecalho: [
-        "Data",
-        "Horário",
-        "Veículo",
-        "Unidade do veículo",
-        "Solicitante",
-        "Motorista",
-        "Destino",
-        "Status",
-        "Saída",
-        "Retorno",
-        "KM",
-      ],
-      linhas: ordenadas.map((a) => {
-        const v = veiculoPorId.get(a.veiculoId);
-        const km = kmDe(a);
-        return [
-          data(a.inicio),
-          a.diaTodo ? "Dia todo" : `${hora(a.inicio)}–${hora(a.fim)}`,
-          rotuloVeiculo(v),
-          rotuloUnidadeVeiculo(v) || "—",
-          buscarUsuario(a.solicitanteId)?.nome ?? "—",
-          a.motoristaId ? (buscarUsuario(a.motoristaId)?.nome ?? "—") : "—",
-          a.destino || "—",
-          rotuloStatusAgendamento(a.status),
-          a.checkinEm ? `${data(a.checkinEm)} ${hora(a.checkinEm)}` : "—",
-          a.checkoutEm ? `${data(a.checkoutEm)} ${hora(a.checkoutEm)}` : "—",
-          km ? String(km) : "—",
-        ];
-      }),
+      secoes,
       nomeArquivo: `relatorio-frota_${new Date().toLocaleDateString("sv-SE")}`,
     };
+  }
+
+  function alternarSecao(id: SecaoId, ligar: boolean) {
+    setEscolhidas((atual) => {
+      const nova = new Set(atual);
+      if (ligar) nova.add(id);
+      else nova.delete(id);
+      return nova;
+    });
   }
 
   async function baixar(formato: "pdf" | "planilha") {
     setBaixando(true);
     try {
-      const t = montarTabela();
+      const t = montarArquivo();
       if (formato === "pdf") await baixarPdf(t);
       else baixarPlanilha(t);
+      setEscolhaAberta(false);
     } catch (e) {
       console.error(e);
       await avisar({
@@ -607,28 +835,14 @@ export function RelatoriosScreen() {
                   Limpar
                 </Button>
               )}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button size="sm" disabled={baixando}>
-                    {baixando ? (
-                      <Loader2 className="size-4 animate-spin" />
-                    ) : (
-                      <Download className="size-4" />
-                    )}
-                    Baixar ({ags.length})
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem onSelect={() => void baixar("pdf")}>
-                    <FileText className="size-4" />
-                    PDF
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => void baixar("planilha")}>
-                    <FileSpreadsheet className="size-4" />
-                    Planilha (Excel)
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <Button
+                size="sm"
+                disabled={baixando}
+                onClick={() => setEscolhaAberta(true)}
+              >
+                <Download className="size-4" />
+                Baixar relatório
+              </Button>
             </div>
           </div>
           <div className="grid gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
@@ -1148,6 +1362,64 @@ export function RelatoriosScreen() {
           </CardContent>
         </Card>
       )}
+
+      {/* Escolha do que vai no arquivo */}
+      <Dialog open={escolhaAberta} onOpenChange={setEscolhaAberta}>
+        <DialogContent className="max-h-[88vh] max-w-lg overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Baixar relatório</DialogTitle>
+            <DialogDescription>
+              Marque o que quer no arquivo. Tudo segue os filtros da tela (
+              {ags.length} reserva{ags.length === 1 ? "" : "s"}).
+            </DialogDescription>
+          </DialogHeader>
+          <ul className="divide-y rounded-lg border">
+            {SECOES.filter(
+              (x) => x.id !== "secretarias" || multiSecretaria,
+            ).map((x) => (
+              <li key={x.id}>
+                <label className="flex min-h-11 cursor-pointer items-start gap-3 px-3 py-2.5">
+                  <input
+                    type="checkbox"
+                    className="mt-0.5 size-4 accent-primary"
+                    checked={escolhidas.has(x.id)}
+                    onChange={(e) => alternarSecao(x.id, e.target.checked)}
+                  />
+                  <span className="min-w-0">
+                    <span className="block text-sm font-medium">
+                      {x.rotulo}
+                    </span>
+                    <span className="block text-xs text-muted-foreground">
+                      {x.descricao}
+                    </span>
+                  </span>
+                </label>
+              </li>
+            ))}
+          </ul>
+          <DialogFooter className="gap-2 sm:gap-2">
+            <Button
+              variant="outline"
+              disabled={baixando || escolhidas.size === 0}
+              onClick={() => void baixar("planilha")}
+            >
+              <FileSpreadsheet className="size-4" />
+              Planilha (Excel)
+            </Button>
+            <Button
+              disabled={baixando || escolhidas.size === 0}
+              onClick={() => void baixar("pdf")}
+            >
+              {baixando ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <FileText className="size-4" />
+              )}
+              PDF
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Armazenamento: o que ocupa espaço e o arquivamento (só Master). */}
       {acesso.ehMaster && (

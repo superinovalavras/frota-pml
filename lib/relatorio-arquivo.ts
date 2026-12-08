@@ -1,26 +1,34 @@
 /**
  * Arquivos de relatório (PDF e planilha) gerados no navegador.
- * Usado pelo botão "Baixar" dos Relatórios (com os filtros da tela) e pelo
- * "Exportar e limpar" do armazenamento (PDF do período antes de apagar).
+ * Usado pelo botão "Baixar" dos Relatórios (seções que a pessoa escolhe, com
+ * os filtros da tela) e pelo "Exportar e limpar" do armazenamento.
  */
 
-export type TabelaRelatorio = {
+export type SecaoRelatorio = {
+  /** Título da seção (omitido quando o arquivo tem uma seção só). */
+  titulo?: string;
+  cabecalho: string[];
+  linhas: string[][];
+};
+
+export type ArquivoRelatorio = {
   titulo: string;
   /** Linhas de contexto abaixo do título (período, filtros, quem gerou). */
   linhasInfo: string[];
-  cabecalho: string[];
-  linhas: string[][];
+  secoes: SecaoRelatorio[];
   /** Sem extensão. */
   nomeArquivo: string;
 };
 
-/** Gera e baixa o PDF (A4 deitado) com a tabela. */
-export async function baixarPdf(t: TabelaRelatorio): Promise<void> {
+/** Gera e baixa o PDF (A4 deitado), uma tabela por seção. */
+export async function baixarPdf(t: ArquivoRelatorio): Promise<void> {
   const { jsPDF } = await import("jspdf");
   const autoTable = (await import("jspdf-autotable")).default;
 
   const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
   const margem = 40;
+  const largura = doc.internal.pageSize.getWidth();
+  const altura = doc.internal.pageSize.getHeight();
 
   doc.setFontSize(14);
   doc.text(t.titulo, margem, 40);
@@ -28,39 +36,54 @@ export async function baixarPdf(t: TabelaRelatorio): Promise<void> {
   doc.setTextColor(90);
   let y = 58;
   for (const l of t.linhasInfo) {
-    const partes = doc.splitTextToSize(
-      l,
-      doc.internal.pageSize.getWidth() - 2 * margem,
-    ) as string[];
+    const partes = doc.splitTextToSize(l, largura - 2 * margem) as string[];
     doc.text(partes, margem, y);
     y += 14 * partes.length;
   }
   doc.setTextColor(0);
+  y += 6;
 
-  autoTable(doc, {
-    startY: y + 2,
-    head: [t.cabecalho],
-    body: t.linhas,
-    styles: { fontSize: 8, cellPadding: 3, overflow: "linebreak" },
-    headStyles: { fillColor: [37, 47, 129], textColor: 255 },
-    alternateRowStyles: { fillColor: [244, 246, 252] },
-    margin: { left: margem, right: margem },
-    didDrawPage: () => {
-      doc.setFontSize(8);
-      doc.setTextColor(120);
-      doc.text(
-        `Página ${doc.getNumberOfPages()}`,
-        doc.internal.pageSize.getWidth() - margem,
-        doc.internal.pageSize.getHeight() - 12,
-        { align: "right" },
-      );
+  for (const s of t.secoes) {
+    if (s.titulo) {
+      if (y > altura - 90) {
+        doc.addPage();
+        y = 40;
+      }
+      doc.setFontSize(12);
+      doc.text(s.titulo, margem, y + 8);
+      y += 16;
+    }
+    if (s.linhas.length === 0) {
+      doc.setFontSize(10);
+      doc.setTextColor(110);
+      doc.text("Nada com esses filtros.", margem, y + 10);
       doc.setTextColor(0);
-    },
-  });
+      y += 30;
+      continue;
+    }
+    autoTable(doc, {
+      startY: y,
+      head: [s.cabecalho],
+      body: s.linhas,
+      styles: { fontSize: 8, cellPadding: 3, overflow: "linebreak" },
+      headStyles: { fillColor: [37, 47, 129], textColor: 255 },
+      alternateRowStyles: { fillColor: [244, 246, 252] },
+      margin: { left: margem, right: margem },
+    });
+    // jspdf-autotable guarda a posição final da última tabela no doc.
+    y =
+      (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable
+        .finalY + 22;
+  }
 
-  if (t.linhas.length === 0) {
-    doc.setFontSize(11);
-    doc.text("Nenhuma reserva com esses filtros.", margem, y + 34);
+  const paginas = doc.getNumberOfPages();
+  for (let i = 1; i <= paginas; i++) {
+    doc.setPage(i);
+    doc.setFontSize(8);
+    doc.setTextColor(120);
+    doc.text(`Página ${i} de ${paginas}`, largura - margem, altura - 12, {
+      align: "right",
+    });
   }
 
   doc.save(`${t.nomeArquivo}.pdf`);
@@ -68,14 +91,19 @@ export async function baixarPdf(t: TabelaRelatorio): Promise<void> {
 
 /**
  * Baixa a planilha em CSV no formato que o Excel brasileiro abre direto:
- * separador ";" e BOM UTF-8 (para os acentos).
+ * separador ";" e BOM UTF-8 (para os acentos). Seções separadas por uma
+ * linha em branco e o título da seção.
  */
-export function baixarPlanilha(t: TabelaRelatorio): void {
+export function baixarPlanilha(t: ArquivoRelatorio): void {
   const cel = (v: string) =>
     /[";\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
-  const corpo = [t.cabecalho, ...t.linhas]
-    .map((l) => l.map(cel).join(";"))
-    .join("\r\n");
+  const linhas: string[][] = [[t.titulo], ...t.linhasInfo.map((l) => [l])];
+  for (const s of t.secoes) {
+    linhas.push([]);
+    if (s.titulo) linhas.push([s.titulo]);
+    linhas.push(s.cabecalho, ...s.linhas);
+  }
+  const corpo = linhas.map((l) => l.map(cel).join(";")).join("\r\n");
   const blob = new Blob(["﻿" + corpo], {
     type: "text/csv;charset=utf-8",
   });
