@@ -119,8 +119,8 @@ export const navItems: NavItem[] = [
     icon: BarChart3,
     bloco: "gestao",
     dependeDoAcesso: true,
-    pode: (a) =>
-      a.ehMaster || a.ehResponsavel || a.frotaGeral || a.temAlguma("relatorios"),
+    // Só o Master e o Transporte (frota geral) — decisão de 08/12/2026.
+    pode: (a) => a.ehMaster || a.frotaGeral,
   },
   {
     href: "/comunicados",

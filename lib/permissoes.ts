@@ -114,8 +114,8 @@ export const GRUPOS_PERMISSAO: GrupoPermissao[] = [
     itens: [
       {
         id: "relatorios",
-        rotulo: "Relatórios",
-        descricao: "Vê os relatórios da unidade e o uso pela equipe.",
+        rotulo: "Ver reservas da equipe",
+        descricao: "Vê as reservas da equipe da unidade (a página Relatórios é só do Master e do Transporte).",
       },
       {
         id: "comunicados",
