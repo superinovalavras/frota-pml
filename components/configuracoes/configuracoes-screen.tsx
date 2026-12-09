@@ -4,7 +4,6 @@ import { useState } from "react";
 import {
   Layers,
   KeyRound,
-  Palette,
   ShieldAlert,
   Megaphone,
   Blocks,
@@ -18,14 +17,14 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 import { useAcesso } from "@/lib/store/acesso-context";
 import { HierarquiaTab } from "@/components/admin/hierarquia-tab";
-import { MarcaTab } from "@/components/admin/marca-tab";
 import { ComunicadosTab } from "@/components/admin/comunicados-tab";
 import { AcessosTab } from "./acessos-tab";
 import { ModulosTab } from "./modulos-tab";
 
 /**
- * Configurações do sistema — só o Master. Pessoas e unidades saíram daqui:
- * ficam em Equipe e Unidades, que cada gestor usa no próprio galho.
+ * Configurações gerais da CGA — só o Master. Pessoas e unidades ficam em
+ * Equipe e Unidades; o que é de um app (a marca da Frota) fica nas
+ * configurações dele (docs/CGA.md §6.1).
  */
 export function ConfiguracoesScreen() {
   const { ehMaster } = useAcesso();
@@ -54,8 +53,9 @@ export function ConfiguracoesScreen() {
       <div>
         <h1 className="text-2xl font-semibold">Configurações</h1>
         <p className="text-sm text-muted-foreground">
-          Funções, módulos por secretaria, acessos especiais, comunicados e marca do sistema. O armazenamento
-          fica em Relatórios.
+          Funções, módulos por secretaria, acessos especiais e comunicados. A
+          logo da Frota fica nas configurações da Frota; o armazenamento, em
+          Relatórios.
         </p>
       </div>
 
@@ -79,10 +79,6 @@ export function ConfiguracoesScreen() {
             <span className="hidden sm:inline">Comunicados</span>
             <span className="sm:hidden">Avisos</span>
           </TabsTrigger>
-          <TabsTrigger value="marca" className="gap-2 px-3 sm:px-4 py-2">
-            <Palette className="size-4" />
-            Marca
-          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="hierarquia">
@@ -96,9 +92,6 @@ export function ConfiguracoesScreen() {
         </TabsContent>
         <TabsContent value="comunicados">
           <ComunicadosTab />
-        </TabsContent>
-        <TabsContent value="marca">
-          <MarcaTab />
         </TabsContent>
       </Tabs>
     </div>

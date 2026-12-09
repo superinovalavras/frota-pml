@@ -80,8 +80,8 @@ export function MarcaTab() {
       <div>
         <h2 className="text-lg font-semibold">Identidade visual</h2>
         <p className="text-sm text-muted-foreground">
-          Substitua a logo exibida no sistema. Aparece no cabeçalho do menu
-          lateral e na tela de login. Apenas o perfil Master pode alterar.
+          Substitua a logo da Frota. Aparece no alto do menu lateral da Frota
+          e na tela de carregamento. Apenas o perfil Master pode alterar.
         </p>
       </div>
 

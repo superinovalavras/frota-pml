@@ -176,6 +176,16 @@ export const navItems: NavItem[] = [
     pode: (a) => a.comunicados && !a.ehMaster,
   },
   {
+    // Configurações da Frota (marca). Vem antes de /configuracoes só por
+    // clareza: as rotas não se cruzam.
+    href: "/frota/configuracoes",
+    label: "Configurações",
+    icon: Settings,
+    bloco: "configuracoes",
+    app: "frota",
+    pode: (a) => a.ehMaster,
+  },
+  {
     href: "/configuracoes",
     label: "Configurações",
     icon: Settings,
