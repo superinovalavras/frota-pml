@@ -1,4 +1,4 @@
-import { Car, Clock, Home, Search, type LucideIcon } from "lucide-react";
+import { Car, Clock, Home, type LucideIcon } from "lucide-react";
 import type { IdMarca } from "@/lib/sistema";
 import { appDaRota, type AppNav } from "@/lib/navigation";
 
@@ -48,15 +48,6 @@ export const FERRAMENTAS: Ferramenta[] = [
     marca: "ponto",
     app: "ponto",
     modulo: "ponto",
-  },
-  {
-    id: "consultas",
-    rotulo: "Consultas",
-    icone: Search,
-    href: "/consultas",
-    marca: "consultas",
-    app: "consultas",
-    modulo: "consultas",
   },
 ];
 

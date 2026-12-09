@@ -35,18 +35,27 @@ export interface AcessoNav {
   temAvulsa: (perm: Permissao) => boolean;
   /** Pode enviar comunicados sem ser Master (o Master usa Configurações). */
   comunicados: boolean;
+  /** O módulo vale para a pessoa (ligado na secretaria ou na unidade dela). */
+  moduloLigado: (modulo: string) => boolean;
 }
 
-export type BlocoNav = "uso" | "gestao" | "configuracoes";
+/**
+ * "ferramentas" = ferramentas de equipe: telas da casa (CGA) que só a
+ * unidade com o módulo ligado vê, sem app nem endereço próprio (ex.: as
+ * Consultas da Sala Mineira). Ferramenta nova de equipe: módulo no banco,
+ * itens aqui com `bloco: "ferramentas"` e `modulo`.
+ */
+export type BlocoNav = "uso" | "ferramentas" | "gestao" | "configuracoes";
 
 /**
  * App dono da tela (docs/CGA.md §6.1). O menu lateral mostra só as telas
  * do app aberto: a casa (CGA) não mistura com a Frota nem com o Ponto.
  */
-export type AppNav = "cga" | "frota" | "ponto" | "consultas";
+export type AppNav = "cga" | "frota" | "ponto";
 
 export const ROTULO_BLOCO: Record<BlocoNav, string> = {
   uso: "Uso",
+  ferramentas: "Ferramentas da equipe",
   gestao: "Gestão",
   configuracoes: "Configurações",
 };
@@ -65,6 +74,8 @@ export interface NavItem {
   atalhoEm?: AppNav[];
   /** Depende de responsáveis/permissões (só decide depois que carregam). */
   dependeDoAcesso?: boolean;
+  /** Só aparece para quem tem este módulo ligado (o Master vê sempre). */
+  modulo?: string;
   pode: (a: AcessoNav) => boolean;
 }
 
@@ -87,29 +98,32 @@ export const navItems: NavItem[] = [
     app: "ponto",
     pode: naoPortaria,
   },
-  // Consultas da Sala Mineira (docs/modulos/consultas.md).
+  // Ferramenta de equipe: Consultas da Sala Mineira (docs/modulos/consultas.md).
   {
     href: "/consultas",
     label: "Zoneamento",
     icon: MapPin,
-    bloco: "uso",
-    app: "consultas",
+    bloco: "ferramentas",
+    app: "cga",
+    modulo: "consultas",
     pode: naoPortaria,
   },
   {
     href: "/consultas/cadastro",
     label: "Cadastro × CEP",
     icon: Building2,
-    bloco: "uso",
-    app: "consultas",
+    bloco: "ferramentas",
+    app: "cga",
+    modulo: "consultas",
     pode: naoPortaria,
   },
   {
     href: "/consultas/atualizar",
     label: "Atualizar dados",
     icon: Upload,
-    bloco: "configuracoes",
-    app: "consultas",
+    bloco: "ferramentas",
+    app: "cga",
+    modulo: "consultas",
     dependeDoAcesso: true,
     // Quem consulta e é responsável ou tem a permissão (o banco confere).
     pode: (a) => a.ehMaster || a.temAlguma("consultas.atualizar"),
@@ -225,8 +239,14 @@ export const navItems: NavItem[] = [
   },
 ];
 
+/** O item vale para esta pessoa (acesso e, se for de um módulo, módulo ligado)? */
+export function itemPermitido(item: NavItem, a: AcessoNav): boolean {
+  if (item.modulo && !a.ehMaster && !a.moduloLigado(item.modulo)) return false;
+  return item.pode(a);
+}
+
 export function navItemsPara(a: AcessoNav): NavItem[] {
-  return navItems.filter((item) => item.pode(a));
+  return navItems.filter((item) => itemPermitido(item, a));
 }
 
 /** O item aparece no menu deste app (dele ou como atalho)? */

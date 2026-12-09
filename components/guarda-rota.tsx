@@ -7,7 +7,8 @@ import { ShieldAlert } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { usePerfil } from "@/lib/perfil-context";
 import { useAcesso } from "@/lib/store/acesso-context";
-import { navItemDaRota, rotaInicialParaPerfil } from "@/lib/navigation";
+import { itemPermitido, navItemDaRota, rotaInicialParaPerfil } from "@/lib/navigation";
+import { useAcessoNav } from "@/lib/use-acesso-nav";
 
 /**
  * Bloqueia rotas que a pessoa não pode abrir (mesma regra do menu, pelo
@@ -24,21 +25,15 @@ export function GuardaRota({ children }: { children: ReactNode }) {
   const item = navItemDaRota(pathname);
   // Enquanto responsáveis/permissões não chegaram, não decide (evita
   // expulsar um gestor da Equipe por um instante de carregamento).
-  const aguardando = !!item?.dependeDoAcesso && !acesso.pronto;
+  const { nav, modulosProntos } = useAcessoNav();
+  const aguardando =
+    (!!item?.dependeDoAcesso && !acesso.pronto) || (!!item?.modulo && !modulosProntos);
 
   // Rotas fora do menu (ex.: /perfil) ficam liberadas.
   const permitido =
     !item ||
     aguardando ||
-    item.pode({
-      perfil: usuario.perfil,
-      ehMaster: acesso.ehMaster,
-      frotaGeral: acesso.frotaGeral,
-      ehResponsavel: acesso.ehResponsavel,
-      temAlguma: acesso.temAlguma,
-      temAvulsa: acesso.temAvulsa,
-      comunicados: acesso.comunicados,
-    });
+    itemPermitido(item, nav);
   const casa = rotaInicialParaPerfil(usuario.perfil);
 
   // Quando o bloqueio é só o "pouso" na rota inicial genérica (/reservas) de

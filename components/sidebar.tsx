@@ -6,9 +6,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { usePerfil } from "@/lib/perfil-context";
 import { useBranding } from "@/lib/store/branding-context";
-import { useAcesso } from "@/lib/store/acesso-context";
 import { useReservasParaAprovar } from "@/lib/store/reservas-pendentes";
 import {
   ROTULO_BLOCO,
@@ -27,6 +25,7 @@ import {
 import { MARCAS } from "@/lib/sistema";
 import { ferramentaDaRota } from "@/lib/ferramentas";
 import { useUrlDoApp } from "@/lib/use-url-do-app";
+import { useAcessoNav } from "@/lib/use-acesso-nav";
 
 interface SidebarMobileCtx {
   aberto: boolean;
@@ -63,17 +62,8 @@ export function useSidebarMobile(): SidebarMobileCtx {
 }
 
 export function Sidebar() {
-  const { usuario } = usePerfil();
-  const acesso = useAcesso();
-  const items = navItemsPara({
-    perfil: usuario.perfil,
-    ehMaster: acesso.ehMaster,
-    frotaGeral: acesso.frotaGeral,
-    ehResponsavel: acesso.ehResponsavel,
-    temAlguma: acesso.temAlguma,
-    temAvulsa: acesso.temAvulsa,
-    comunicados: acesso.comunicados,
-  });
+  const { nav } = useAcessoNav();
+  const items = navItemsPara(nav);
   const { aberto, fechar } = useSidebarMobile();
 
   return (
@@ -99,7 +89,7 @@ export function Sidebar() {
   );
 }
 
-const BLOCOS: BlocoNav[] = ["uso", "gestao", "configuracoes"];
+const BLOCOS: BlocoNav[] = ["uso", "ferramentas", "gestao", "configuracoes"];
 
 function ConteudoSidebar({ items }: { items: NavItem[] }) {
   const pathname = usePathname();

@@ -23,18 +23,20 @@ logradouro e códigos.
 
 ## 2. Decisões
 
-### App próprio, não item da casa
-Vira **app à parte**, como Frota e Ponto:
+### Ferramenta de equipe, dentro da casa (mudou em 09/12/2026)
+Primeiro entrou como app à parte (barra de cima, `consultas.cga.lvrs.com.br`). O Ramon decidiu
+que é uma **ferramenta de equipe**: fica no **menu lateral da CGA**, no bloco
+**"Ferramentas da equipe"**, e só aparece para a unidade com o módulo ligado
+(a Sala Mineira, dentro do Desenvolvimento Econômico; migration 0035, módulo por unidade).
 
 | O quê | Onde |
 |---|---|
-| Marca | `consultas` em `MARCAS` (`lib/sistema.ts`): nome **"Consultas da Sala Mineira"**, visual da PML (Outfit, #2039EF) |
-| Ferramenta | `consultas` em `lib/ferramentas.ts`, ícone de lupa, rota `/consultas`, `modulo: "consultas"` |
-| App | `consultas` em `lib/navigation.ts` (`AppNav`), menu lateral: **Zoneamento**, **Cadastro × CEP** e, para quem pode, **Atualizar dados** |
-| Endereço | `consultas.cga.lvrs.com.br` em `lib/enderecos.ts` |
+| Menu | `lib/navigation.ts`: itens com `app: "cga"`, `bloco: "ferramentas"`, `modulo: "consultas"` — **Zoneamento**, **Cadastro × CEP** e, para quem pode, **Atualizar dados** |
+| Rotas | `/consultas`, `/consultas/cadastro`, `/consultas/atualizar` |
+| Sem | marca, ferramenta na barra de cima e endereço próprio |
 
-Por quê: é uma ferramenta de atendimento ao público, usada por uma equipe (Sala Mineira do
-Empreendedor), com menu próprio. A casa fica para o que vale para todos (Equipe, Avisos…).
+Outras equipes vão ganhar ferramentas assim: módulo no banco, itens com `bloco: "ferramentas"`
+e `modulo`, e o Master liga na unidade.
 
 ### Módulo e permissões
 - Módulo **`consultas`** ("Consultas da Sala Mineira"), **desligado** (`disponivel = false`)
@@ -88,7 +90,6 @@ Empreendedor), com menu próprio. A casa fica para o que vale para todos (Equipe
 ## 4. Fora deste trabalho
 - Publicar, rodar a migration e a carga em produção e ligar o módulo para a secretaria.
 - Aposentar o HTML da pasta compartilhada (depois do piloto).
-- Apontar `consultas.cga.lvrs.com.br` na Vercel.
 
 ## 5. Notas da implementação (09/12/2026, branch `feat/consultas`, sem publicar)
 
@@ -114,6 +115,5 @@ Empreendedor), com menu próprio. A casa fica para o que vale para todos (Equipe
 1. Rodar `supabase/migrations/0034_consultas.sql` no SQL Editor da produção.
 2. Rodar a carga: `node scripts/consultas-carga.mjs <pasta dos CSVs> --producao`.
 3. Publicar o código (merge na `master`).
-4. Em Configurações › Módulos: marcar o módulo como disponível e ligar para a secretaria da Sala Mineira.
+4. Marcar o módulo como disponível (SQL) e, em Configurações › Módulos, ligar só na unidade Sala Mineira.
 5. Dar `consultas.atualizar` a quem cuida das planilhas.
-6. Vercel › Settings › Domains: `consultas.cga.lvrs.com.br`.
