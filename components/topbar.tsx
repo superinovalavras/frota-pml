@@ -6,6 +6,7 @@ import { BadgeCheck, LogOut, Menu, User as UserIcon } from "lucide-react";
 import { usePerfil } from "@/lib/perfil-context";
 import { SeletorPerfil } from "@/components/seletor-perfil";
 import { SinoNotificacoes } from "@/components/sino-notificacoes";
+import { BarraFerramentas } from "@/components/barra-ferramentas";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -70,6 +71,10 @@ export function Topbar() {
               {itemTitulo.label}
             </span>
           </div>
+        )}
+        {/* Barra de ferramentas da CGA. Fica fora da portaria (TV fixa). */}
+        {logado && !itemTitulo && usuario.perfil !== "portaria" && (
+          <BarraFerramentas />
         )}
         {!logado && (
           <div className="min-w-0 flex-1">

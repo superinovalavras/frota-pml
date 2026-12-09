@@ -11,6 +11,7 @@ import { AlertTriangle, LogIn } from "lucide-react";
 import { useBranding } from "@/lib/store/branding-context";
 import { RECUPERACAO_SENHA_EMAIL_ATIVA } from "@/lib/flags";
 import { entrar, type EstadoLogin } from "./actions";
+import { SISTEMA } from "@/lib/sistema";
 
 export default function LoginPage() {
   const { logoUrl } = useBranding();
@@ -56,7 +57,7 @@ export default function LoginPage() {
             ) : (
               <Image
                 src="/marca/frota-logo.png"
-                alt="Frota PML"
+                alt={SISTEMA.sigla}
                 width={644}
                 height={900}
                 className="mx-auto h-44 w-auto rounded-2xl bg-white p-3 shadow-lg"
@@ -66,9 +67,9 @@ export default function LoginPage() {
           </div>
 
           <CardContent className="px-6 pt-6 pb-2 text-center">
-            <h1 className="text-3xl font-black tracking-tight">FROTA PML</h1>
+            <h1 className="text-3xl font-black tracking-tight">{SISTEMA.sigla}</h1>
             <p className="text-sm text-muted-foreground mt-1.5">
-              Sistema de Gestão da Frota Municipal
+              {SISTEMA.nome} · {SISTEMA.instituicao}
             </p>
           </CardContent>
 

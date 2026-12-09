@@ -16,8 +16,26 @@ import {
  */
 let cache: Promise<Nucleo> | null = null;
 
+let versao = 0;
+const ouvintes = new Set<() => void>();
+
+/** Lê o catálogo de novo (depois de ligar/desligar um módulo). */
+export function recarregarNucleo() {
+  cache = null;
+  versao += 1;
+  ouvintes.forEach((f) => f());
+}
+
 export function useNucleo(): Nucleo | null {
   const [n, setN] = useState<Nucleo | null>(null);
+  const [v, setV] = useState(versao);
+  useEffect(() => {
+    const f = () => setV(versao);
+    ouvintes.add(f);
+    return () => {
+      ouvintes.delete(f);
+    };
+  }, []);
   useEffect(() => {
     let vivo = true;
     cache ??= carregarNucleo();
@@ -32,7 +50,7 @@ export function useNucleo(): Nucleo | null {
     return () => {
       vivo = false;
     };
-  }, []);
+  }, [v]);
   return n;
 }
 

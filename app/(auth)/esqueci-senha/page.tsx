@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useBranding } from "@/lib/store/branding-context";
 import { enviarLinkRecuperacao, type EstadoRecuperacao } from "./actions";
+import { SISTEMA } from "@/lib/sistema";
 
 /** useSearchParams exige Suspense (Next 16) — daí o wrapper abaixo. */
 export default function EsqueciSenhaPage() {
@@ -64,7 +65,7 @@ function Conteudo() {
             ) : (
               <Image
                 src="/marca/frota-logo.png"
-                alt="Frota PML"
+                alt={SISTEMA.sigla}
                 width={644}
                 height={900}
                 className="mx-auto h-28 w-auto rounded-2xl bg-white p-2 shadow-lg"

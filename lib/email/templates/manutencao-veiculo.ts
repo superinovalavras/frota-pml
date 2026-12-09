@@ -15,6 +15,7 @@ import {
   secao,
   tabelaInfo,
 } from "./helpers";
+import { SISTEMA } from "@/lib/sistema";
 
 interface PayloadVeiculo {
   id: string;
@@ -77,7 +78,7 @@ export function renderizarManutencaoVeiculo(
 
   const texto =
     `${sa}\n\n` +
-    `Sua reserva no sistema FROTA PML foi cancelada porque o veículo entrou em manutenção.\n\n` +
+    `Sua reserva no sistema ${SISTEMA.sigla} foi cancelada porque o veículo entrou em manutenção.\n\n` +
     `Reserva cancelada:\n` +
     `  Veículo:  ${veiculo.nome} (${veiculo.placa})\n` +
     `  Período:  ${inicio} → ${fim}${reserva.diaTodo ? " (dia todo)" : ""}\n` +
@@ -92,7 +93,7 @@ export function renderizarManutencaoVeiculo(
     `Veículos equivalentes disponíveis no momento:\n` +
     `${linhasAltTexto}\n\n` +
     `Acesse o sistema para registrar uma nova reserva se necessário.\n\n` +
-    `— FROTA PML`;
+    `— ${SISTEMA.sigla}`;
 
   const linhasAltHtml = alternativas.length
     ? `<ul style="margin:8px 0 0 0;padding-left:20px">${alternativas
@@ -135,7 +136,7 @@ export function renderizarManutencaoVeiculo(
 
             ${secao("Veículos equivalentes disponíveis", linhasAltHtml)}
 
-            <p style="margin:24px 0 0 0;color:#6b7280;font-size:13px">Acesse o sistema FROTA PML para registrar uma nova reserva se necessário.</p>`;
+            <p style="margin:24px 0 0 0;color:#6b7280;font-size:13px">Acesse o sistema ${SISTEMA.sigla} para registrar uma nova reserva se necessário.</p>`;
 
   const html = layoutEmail({ titulo: "Reserva cancelada", corpo });
 

@@ -10,6 +10,7 @@ import {
 import { formatHora } from "@/lib/formatters";
 import { Placa } from "@/components/placa";
 import type { Agendamento, Usuario, Veiculo } from "@/lib/mock/types";
+import { SISTEMA } from "@/lib/sistema";
 
 /** Data + hora na hora de parede de Lavras (checkinEm/checkoutEm são UTC ISO). */
 function dataHoraLavras(iso: string | undefined): string {
@@ -145,7 +146,7 @@ export function ComprovanteViagem({
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="size-2 rounded-full bg-st-livre-borda" />
-              Registrado no FROTA PML
+              Registrado na {SISTEMA.sigla}
             </span>
           </div>
         </div>

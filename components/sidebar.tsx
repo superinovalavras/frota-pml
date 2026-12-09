@@ -22,6 +22,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { SISTEMA } from "@/lib/sistema";
 
 interface SidebarMobileCtx {
   aberto: boolean;
@@ -132,7 +133,7 @@ function ConteudoSidebar({ items }: { items: NavItem[] }) {
             ) : (
               <Image
                 src="/marca/frota-simbolo.png"
-                alt="Frota PML"
+                alt={SISTEMA.sigla}
                 width={48}
                 height={48}
                 className="w-full h-full object-contain"
@@ -142,10 +143,10 @@ function ConteudoSidebar({ items }: { items: NavItem[] }) {
           </div>
           <div className="flex flex-col leading-tight min-w-0">
             <span className="font-black text-base tracking-tight uppercase">
-              FROTA PML
+              {SISTEMA.sigla}
             </span>
             <span className="text-[11px] text-muted-foreground truncate">
-              Prefeitura Municipal de Lavras
+              {SISTEMA.instituicao}
             </span>
           </div>
         </Link>
@@ -202,7 +203,7 @@ function ConteudoSidebar({ items }: { items: NavItem[] }) {
       </nav>
 
       <div className="px-4 py-3 border-t flex items-center justify-between text-[11px] text-muted-foreground">
-        <span>FROTA PML · v1.0</span>
+        <span>{SISTEMA.sigla} · v1.0</span>
         <span className="inline-flex items-center gap-1.5">
           <span className="size-2 rounded-full bg-pml-blue" />
           <span className="size-2 rounded-full bg-pml-yellow" />

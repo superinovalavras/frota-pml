@@ -68,17 +68,23 @@ O pacote só liga o que é de módulo ligado para a secretaria da pessoa.
 | **1c. Quadro de permissões** | aba Permissões por área, pacotes como botões no topo, resumo em português ("Maria pode…"), só áreas de módulos ligados | sim, tela nova para gestores |
 | **1d. Cara de CGA** | nome e visual CGA, barra superior de ferramentas (Início · Frota, os outros aparecem quando ligados), tela de módulos por secretaria para o Master | sim, visual |
 
-**Feito:** 1a (0031), 1b (código + 0032) e 1c (quadro de permissões). Todos testados no banco local com os perfis de teste. Nada vai para produção
+**Feito:** 1a (0031), 1b (código + 0032), 1c (quadro de permissões) e 1d (cara de CGA). Todos testados no banco local com os perfis de teste. Nada vai para produção
 nem para o GitHub sem você conferir.
 
 ## 6. Ordem para publicar (quando você mandar)
 1. Rodar a `0031` no SQL Editor (não muda comportamento; pode rodar de novo sem estragar nada).
-2. Publicar o código (1b + 1c juntas).
+2. Publicar o código (1b, 1c e 1d juntas).
 3. Rodar a `0032` (troca as chaves gravadas).
-4. 1d segue o caminho normal.
 
 ## 7. Notas da 1c
 - O quadro lê o catálogo, os pacotes e os módulos do banco (`lib/data/nucleo.ts`, `lib/store/nucleo.ts`).
 - Ficam fora da tela por enquanto: "Gestão da frota geral" (o Master liga em Configurações) e "Motorista" (Fase 6).
 - Tirar um pacote mantém o que outro pacote da pessoa também dá (a permissão passa a contar como do outro).
 - Quem recebe "Distribuir permissões" passa a ver a aba Permissões da Equipe.
+
+## 8. Notas da 1d
+- Nome e instituição vêm de `lib/sistema.ts` (CGA · Central de Gestão Ágil · Prefeitura Municipal de Lavras): título da aba, login, menu lateral, relatórios, comprovante e e-mails.
+- A logo continua a da Frota (`public/marca/frota-*.png`) até existir uma logo da CGA em `marcas/`. As cores seguem as da PML (#2039EF); a escolha da paleta da CGA está em aberto.
+- Barra de ferramentas na barra de cima (`components/barra-ferramentas.tsx`, lista em `lib/ferramentas.ts`): Início · Frota. No celular vira um seletor. Não aparece na Portaria.
+- Página Início (`/inicio`): saudação, próximas reservas da pessoa, ferramentas e Avisos. Depois do login a pessoa continua caindo nas Reservas.
+- Configurações › Módulos (Master): secretarias × módulos. A Frota fica travada (ligada em todas) e os módulos que não estão prontos aparecem como "em breve".

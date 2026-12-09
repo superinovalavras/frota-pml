@@ -24,6 +24,7 @@ import { rotuloStatusAgendamento } from "@/lib/formatters";
 import { apagarReservasEncerradas } from "@/app/(dashboard)/relatorios/actions";
 import { baixarPdf } from "@/lib/relatorio-arquivo";
 import type { Agendamento } from "@/lib/mock/types";
+import { SISTEMA } from "@/lib/sistema";
 
 // Helpers de data a partir da string LOCAL de Lavras ("YYYY-MM-DDTHH:MM:SS").
 // Trabalham direto na string — independem do fuso do navegador.
@@ -105,7 +106,7 @@ export function ExportarLimpar() {
     try {
       const geradoEm = timestamptzParaIsoLocal(new Date().toISOString());
       await baixarPdf({
-        titulo: "Relatório de Reservas — FROTA PML",
+        titulo: `Relatório de Reservas — ${SISTEMA.sigla}`,
         linhasInfo: [
           `Período: ${dataBr(`${dataInicio}T00:00:00`)} a ${dataBr(`${dataFim}T00:00:00`)}`,
           `Gerado por ${usuario.nome} em ${dataBr(geradoEm)} ${horaBr(geradoEm)}`,

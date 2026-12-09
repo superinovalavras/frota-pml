@@ -1,0 +1,87 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { cn } from "@/lib/utils";
+import { FERRAMENTAS } from "@/lib/ferramentas";
+import { useAcesso } from "@/lib/store/acesso-context";
+import { usePerfil } from "@/lib/perfil-context";
+import { moduloLigado, useNucleo } from "@/lib/store/nucleo";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+/** Ferramentas que a pessoa logada pode abrir. */
+export function useFerramentas() {
+  const nucleo = useNucleo();
+  const acesso = useAcesso();
+  const { usuario } = usePerfil();
+  return FERRAMENTAS.filter((f) => {
+    if (!f.modulo) return true;
+    // Enquanto o catálogo carrega, a Frota (já em uso) aparece.
+    if (!nucleo) return f.modulo === "frota";
+    if (acesso.ehMaster) {
+      return !!nucleo.modulos.find((m) => m.id === f.modulo)?.disponivel;
+    }
+    return moduloLigado(nucleo, usuario.secretariaId, f.modulo);
+  });
+}
+
+/**
+ * Barra superior com as ferramentas da CGA (Início · Frota · …). Trocar de
+ * ferramenta é um clique, sem novo login. No celular vira um seletor.
+ */
+export function BarraFerramentas() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const ferramentas = useFerramentas();
+  const atual = ferramentas.find((f) => f.cobre(pathname)) ?? ferramentas[0];
+
+  return (
+    <>
+      <nav aria-label="Ferramentas" className="hidden sm:flex items-center gap-1">
+        {ferramentas.map((f) => {
+          const ativa = f.id === atual?.id;
+          const Icone = f.icone;
+          return (
+            <Link
+              key={f.id}
+              href={f.href}
+              aria-current={ativa ? "page" : undefined}
+              className={cn(
+                "inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
+                ativa
+                  ? "bg-primary text-primary-foreground shadow-xs"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground",
+              )}
+            >
+              <Icone className="size-4" />
+              {f.rotulo}
+            </Link>
+          );
+        })}
+      </nav>
+      <div className="sm:hidden min-w-0">
+        <Select value={atual?.id} onValueChange={(id) => {
+          const f = ferramentas.find((x) => x.id === id);
+          if (f) router.push(f.href);
+        }}>
+          <SelectTrigger aria-label="Trocar de ferramenta" className="h-9 w-36">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {ferramentas.map((f) => (
+              <SelectItem key={f.id} value={f.id}>
+                {f.rotulo}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+    </>
+  );
+}

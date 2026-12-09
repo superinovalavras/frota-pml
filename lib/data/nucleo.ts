@@ -115,3 +115,19 @@ export async function retirarPacote(alvo: string, pacote: string): Promise<numbe
   falhou("retirarPacote", error);
   return (data as number | null) ?? 0;
 }
+
+/** Liga ou desliga um módulo numa secretaria (só o Master; RLS confere). */
+export async function definirModulo(
+  secretariaId: string,
+  moduloId: string,
+  ligar: boolean,
+): Promise<void> {
+  const tabela = supabaseBrowser().from("secretaria_modulos");
+  const { error } = ligar
+    ? await tabela.insert({ secretaria_id: secretariaId, modulo_id: moduloId })
+    : await tabela
+        .delete()
+        .eq("secretaria_id", secretariaId)
+        .eq("modulo_id", moduloId);
+  falhou("definirModulo", error);
+}

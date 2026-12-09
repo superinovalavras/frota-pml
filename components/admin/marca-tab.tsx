@@ -69,7 +69,7 @@ export function MarcaTab() {
   async function aoRestaurar() {
     const ok = await confirmar({
       titulo: "Restaurar a logo padrão?",
-      mensagem: "A logo personalizada será removida e o sistema voltará a usar a logo padrão da Frota PML.",
+      mensagem: "A logo personalizada será removida e o sistema voltará a usar a logo padrão do sistema.",
       rotuloOk: "Restaurar",
     });
     if (ok) setLogo(null);
@@ -111,7 +111,7 @@ export function MarcaTab() {
                   /* eslint-disable-next-line @next/next/no-img-element */
                   <img
                     src="/marca/frota-simbolo.png"
-                    alt="Logo da Frota PML (padrão)"
+                    alt="Logo padrão"
                     className="w-full h-full object-contain"
                   />
                 )}
@@ -123,7 +123,7 @@ export function MarcaTab() {
                   </span>
                 ) : (
                   <span className="text-muted-foreground">
-                    Usando a logo padrão (Frota PML)
+                    Usando a logo padrão
                   </span>
                 )}
                 <p className="text-xs text-muted-foreground mt-1">

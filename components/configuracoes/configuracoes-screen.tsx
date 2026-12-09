@@ -7,6 +7,7 @@ import {
   Palette,
   ShieldAlert,
   Megaphone,
+  Blocks,
 } from "lucide-react";
 import {
   Tabs,
@@ -20,6 +21,7 @@ import { HierarquiaTab } from "@/components/admin/hierarquia-tab";
 import { MarcaTab } from "@/components/admin/marca-tab";
 import { ComunicadosTab } from "@/components/admin/comunicados-tab";
 import { AcessosTab } from "./acessos-tab";
+import { ModulosTab } from "./modulos-tab";
 
 /**
  * Configurações do sistema — só o Master. Pessoas e unidades saíram daqui:
@@ -52,7 +54,7 @@ export function ConfiguracoesScreen() {
       <div>
         <h1 className="text-2xl font-semibold">Configurações</h1>
         <p className="text-sm text-muted-foreground">
-          Funções, acessos especiais, comunicados e marca do sistema. O armazenamento
+          Funções, módulos por secretaria, acessos especiais, comunicados e marca do sistema. O armazenamento
           fica em Relatórios.
         </p>
       </div>
@@ -63,6 +65,10 @@ export function ConfiguracoesScreen() {
             <Layers className="size-4" />
             <span className="hidden sm:inline">Funções e hierarquia</span>
             <span className="sm:hidden">Funções</span>
+          </TabsTrigger>
+          <TabsTrigger value="modulos" className="gap-2 px-3 sm:px-4 py-2">
+            <Blocks className="size-4" />
+            Módulos
           </TabsTrigger>
           <TabsTrigger value="acessos" className="gap-2 px-3 sm:px-4 py-2">
             <KeyRound className="size-4" />
@@ -81,6 +87,9 @@ export function ConfiguracoesScreen() {
 
         <TabsContent value="hierarquia">
           <HierarquiaTab />
+        </TabsContent>
+        <TabsContent value="modulos">
+          <ModulosTab />
         </TabsContent>
         <TabsContent value="acessos">
           <AcessosTab />

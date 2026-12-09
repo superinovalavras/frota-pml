@@ -10,6 +10,7 @@ import { PerfilProvider } from "@/lib/perfil-context";
 import { AcessoProvider } from "@/lib/store/acesso-context";
 import { NotificacoesProvider } from "@/lib/store/notificacoes-context";
 import { BrandingProvider } from "@/lib/store/branding-context";
+import { SISTEMA } from "@/lib/sistema";
 
 const outfit = Outfit({
   variable: "--font-outfit",
@@ -23,9 +24,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "FROTA PML — Gestão de Veículos",
-  description:
-    "Sistema de gestão e agendamento de veículos da Prefeitura Municipal de Lavras",
+  title: `${SISTEMA.sigla} — ${SISTEMA.nome}`,
+  description: `${SISTEMA.descricao} ${SISTEMA.instituicao}.`,
 };
 
 export default function RootLayout({
