@@ -256,3 +256,21 @@ Início da CGA: cartão "Minhas tarefas da semana" (o §6 do `CGA.md` já prevê
 - Desligar a superinova-plataforma.
 - Os grupos de trabalho do núcleo (§5 do `CGA.md`): a Sprint resolve os participantes dela
   sozinha; se o núcleo ganhar grupos, a Sprint passa a poder usar um grupo pronto.
+
+## 8. Notas da implementação (09/12/2026, branch `feat/sprint`, sem publicar)
+
+**Etapa 1 — banco (feita, commit d2956a5).** `0036_sprint.sql`: tabelas `sprints`,
+`sprint_participantes`, `sprint_semanas`, `sprint_tarefas`; funções `sprint_posso_criar()`,
+`sprint_participo/gestor/abre_semana/acompanho/posso_ver(sid)`, `sprint_criar(...)`,
+`sprint_abrir_semana(sid, inicio, fim, arquivar)`, `sprint_arquivar_concluidas(sid)`,
+`sprint_minhas()` (cartões), `sprint_pessoas(sid)`, `sprint_buscar_pessoas(termo, so_minha_unidade)`.
+Prioridade gravada em minúsculas sem acento (`urgente`, `alta`, `media`, `baixa`, `irrelevante`).
+Colunas e tipos são jsonb na sprint; tarefa guarda o id da coluna. Participantes, colunas e
+nome são editados direto na tabela (RLS só gestor); semanas só pelas funções.
+Testada no banco local: do zero, rodando duas vezes e 40 checagens de permissão pela API
+(criar, ver, outra secretaria, pessoa em duas sprints, acompanhar de cima, abrir semana,
+último gestor, coluna com tarefa, excluir).
+
+**Próximas etapas:** 2 a 6 do §6 (telas, importação, verificação). Ler antes:
+`lib/navigation.ts` (item `bloco: "ferramentas"`, `modulo: "sprint"` + `pode` para participante),
+as telas das Consultas (`app/(dashboard)/consultas`, `lib/data`), a skill `impeccable`.
