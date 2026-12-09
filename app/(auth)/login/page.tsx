@@ -25,7 +25,8 @@ export default function LoginPage() {
   // (antes do login a RLS devolve tudo vazio — era a causa da "primeira
   // visão incompleta" que só se resolvia com F5).
   useEffect(() => {
-    if (sucesso) window.location.assign("/reservas");
+    // A raiz leva à ferramenta deste endereço (lib/enderecos.ts).
+    if (sucesso) window.location.assign("/");
   }, [sucesso]);
 
   return (

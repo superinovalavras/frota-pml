@@ -33,7 +33,8 @@ export function useMeuPonto() {
   return {
     /** O ponto vale para a pessoa (módulo ligado na secretaria). */
     ligado: !!dia?.ligado,
-    carregado: !!dia,
+    /** Leu o dia (sem sessão real ou na portaria, conta como lido). */
+    carregado: !!dia || !ativo,
     dia: dia?.dia ?? null,
     batidas,
     estado,

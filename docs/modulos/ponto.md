@@ -142,3 +142,14 @@ unidade dele.
   entra desligado) → publicar o código → no piloto, `update modulos set disponivel = true where
   id = 'ponto'` e ligar a secretaria do piloto (a da Superintendência de Inovação) em
   Configurações › Módulos. O módulo vale para a secretaria inteira.
+
+## 12. Um endereço por ferramenta (09/12/2026)
+
+- App e banco continuam um só. O endereço decide onde a pessoa cai (`lib/enderecos.ts`):
+  `cga.lvrs.com.br` → Início, `frota.lvrs.com.br` → Frota, `ponto.lvrs.com.br` → Meu ponto.
+  `frota-pml.vercel.app` continua levando à Frota, como hoje.
+- Nos subdomínios de `lvrs.com.br` o login vale para todos (cookie em `.lvrs.com.br`).
+  O `frota-pml.vercel.app` continua com login próprio.
+- Para pôr no ar: os três endereços em Vercel › frota-pml › Settings › Domains (e o DNS
+  de `lvrs.com.br`), e `https://*.lvrs.com.br/**` em Supabase › Authentication ›
+  URL Configuration › Redirect URLs (para o "Esqueci minha senha").

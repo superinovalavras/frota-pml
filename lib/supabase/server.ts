@@ -1,4 +1,5 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { dominioDoCookie } from "@/lib/enderecos";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "./types";
@@ -12,10 +13,12 @@ import type { Database } from "./types";
  */
 export async function criarSupabaseServer() {
   const cookieStore = await cookies();
+  const host = (await headers()).get("host");
   return createServerClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      cookieOptions: { domain: dominioDoCookie(host) },
       cookies: {
         getAll() {
           return cookieStore.getAll();

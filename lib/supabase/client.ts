@@ -3,6 +3,7 @@
 import { createBrowserClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./types";
+import { dominioDoCookie } from "@/lib/enderecos";
 
 /**
  * Cliente Supabase para uso em Client Components (navegador).
@@ -17,6 +18,14 @@ export function supabaseBrowser(): SupabaseClient<Database> {
     _client = createBrowserClient<Database>(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      // Nos subdomínios de lvrs.com.br o login vale para todos.
+      {
+        cookieOptions: {
+          domain: dominioDoCookie(
+            typeof window === "undefined" ? null : window.location.hostname,
+          ),
+        },
+      },
     );
   }
   return _client;

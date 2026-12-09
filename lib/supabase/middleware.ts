@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import type { Database } from "./types";
 import { precisaTrocarSenha } from "@/lib/auth/marca-senha";
+import { dominioDoCookie, entradaDoEndereco } from "@/lib/enderecos";
 
 /** Rotas que funcionam sem sessão (o resto vai para /login). */
 const ROTAS_PUBLICAS = ["/login", "/esqueci-senha"];
@@ -25,7 +26,9 @@ export async function atualizarSessao(request: NextRequest) {
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return response;
 
+  const host = request.headers.get("host");
   const supabase = createServerClient<Database>(url, key, {
+    cookieOptions: { domain: dominioDoCookie(host) },
     cookies: {
       getAll() {
         return request.cookies.getAll();
@@ -75,6 +78,14 @@ export async function atualizarSessao(request: NextRequest) {
       destino.search = "";
       return redirecionarComCookies(destino, response);
     }
+  }
+
+  // Raiz: cada endereço leva à sua ferramenta (ponto.… → Ponto,
+  // cga.… → Início, o resto → Frota). Ver lib/enderecos.ts.
+  if (path === "/") {
+    const destino = request.nextUrl.clone();
+    destino.pathname = entradaDoEndereco(host);
+    return redirecionarComCookies(destino, response);
   }
 
   return response;
