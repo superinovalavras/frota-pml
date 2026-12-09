@@ -1,10 +1,12 @@
 import { Car, Clock, Home, type LucideIcon } from "lucide-react";
 import type { IdMarca } from "@/lib/sistema";
+import { appDaRota, type AppNav } from "@/lib/navigation";
 
 /**
- * Ferramentas da barra superior da CGA. Cada módulo novo entra aqui com o
- * id do módulo (tabela modulos) e só aparece para quem tem o módulo ligado
- * na secretaria (o Master vê todos os disponíveis).
+ * Apps da barra superior da CGA (docs/CGA.md §6.1). Cada um é um mundo à
+ * parte: marca e menu lateral próprios. Módulo novo entra aqui com o id do
+ * módulo (tabela modulos) e só aparece para quem tem o módulo ligado na
+ * secretaria (o Master vê todos os disponíveis).
  */
 export interface Ferramenta {
   id: string;
@@ -14,10 +16,10 @@ export interface Ferramenta {
   href: string;
   /** Marca mostrada no menu lateral e no título da aba. */
   marca: IdMarca;
+  /** App dono das telas (lib/navigation.ts). */
+  app: AppNav;
   /** Módulo que precisa estar ligado; sem módulo = sempre. */
   modulo?: string;
-  /** A rota atual pertence a esta ferramenta? */
-  cobre: (pathname: string) => boolean;
 }
 
 export const FERRAMENTAS: Ferramenta[] = [
@@ -27,7 +29,7 @@ export const FERRAMENTAS: Ferramenta[] = [
     icone: Home,
     href: "/inicio",
     marca: "cga",
-    cobre: (p) => p === "/inicio",
+    app: "cga",
   },
   {
     id: "frota",
@@ -35,9 +37,8 @@ export const FERRAMENTAS: Ferramenta[] = [
     icone: Car,
     href: "/reservas",
     marca: "frota",
+    app: "frota",
     modulo: "frota",
-    // Por enquanto as telas de pessoas e configurações moram junto da Frota.
-    cobre: (p) => p !== "/inicio" && !ehRotaDoPonto(p),
   },
   {
     id: "ponto",
@@ -45,19 +46,16 @@ export const FERRAMENTAS: Ferramenta[] = [
     icone: Clock,
     href: "/ponto",
     marca: "ponto",
+    app: "ponto",
     modulo: "ponto",
-    cobre: ehRotaDoPonto,
   },
 ];
 
-function ehRotaDoPonto(p: string): boolean {
-  return p === "/ponto" || p.startsWith("/ponto/");
-}
-
-/** Ferramenta da rota atual (Frota por padrão). */
+/** App aberto nesta rota (Frota por padrão). */
 export function ferramentaDaRota(pathname: string): Ferramenta {
+  const app = appDaRota(pathname);
   return (
-    FERRAMENTAS.find((f) => f.cobre(pathname)) ??
+    FERRAMENTAS.find((f) => f.app === app) ??
     FERRAMENTAS.find((f) => f.id === "frota")!
   );
 }

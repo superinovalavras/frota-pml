@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { FERRAMENTAS } from "@/lib/ferramentas";
+import { FERRAMENTAS, ferramentaDaRota } from "@/lib/ferramentas";
 import { useAcesso } from "@/lib/store/acesso-context";
 import { usePerfil } from "@/lib/perfil-context";
 import { moduloLigado, useNucleo } from "@/lib/store/nucleo";
@@ -39,7 +39,8 @@ export function BarraFerramentas() {
   const pathname = usePathname();
   const router = useRouter();
   const ferramentas = useFerramentas();
-  const atual = ferramentas.find((f) => f.cobre(pathname)) ?? ferramentas[0];
+  const aberta = ferramentaDaRota(pathname);
+  const atual = ferramentas.find((f) => f.id === aberta.id) ?? ferramentas[0];
   const compacta = ferramentas.length > 2;
 
   return (

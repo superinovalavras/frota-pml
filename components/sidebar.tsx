@@ -107,9 +107,11 @@ function ConteudoSidebar({ items }: { items: NavItem[] }) {
   const marca = MARCAS[ferramenta.marca];
   const logoUrl = ferramenta.marca === "frota" ? logoFrota : null;
   const pendentes = useReservasParaAprovar().length;
+  // Só as telas do app aberto (a casa não mistura com a Frota nem o Ponto).
+  const doApp = items.filter((i) => i.app === ferramenta.app);
   const blocos = BLOCOS.map((b) => ({
     bloco: b,
-    itens: items.filter((i) => i.bloco === b),
+    itens: doApp.filter((i) => i.bloco === b),
   })).filter((b) => b.itens.length > 0);
   return (
     <>

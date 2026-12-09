@@ -10,6 +10,8 @@ import {
   Network,
   Settings,
   Send,
+  Home,
+  Clock,
 } from "lucide-react";
 import type { Perfil } from "@/lib/mock/types";
 import type { Permissao } from "@/lib/permissoes";
@@ -34,6 +36,12 @@ export interface AcessoNav {
 
 export type BlocoNav = "uso" | "gestao" | "configuracoes";
 
+/**
+ * App dono da tela (docs/CGA.md §6.1). O menu lateral mostra só as telas
+ * do app aberto: a casa (CGA) não mistura com a Frota nem com o Ponto.
+ */
+export type AppNav = "cga" | "frota" | "ponto";
+
 export const ROTULO_BLOCO: Record<BlocoNav, string> = {
   uso: "Uso",
   gestao: "Gestão",
@@ -45,6 +53,7 @@ export interface NavItem {
   label: string;
   icon: LucideIcon;
   bloco: BlocoNav;
+  app: AppNav;
   /** Depende de responsáveis/permissões (só decide depois que carregam). */
   dependeDoAcesso?: boolean;
   pode: (a: AcessoNav) => boolean;
@@ -54,10 +63,27 @@ const naoPortaria = (a: AcessoNav) => a.perfil !== "portaria";
 
 export const navItems: NavItem[] = [
   {
+    href: "/inicio",
+    label: "Início",
+    icon: Home,
+    bloco: "uso",
+    app: "cga",
+    pode: naoPortaria,
+  },
+  {
+    href: "/ponto",
+    label: "Meu ponto",
+    icon: Clock,
+    bloco: "uso",
+    app: "ponto",
+    pode: naoPortaria,
+  },
+  {
     href: "/portaria",
     label: "Portaria",
     icon: DoorOpen,
     bloco: "uso",
+    app: "frota",
     dependeDoAcesso: true,
     // Painel da portaria, do Master, de quem tem a frota geral (Transporte)
     // e de quem recebeu a permissão avulsa "portaria".
@@ -72,6 +98,7 @@ export const navItems: NavItem[] = [
     label: "Reservas",
     icon: CalendarDays,
     bloco: "uso",
+    app: "frota",
     pode: naoPortaria,
   },
   {
@@ -79,6 +106,7 @@ export const navItems: NavItem[] = [
     label: "Veículos",
     icon: Car,
     bloco: "uso",
+    app: "frota",
     pode: naoPortaria,
   },
   {
@@ -86,6 +114,7 @@ export const navItems: NavItem[] = [
     label: "Avisos",
     icon: Megaphone,
     bloco: "uso",
+    app: "cga",
     pode: naoPortaria,
   },
   {
@@ -93,6 +122,7 @@ export const navItems: NavItem[] = [
     label: "Equipe",
     icon: Users,
     bloco: "gestao",
+    app: "cga",
     // Todos menos a portaria: quem não gere pessoas só consulta a própria
     // secretaria (o Transporte, todas).
     pode: naoPortaria,
@@ -102,6 +132,7 @@ export const navItems: NavItem[] = [
     label: "Unidades",
     icon: Network,
     bloco: "gestao",
+    app: "cga",
     dependeDoAcesso: true,
     pode: (a) => a.ehMaster || a.ehResponsavel || a.temAlguma("nucleo.unidades_editar"),
   },
@@ -110,6 +141,7 @@ export const navItems: NavItem[] = [
     label: "Motoristas",
     icon: IdCard,
     bloco: "gestao",
+    app: "frota",
     dependeDoAcesso: true,
     pode: (a) => a.ehMaster || a.ehResponsavel || a.frotaGeral,
   },
@@ -118,6 +150,7 @@ export const navItems: NavItem[] = [
     label: "Relatórios",
     icon: BarChart3,
     bloco: "gestao",
+    app: "frota",
     dependeDoAcesso: true,
     // Só o Master e o Transporte (frota geral) — decisão de 08/12/2026.
     pode: (a) => a.ehMaster || a.frotaGeral,
@@ -127,6 +160,7 @@ export const navItems: NavItem[] = [
     label: "Comunicados",
     icon: Send,
     bloco: "gestao",
+    app: "cga",
     dependeDoAcesso: true,
     // O Master gerencia em Configurações.
     pode: (a) => a.comunicados && !a.ehMaster,
@@ -136,12 +170,24 @@ export const navItems: NavItem[] = [
     label: "Configurações",
     icon: Settings,
     bloco: "configuracoes",
+    app: "cga",
     pode: (a) => a.ehMaster,
   },
 ];
 
 export function navItemsPara(a: AcessoNav): NavItem[] {
   return navItems.filter((item) => item.pode(a));
+}
+
+/** Rotas fora do menu que são da casa (CGA). */
+const ROTAS_DA_CASA = ["/perfil"];
+
+/** App dono da rota (a Frota, quando a rota não é de ninguém). */
+export function appDaRota(pathname: string): AppNav {
+  if (ROTAS_DA_CASA.some((r) => pathname === r || pathname.startsWith(`${r}/`))) {
+    return "cga";
+  }
+  return navItemDaRota(pathname)?.app ?? "frota";
 }
 
 /** O item do menu que cobre esta rota (prefixo), se houver. */
