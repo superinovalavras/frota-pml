@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { formatarDuracao, ROTULO_BATIDA } from "@/lib/data/ponto";
 import { bater, desfazer } from "@/lib/store/ponto";
 import { useMeuPonto } from "@/components/ponto/use-meu-ponto";
+import { useUrlDoApp } from "@/lib/use-url-do-app";
 
 /**
  * Chip do ponto na barra de cima, em qualquer ferramenta da CGA:
@@ -23,6 +24,7 @@ import { useMeuPonto } from "@/components/ponto/use-meu-ponto";
  */
 export function ChipPonto() {
   const p = useMeuPonto();
+  const url = useUrlDoApp();
   if (!p.ligado) return null;
 
   const { estado, totais } = p;
@@ -132,7 +134,7 @@ export function ChipPonto() {
           )}
           <DropdownMenuSeparator />
           <DropdownMenuItem asChild>
-            <Link href="/ponto">
+            <Link href={url("ponto", "/ponto")}>
               <Clock className="size-4" />
               Meu ponto
             </Link>

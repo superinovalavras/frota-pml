@@ -11,6 +11,7 @@ import { useAgendamentos } from "@/lib/store/agendamentos-context";
 import { useVeiculos } from "@/lib/store/veiculos-context";
 import { formatHora, rotuloStatusAgendamento } from "@/lib/formatters";
 import { SISTEMA } from "@/lib/sistema";
+import { useUrlDoApp } from "@/lib/use-url-do-app";
 
 /** O que cada ferramenta oferece, na linguagem do servidor. */
 const DESCRICAO: Record<string, string> = {
@@ -51,6 +52,7 @@ export function InicioScreen() {
   const { agendamentos } = useAgendamentos();
   const { veiculos } = useVeiculos();
   const ferramentas = useFerramentas().filter((f) => f.id !== "inicio");
+  const url = useUrlDoApp();
 
   // Hora da abertura da tela (basta para "próximas").
   const [agora] = useState(() => Date.now());
@@ -86,7 +88,7 @@ export function InicioScreen() {
         {proximas.length === 0 ? (
           <Card className="p-4 text-sm text-muted-foreground">
             Nenhuma reserva marcada.{" "}
-            <Link href="/reservas" className="font-medium text-primary hover:underline">
+            <Link href={url("frota", "/reservas")} className="font-medium text-primary hover:underline">
               Reservar carro
             </Link>
           </Card>
@@ -97,7 +99,7 @@ export function InicioScreen() {
               return (
                 <li key={a.id}>
                   <Link
-                    href="/reservas?modo=lista"
+                    href={url("frota", "/reservas?modo=lista")}
                     className="block h-full rounded-xl border bg-card p-3 transition-colors hover:border-primary/40 hover:bg-accent"
                   >
                     <p className="text-sm font-semibold capitalize">
@@ -126,7 +128,7 @@ export function InicioScreen() {
             return (
               <li key={f.id}>
                 <Link
-                  href={f.href}
+                  href={url(f.app, f.href)}
                   className="group flex h-full items-start gap-3 rounded-xl border bg-card p-4 transition-colors hover:border-primary/40 hover:bg-accent"
                 >
                   <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">

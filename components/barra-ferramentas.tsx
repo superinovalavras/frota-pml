@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { FERRAMENTAS, ferramentaDaRota } from "@/lib/ferramentas";
+import { useUrlDoApp } from "@/lib/use-url-do-app";
 import { useAcesso } from "@/lib/store/acesso-context";
 import { usePerfil } from "@/lib/perfil-context";
 import { moduloLigado, useNucleo } from "@/lib/store/nucleo";
@@ -42,6 +43,7 @@ export function BarraFerramentas() {
   const aberta = ferramentaDaRota(pathname);
   const atual = ferramentas.find((f) => f.id === aberta.id) ?? ferramentas[0];
   const compacta = ferramentas.length > 2;
+  const url = useUrlDoApp();
 
   return (
     <>
@@ -52,7 +54,7 @@ export function BarraFerramentas() {
           return (
             <Link
               key={f.id}
-              href={f.href}
+              href={url(f.app, f.href)}
               aria-current={ativa ? "page" : undefined}
               title={f.rotulo}
               className={cn(
@@ -75,7 +77,11 @@ export function BarraFerramentas() {
       <div className="sm:hidden min-w-0">
         <Select value={atual?.id} onValueChange={(id) => {
           const f = ferramentas.find((x) => x.id === id);
-          if (f) router.push(f.href);
+          if (!f) return;
+          const destino = url(f.app, f.href);
+          // Outro endereço (outro app em *.cga.lvrs.com.br): página nova.
+          if (destino.startsWith("http")) window.location.assign(destino);
+          else router.push(destino);
         }}>
           <SelectTrigger aria-label="Trocar de ferramenta" className="h-9 w-36">
             <SelectValue />

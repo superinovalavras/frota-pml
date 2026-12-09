@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/sheet";
 import { MARCAS } from "@/lib/sistema";
 import { ferramentaDaRota } from "@/lib/ferramentas";
+import { useUrlDoApp } from "@/lib/use-url-do-app";
 
 interface SidebarMobileCtx {
   aberto: boolean;
@@ -110,6 +111,7 @@ function ConteudoSidebar({ items }: { items: NavItem[] }) {
   const pendentes = useReservasParaAprovar().length;
   // Só as telas do app aberto (a casa não mistura com a Frota nem o Ponto),
   // mais os atalhos de transição para telas da casa.
+  const url = useUrlDoApp();
   // Atalhos vão para o fim de cada bloco.
   const doApp = items
     .filter((i) => itemNoApp(i, ferramenta.app))
@@ -187,7 +189,8 @@ function ConteudoSidebar({ items }: { items: NavItem[] }) {
               return (
                 <Link
                   key={item.href}
-                  href={item.href}
+                  // Atalho da casa leva ao endereço da CGA (C4).
+                  href={url(item.app, item.href)}
                   className={cn(
                     "relative flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all",
                     ativo

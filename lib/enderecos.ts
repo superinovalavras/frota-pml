@@ -45,3 +45,27 @@ export function dominioDoCookie(host: string | null | undefined): string | undef
     ? `.${DOMINIO_COMUM}`
     : undefined;
 }
+
+/** Começo do endereço de cada app dentro de cga.lvrs.com.br. */
+const PREFIXO_DO_APP: Record<string, string> = {
+  cga: "",
+  frota: "frota.",
+  ponto: "ponto.",
+};
+
+/**
+ * Link para uma tela de um app. Nos endereços *.cga.lvrs.com.br, leva ao
+ * endereço do próprio app (o link copiado abre sempre o app certo; o login
+ * vale em todos). Nos demais (frota-pml.vercel.app, localhost), fica no
+ * mesmo endereço.
+ */
+export function urlDoApp(
+  app: string,
+  href: string,
+  hostAtual: string | null | undefined,
+): string {
+  if (!hostAtual || !dominioDoCookie(hostAtual)) return href;
+  const destino = `${PREFIXO_DO_APP[app] ?? ""}${DOMINIO_COMUM}`;
+  if (semPorta(hostAtual) === destino) return href;
+  return `https://${destino}${href}`;
+}
