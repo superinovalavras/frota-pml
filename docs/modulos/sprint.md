@@ -259,7 +259,7 @@ Início da CGA: cartão "Minhas tarefas da semana" (o §6 do `CGA.md` já prevê
 
 ## 8. Notas da implementação (09/12/2026, branch `feat/sprint`, sem publicar)
 
-**Etapa 1 — banco (feita, commit d2956a5).** `0036_sprint.sql`: tabelas `sprints`,
+**Etapa 1 — banco (feita, commit d2956a5; rodada na produção pelo Ramon em 09/12, módulo ainda desligado).** `0036_sprint.sql`: tabelas `sprints`,
 `sprint_participantes`, `sprint_semanas`, `sprint_tarefas`; funções `sprint_posso_criar()`,
 `sprint_participo/gestor/abre_semana/acompanho/posso_ver(sid)`, `sprint_criar(...)`,
 `sprint_abrir_semana(sid, inicio, fim, arquivar)`, `sprint_arquivar_concluidas(sid)`,
