@@ -64,7 +64,7 @@ O pacote só liga o que é de módulo ligado para a secretaria da pessoa.
 | Parte | O que entrega | Muda algo para quem usa? |
 |---|---|---|
 | **1a. Banco do núcleo** | migration `0031_nucleo_cga.sql`: tabelas `modulos`, `secretaria_modulos`, `permissoes_catalogo`, `pacotes`, `pacote_permissoes`; coluna `permissoes_usuario.pacote_id`; função que traduz chave antiga ↔ nova; `pode()` aceitando as duas; `nucleo.permissoes_conceder` em `pode_conceder()` | não |
-| **1b. App entende as chaves novas** | `lib/permissoes.ts` lê o catálogo; código aceita as duas formas. Depois do deploy: migration `0032` renomeia as chaves gravadas | não |
+| **1b. App entende as chaves novas** | app usa as chaves novas e traduz as antigas (catálogo do banco lido na 1c). Depois do deploy: migration `0032` renomeia as chaves gravadas | não |
 | **1c. Quadro de permissões** | aba Permissões por área, pacotes como botões no topo, resumo em português ("Maria pode…"), só áreas de módulos ligados | sim, tela nova para gestores |
 | **1d. Cara de CGA** | nome e visual CGA, barra superior de ferramentas (Início · Frota, os outros aparecem quando ligados), tela de módulos por secretaria para o Master | sim, visual |
 
