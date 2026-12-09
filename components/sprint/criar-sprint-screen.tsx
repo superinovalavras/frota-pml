@@ -260,29 +260,25 @@ export function EscolherPessoas({
   rotuloBusca?: string;
 }) {
   const [termo, setTermo] = useState("");
-  const [achadas, setAchadas] = useState<PessoaBusca[] | null>(null);
-  const [buscando, setBuscando] = useState(false);
+  const [resultado, setResultado] = useState<{ termo: string; lista: PessoaBusca[] } | null>(null);
   const [equipeMsg, setEquipeMsg] = useState("");
+  const t = termo.trim();
+  const achadas = t.length >= 2 && resultado?.termo === t ? resultado.lista : null;
+  const buscando = t.length >= 2 && resultado?.termo !== t;
 
   useEffect(() => {
-    const t = termo.trim();
-    if (t.length < 2) {
-      setAchadas(null);
-      return;
-    }
+    if (t.length < 2) return;
     let vivo = true;
-    setBuscando(true);
     const h = setTimeout(() => {
       buscarPessoas(t)
-        .then((r) => vivo && setAchadas(r))
-        .catch(() => vivo && setAchadas([]))
-        .finally(() => vivo && setBuscando(false));
+        .catch(() => [] as PessoaBusca[])
+        .then((lista) => vivo && setResultado({ termo: t, lista }));
     }, 250);
     return () => {
       vivo = false;
       clearTimeout(h);
     };
-  }, [termo]);
+  }, [t]);
 
   const fora = new Set([eu, ...jaEstao, ...escolhidas.map((p) => p.id)]);
   const por = (p: PessoaBusca) => setEscolhidas((v) => (v.some((x) => x.id === p.id) ? v : [...v, p]));
