@@ -271,6 +271,18 @@ Testada no banco local: do zero, rodando duas vezes e 40 checagens de permissão
 (criar, ver, outra secretaria, pessoa em duas sprints, acompanhar de cima, abrir semana,
 último gestor, coluna com tarefa, excluir).
 
-**Próximas etapas:** 2 a 6 do §6 (telas, importação, verificação). Ler antes:
-`lib/navigation.ts` (item `bloco: "ferramentas"`, `modulo: "sprint"` + `pode` para participante),
-as telas das Consultas (`app/(dashboard)/consultas`, `lib/data`), a skill `impeccable`.
+**Etapas 2 a 5 (feitas em 09/12, commits 9bcef17, e89111f, 63b8ef5, 574837a; sem push).**
+- Menu: item `/sprint` com `modulo: "sprint"` + `semModuloSe` (participa de alguma sprint), em
+  `lib/navigation.ts`, `lib/use-acesso-nav.ts` e `components/guarda-rota.tsx`.
+- Dados em `lib/data/sprint.ts`; regras e datas em `lib/sprint/dominio.ts`; texto com links em
+  `lib/sprint/texto.ts`; planilha .xlsx sem biblioteca em `lib/sprint/xlsx.ts`.
+- Telas em `components/sprint/` (casca com abas, quadro, painel da tarefa, abrir semana, lista e
+  histórico, acompanhar, relatório, configurar) e rotas em `app/(dashboard)/sprint/`.
+- Arquivar a sprint trava a edição só na tela (a RLS não confere `arquivada_em`).
+- Importação: `scripts/sprint-importar.mjs` (ver o cabeçalho). Testada no banco local com um export
+  fictício: cria, roda de novo sem duplicar, `--atualizar` e recusa de banco não local. O LVRS só
+  deixa ler logado: na hora de rodar, usar `LVRS_SERVICE_ROLE_KEY` ou o login de alguém da equipe
+  (variáveis de ambiente). Quem participa e não é gestor entra sem "pode abrir a semana".
+
+**Etapa 6:** `tsc`, `eslint` (só um aviso antigo em `comunicados-tab.tsx`) e `next build` passam.
+**Falta:** testar as telas no app local com os perfis de teste (`npm run dev:local`, porta 3001).
