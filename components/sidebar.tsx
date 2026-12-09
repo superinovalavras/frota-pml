@@ -13,6 +13,7 @@ import { useReservasParaAprovar } from "@/lib/store/reservas-pendentes";
 import {
   ROTULO_BLOCO,
   navItemsPara,
+  itemNoApp,
   type BlocoNav,
   type NavItem,
 } from "@/lib/navigation";
@@ -107,8 +108,15 @@ function ConteudoSidebar({ items }: { items: NavItem[] }) {
   const marca = MARCAS[ferramenta.marca];
   const logoUrl = ferramenta.marca === "frota" ? logoFrota : null;
   const pendentes = useReservasParaAprovar().length;
-  // Só as telas do app aberto (a casa não mistura com a Frota nem o Ponto).
-  const doApp = items.filter((i) => i.app === ferramenta.app);
+  // Só as telas do app aberto (a casa não mistura com a Frota nem o Ponto),
+  // mais os atalhos de transição para telas da casa.
+  // Atalhos vão para o fim de cada bloco.
+  const doApp = items
+    .filter((i) => itemNoApp(i, ferramenta.app))
+    .sort(
+      (x, y) =>
+        Number(x.app !== ferramenta.app) - Number(y.app !== ferramenta.app),
+    );
   const blocos = BLOCOS.map((b) => ({
     bloco: b,
     itens: doApp.filter((i) => i.bloco === b),
@@ -174,6 +182,8 @@ function ConteudoSidebar({ items }: { items: NavItem[] }) {
                 pathname === item.href || pathname.startsWith(`${item.href}/`);
               const Icon = item.icon;
               const contador = item.href === "/reservas" ? pendentes : 0;
+              // Atalho para uma tela da casa: avisa que o clique leva à CGA.
+              const atalho = item.app !== ferramenta.app;
               return (
                 <Link
                   key={item.href}
@@ -195,6 +205,14 @@ function ConteudoSidebar({ items }: { items: NavItem[] }) {
                     className={cn("size-4 shrink-0", ativo && "text-primary")}
                   />
                   <span className="truncate flex-1">{item.label}</span>
+                  {atalho && (
+                    <span
+                      className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground"
+                      title={`Abre ${item.label} na CGA`}
+                    >
+                      na CGA
+                    </span>
+                  )}
                   {contador > 0 && (
                     <span
                       className="min-w-5 h-5 px-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-semibold flex items-center justify-center"

@@ -54,6 +54,12 @@ export interface NavItem {
   icon: LucideIcon;
   bloco: BlocoNav;
   app: AppNav;
+  /**
+   * Também aparece, como atalho, no menu destes apps (leva à tela da casa).
+   * Transição da C3 (docs/CGA.md §6.1): telas que saíram do menu da Frota
+   * continuam achadas lá por um tempo. Tirar quando o pessoal já souber.
+   */
+  atalhoEm?: AppNav[];
   /** Depende de responsáveis/permissões (só decide depois que carregam). */
   dependeDoAcesso?: boolean;
   pode: (a: AcessoNav) => boolean;
@@ -115,6 +121,7 @@ export const navItems: NavItem[] = [
     icon: Megaphone,
     bloco: "uso",
     app: "cga",
+    atalhoEm: ["frota"],
     pode: naoPortaria,
   },
   {
@@ -123,6 +130,7 @@ export const navItems: NavItem[] = [
     icon: Users,
     bloco: "gestao",
     app: "cga",
+    atalhoEm: ["frota"],
     // Todos menos a portaria: quem não gere pessoas só consulta a própria
     // secretaria (o Transporte, todas).
     pode: naoPortaria,
@@ -133,6 +141,7 @@ export const navItems: NavItem[] = [
     icon: Network,
     bloco: "gestao",
     app: "cga",
+    atalhoEm: ["frota"],
     dependeDoAcesso: true,
     pode: (a) => a.ehMaster || a.ehResponsavel || a.temAlguma("nucleo.unidades_editar"),
   },
@@ -161,6 +170,7 @@ export const navItems: NavItem[] = [
     icon: Send,
     bloco: "gestao",
     app: "cga",
+    atalhoEm: ["frota"],
     dependeDoAcesso: true,
     // O Master gerencia em Configurações.
     pode: (a) => a.comunicados && !a.ehMaster,
@@ -177,6 +187,11 @@ export const navItems: NavItem[] = [
 
 export function navItemsPara(a: AcessoNav): NavItem[] {
   return navItems.filter((item) => item.pode(a));
+}
+
+/** O item aparece no menu deste app (dele ou como atalho)? */
+export function itemNoApp(item: NavItem, app: AppNav): boolean {
+  return item.app === app || !!item.atalhoEm?.includes(app);
 }
 
 /** Rotas fora do menu que são da casa (CGA). */
