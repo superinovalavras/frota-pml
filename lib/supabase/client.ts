@@ -18,7 +18,7 @@ export function supabaseBrowser(): SupabaseClient<Database> {
     _client = createBrowserClient<Database>(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      // Nos subdomínios de lvrs.com.br o login vale para todos.
+      // Em cga.lvrs.com.br e nos subdomínios o login vale para todos.
       {
         cookieOptions: {
           domain: dominioDoCookie(

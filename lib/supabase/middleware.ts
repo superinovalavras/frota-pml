@@ -80,8 +80,8 @@ export async function atualizarSessao(request: NextRequest) {
     }
   }
 
-  // Raiz: cada endereço leva à sua ferramenta (ponto.… → Ponto,
-  // cga.… → Início, o resto → Frota). Ver lib/enderecos.ts.
+  // Raiz: cada endereço leva à sua ferramenta (ponto.cga… → Ponto,
+  // cga… → Início, o resto → Frota). Ver lib/enderecos.ts.
   if (path === "/") {
     const destino = request.nextUrl.clone();
     destino.pathname = entradaDoEndereco(host);

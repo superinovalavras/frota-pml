@@ -4,13 +4,14 @@
  * Frota cai na Frota, e assim por diante. Ferramenta nova: uma linha aqui
  * e o endereço em Vercel › Settings › Domains.
  *
- * Nos subdomínios de lvrs.com.br o login vale para todos (cookie no
- * domínio .lvrs.com.br). Em frota-pml.vercel.app e localhost fica como
- * sempre foi.
+ * Endereços: cga.lvrs.com.br (Início), frota.cga.lvrs.com.br,
+ * ponto.cga.lvrs.com.br… Neles o login vale para todos (cookie no domínio
+ * .cga.lvrs.com.br), isolado dos outros sites de lvrs.com.br. Em
+ * frota-pml.vercel.app e localhost fica como sempre foi.
  */
 
 /** Domínio comum: o login feito num subdomínio vale nos outros. */
-export const DOMINIO_COMUM = "lvrs.com.br";
+export const DOMINIO_COMUM = "cga.lvrs.com.br";
 
 /** Primeira parte do endereço → rota de entrada. */
 const ENTRADA_POR_SUBDOMINIO: Record<string, string> = {
@@ -34,8 +35,8 @@ export function entradaDoEndereco(host: string | null | undefined): string {
 }
 
 /**
- * Domínio do cookie de sessão: ".lvrs.com.br" nos subdomínios dele (login
- * único); nos demais, nenhum (o navegador usa o próprio endereço).
+ * Domínio do cookie de sessão: ".cga.lvrs.com.br" nele e nos subdomínios
+ * (login único); nos demais, nenhum (o navegador usa o próprio endereço).
  */
 export function dominioDoCookie(host: string | null | undefined): string | undefined {
   if (!host) return undefined;

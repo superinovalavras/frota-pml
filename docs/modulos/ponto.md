@@ -146,10 +146,11 @@ unidade dele.
 ## 12. Um endereço por ferramenta (09/12/2026)
 
 - App e banco continuam um só. O endereço decide onde a pessoa cai (`lib/enderecos.ts`):
-  `cga.lvrs.com.br` → Início, `frota.lvrs.com.br` → Frota, `ponto.lvrs.com.br` → Meu ponto.
+  `cga.lvrs.com.br` → Início, `frota.cga.lvrs.com.br` → Frota, `ponto.cga.lvrs.com.br` → Meu ponto.
   `frota-pml.vercel.app` continua levando à Frota, como hoje.
-- Nos subdomínios de `lvrs.com.br` o login vale para todos (cookie em `.lvrs.com.br`).
+- Em `cga.lvrs.com.br` e nos subdomínios dele o login vale para todos (cookie em
+  `.cga.lvrs.com.br`), isolado dos outros sites de `lvrs.com.br` (prêmio, ideias…).
   O `frota-pml.vercel.app` continua com login próprio.
 - Para pôr no ar: os três endereços em Vercel › frota-pml › Settings › Domains (e o DNS
-  de `lvrs.com.br`), e `https://*.lvrs.com.br/**` em Supabase › Authentication ›
-  URL Configuration › Redirect URLs (para o "Esqueci minha senha").
+  de `lvrs.com.br`), e `https://cga.lvrs.com.br/**` e `https://*.cga.lvrs.com.br/**` em
+  Supabase › Authentication › URL Configuration › Redirect URLs (para o "Esqueci minha senha").
