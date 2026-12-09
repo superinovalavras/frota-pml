@@ -28,7 +28,7 @@ export function useFerramentas() {
     if (acesso.ehMaster) {
       return !!nucleo.modulos.find((m) => m.id === f.modulo)?.disponivel;
     }
-    return moduloLigado(nucleo, usuario.secretariaId, f.modulo);
+    return moduloLigado(nucleo, usuario.secretariaId, f.modulo, usuario.superintendenciaId);
   });
 }
 

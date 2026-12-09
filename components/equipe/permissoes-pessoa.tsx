@@ -62,7 +62,9 @@ export function usePodeConceder() {
       const item = perm && nucleo?.catalogo.find((i) => i.chave === perm);
       if (item) {
         if (item.soMaster) return acesso.ehMaster;
-        if (!moduloLigado(nucleo!, alvo.secretariaId, item.moduloId)) return false;
+        if (!moduloLigado(nucleo!, alvo.secretariaId, item.moduloId, alvo.superintendenciaId)) {
+          return false;
+        }
       }
       const sec = alvo.secretariaId;
       const sup = perm === COMUNICADOS ? null : alvo.superintendenciaId;
@@ -185,7 +187,7 @@ export function PermissoesPainel({ pessoa }: { pessoa: Usuario }) {
     );
   }
 
-  const itens = itensVisiveis(nucleo, pessoa.secretariaId);
+  const itens = itensVisiveis(nucleo, pessoa.secretariaId, pessoa.superintendenciaId);
   const grupos = gruposPorArea(itens);
   const pacotes = pacotesVisiveis(nucleo, itens);
   const nomePacote = new Map(nucleo.pacotes.map((p) => [p.id, p.nome]));

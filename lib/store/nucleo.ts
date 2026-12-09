@@ -60,20 +60,40 @@ export function useNucleo(): Nucleo | null {
  */
 const OCULTAS = new Set(["frota.geral", "frota.motorista"]);
 
-export function moduloLigado(n: Nucleo, secretariaId: string, modulo: string): boolean {
+/**
+ * O módulo vale para quem está nesta secretaria e unidade? Ligado na
+ * secretaria inteira, ou na unidade da pessoa, ou numa acima dela (0035).
+ */
+export function moduloLigado(
+  n: Nucleo,
+  secretariaId: string,
+  modulo: string,
+  superintendenciaId?: string | null,
+): boolean {
   if (modulo === "nucleo") return true;
   const m = n.modulos.find((x) => x.id === modulo);
-  return !!m?.disponivel && !!n.ligados.get(secretariaId)?.has(modulo);
+  if (!m?.disponivel) return false;
+  if (n.ligados.get(secretariaId)?.has(modulo)) return true;
+  const vistas = new Set<string>();
+  for (let u = superintendenciaId ?? null; u && !vistas.has(u); u = n.paiDe.get(u) ?? null) {
+    vistas.add(u);
+    if (n.ligadosUnidade.get(u)?.has(modulo)) return true;
+  }
+  return false;
 }
 
 /**
  * Itens que aparecem no quadro. Com secretaria: só os dos módulos ligados
  * nela; sem: os de qualquer módulo disponível.
  */
-export function itensVisiveis(n: Nucleo, secretariaId: string | null): ItemCatalogo[] {
+export function itensVisiveis(
+  n: Nucleo,
+  secretariaId: string | null,
+  superintendenciaId?: string | null,
+): ItemCatalogo[] {
   return n.catalogo.filter((i) => {
     if (i.soMaster || OCULTAS.has(i.chave)) return false;
-    if (secretariaId) return moduloLigado(n, secretariaId, i.moduloId);
+    if (secretariaId) return moduloLigado(n, secretariaId, i.moduloId, superintendenciaId);
     return (
       i.moduloId === "nucleo" ||
       !!n.modulos.find((m) => m.id === i.moduloId)?.disponivel

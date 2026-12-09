@@ -1,8 +1,8 @@
 import { supabaseBrowser } from "@/lib/supabase/client";
 
 /**
- * Núcleo da CGA (migrations 0031/0033): módulos, módulos ligados por
- * secretaria, catálogo de permissões por área e pacotes.
+ * Núcleo da CGA (migrations 0031/0033/0035): módulos, módulos ligados por
+ * secretaria ou por unidade, catálogo de permissões por área e pacotes.
  */
 
 export type AreaPermissao =
@@ -50,6 +50,12 @@ export type Nucleo = {
   modulos: Modulo[];
   /** secretaria → módulos ligados (o núcleo vale sempre e não aparece aqui). */
   ligados: Map<string, Set<string>>;
+  /** unidade → módulos ligados só nela (valem para ela e para as de baixo). */
+  ligadosUnidade: Map<string, Set<string>>;
+  /** unidade → unidade de cima (null = direto abaixo do secretário). */
+  paiDe: Map<string, string | null>;
+  /** unidade → secretaria. */
+  secretariaDe: Map<string, string>;
   catalogo: ItemCatalogo[];
   pacotes: Pacote[];
 };
@@ -60,15 +66,19 @@ function falhou(ctx: string, error: { message: string } | null) {
 
 export async function carregarNucleo(): Promise<Nucleo> {
   const sb = supabaseBrowser();
-  const [mod, lig, cat, pac, itens] = await Promise.all([
+  const [mod, lig, ligU, subs, cat, pac, itens] = await Promise.all([
     sb.from("modulos").select("*").order("ordem"),
     sb.from("secretaria_modulos").select("secretaria_id, modulo_id"),
+    sb.from("unidade_modulos").select("superintendencia_id, modulo_id"),
+    sb.from("superintendencias").select("id, parent_id, secretaria_id"),
     sb.from("permissoes_catalogo").select("*").order("ordem"),
     sb.from("pacotes").select("*").order("ordem"),
     sb.from("pacote_permissoes").select("*"),
   ]);
   falhou("modulos", mod.error);
   falhou("secretaria_modulos", lig.error);
+  falhou("unidade_modulos", ligU.error);
+  falhou("superintendencias", subs.error);
   falhou("permissoes_catalogo", cat.error);
   falhou("pacotes", pac.error);
   falhou("pacote_permissoes", itens.error);
@@ -79,7 +89,16 @@ export async function carregarNucleo(): Promise<Nucleo> {
     s.add(r.modulo_id);
     ligados.set(r.secretaria_id, s);
   }
+  const ligadosUnidade = new Map<string, Set<string>>();
+  for (const r of ligU.data ?? []) {
+    const s = ligadosUnidade.get(r.superintendencia_id) ?? new Set<string>();
+    s.add(r.modulo_id);
+    ligadosUnidade.set(r.superintendencia_id, s);
+  }
   return {
+    ligadosUnidade,
+    paiDe: new Map((subs.data ?? []).map((s) => [s.id, s.parent_id ?? null])),
+    secretariaDe: new Map((subs.data ?? []).map((s) => [s.id, s.secretaria_id])),
     modulos: (mod.data ?? []).map((m) => ({
       id: m.id,
       nome: m.nome,
@@ -139,4 +158,20 @@ export async function definirModulo(
         .eq("secretaria_id", secretariaId)
         .eq("modulo_id", moduloId);
   falhou("definirModulo", error);
+}
+
+/** Liga ou desliga um módulo só numa unidade (e nas de baixo). Só o Master. */
+export async function definirModuloUnidade(
+  superintendenciaId: string,
+  moduloId: string,
+  ligar: boolean,
+): Promise<void> {
+  const tabela = supabaseBrowser().from("unidade_modulos");
+  const { error } = ligar
+    ? await tabela.insert({ superintendencia_id: superintendenciaId, modulo_id: moduloId })
+    : await tabela
+        .delete()
+        .eq("superintendencia_id", superintendenciaId)
+        .eq("modulo_id", moduloId);
+  falhou("definirModuloUnidade", error);
 }

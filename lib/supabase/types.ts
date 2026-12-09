@@ -101,6 +101,12 @@ type SecretariaModuloRow = {
   ligado_por: string | null;
   ligado_em: string;
 };
+type UnidadeModuloRow = {
+  superintendencia_id: string;
+  modulo_id: string;
+  ligado_por: string | null;
+  ligado_em: string;
+};
 type PermissaoCatalogoRow = {
   chave: string;
   modulo_id: string;
@@ -347,6 +353,7 @@ export type Database = {
       permissoes_historico: TableShape<PermissaoHistoricoRow>;
       modulos: TableShape<ModuloRow>;
       secretaria_modulos: TableShape<SecretariaModuloRow>;
+      unidade_modulos: TableShape<UnidadeModuloRow>;
       permissoes_catalogo: TableShape<PermissaoCatalogoRow>;
       pacotes: TableShape<PacoteRow>;
       pacote_permissoes: TableShape<PacotePermissaoRow>;
