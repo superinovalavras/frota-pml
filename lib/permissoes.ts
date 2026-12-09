@@ -26,7 +26,12 @@ export type Permissao =
   | "frota.relatorios"
   | "nucleo.comunicados"
   | "frota.portaria"
-  | "nucleo.unidades_editar";
+  | "nucleo.unidades_editar"
+  | "nucleo.permissoes_conceder"
+  | "frota.motorista"
+  | "sprint.gerir"
+  | "sprint.ver_secretaria"
+  | "diario.consultar";
 
 export const FROTA_GERAL = "frota.geral";
 
@@ -220,6 +225,8 @@ export interface PermissaoUsuario {
   concedidaPor: string | null;
   secretariaId: string | null;
   superintendenciaId: string | null;
+  /** Pacote que ligou a permissão; nulo = ligada uma a uma. */
+  pacoteId: string | null;
   criadoEm: string;
 }
 

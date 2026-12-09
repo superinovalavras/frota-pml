@@ -1,33 +1,51 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { History, Loader2, Truck } from "lucide-react";
+import { ChevronDown, History, Loader2, Package, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useConfirmacao } from "@/components/confirmacao-provider";
 import { useAcesso } from "@/lib/store/acesso-context";
 import { useUsuarios } from "@/lib/store/usuarios-context";
+import { useOrgaos } from "@/lib/store/orgaos-context";
+import { useSuperintendencias } from "@/lib/store/superintendencias-context";
 import { usePerfil } from "@/lib/perfil-context";
 import { definirPermissao, listarHistoricoPermissoes } from "@/lib/data/frota";
+import { aplicarPacote, retirarPacote } from "@/lib/data/nucleo";
 import {
-  GRUPOS_PERMISSAO,
+  gruposPorArea,
+  itensVisiveis,
+  moduloLigado,
+  pacotesVisiveis,
+  useNucleo,
+} from "@/lib/store/nucleo";
+import {
   MOTIVO_HISTORICO,
-  PACOTE_GESTOR_FROTA,
   FROTA_GERAL,
+  chavePermissao,
   rotuloPermissao,
   type Permissao,
   type PermissaoHistorico,
 } from "@/lib/permissoes";
 import type { Usuario } from "@/lib/mock/types";
 
+const CONCEDER: Permissao = "nucleo.permissoes_conceder";
+const COMUNICADOS: Permissao = "nucleo.comunicados";
+
 /**
- * Quem está logado pode conceder/revogar permissões avulsas a esta pessoa?
- * Espelho de pode_conceder (migration 0023): responsável pela unidade dela
- * (ou Master); nunca a si mesmo, ao Master, a desativados nem a outro
- * responsável. Comunicados: só quem gere a secretaria inteira.
+ * Quem está logado pode conceder/revogar permissões a esta pessoa?
+ * Espelho de pode_conceder (migration 0031):
+ * - nunca a si mesmo, ao Master, a desativados nem a outro responsável;
+ * - o módulo da permissão precisa estar ligado na secretaria da pessoa;
+ * - responsável pela unidade dela (ou Master): tudo (Comunicados: só quem
+ *   gere a secretaria inteira);
+ * - quem recebeu "Distribuir permissões" na unidade dela: só o que ele mesmo
+ *   pode ali, e nunca a própria "Distribuir".
+ * Sem `perm`: pode mexer em alguma permissão desta pessoa?
  */
 export function usePodeConceder() {
   const acesso = useAcesso();
+  const nucleo = useNucleo();
   const { usuario: eu } = usePerfil();
   return useCallback(
     (alvo: Usuario, perm?: Permissao): boolean => {
@@ -41,15 +59,22 @@ export function usePodeConceder() {
       if (acesso.dados.responsaveis.some((r) => r.profileId === alvo.id)) {
         return false;
       }
-      if (!acesso.gereUnidade(alvo.secretariaId, alvo.superintendenciaId)) {
-        return false;
+      const item = perm && nucleo?.catalogo.find((i) => i.chave === perm);
+      if (item) {
+        if (item.soMaster) return acesso.ehMaster;
+        if (!moduloLigado(nucleo!, alvo.secretariaId, item.moduloId)) return false;
       }
-      if (perm === "nucleo.comunicados") {
-        return acesso.gereUnidade(alvo.secretariaId, null);
-      }
-      return true;
+      const sec = alvo.secretariaId;
+      const sup = perm === COMUNICADOS ? null : alvo.superintendenciaId;
+      if (acesso.gereUnidade(sec, sup)) return true;
+      if (perm === CONCEDER) return false;
+      if (!acesso.pode(CONCEDER, sec, sup)) return false;
+      if (!perm) return true;
+      return perm === COMUNICADOS
+        ? acesso.comunicados
+        : acesso.pode(perm, sec, alvo.superintendenciaId);
     },
-    [acesso, eu.id],
+    [acesso, nucleo, eu.id],
   );
 }
 
@@ -79,20 +104,37 @@ function fmtData(iso: string): string {
       });
 }
 
+/** "a, b e c" */
+function juntar(lista: string[]): string {
+  if (lista.length <= 1) return lista.join("");
+  return `${lista.slice(0, -1).join(", ")} e ${lista[lista.length - 1]}`;
+}
+
+const minuscula = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
+
 /**
- * Interruptores, atalho "Gestor da frota" e histórico das permissões avulsas
- * de uma pessoa. Usado no diálogo da aba Permissões e na ficha da pessoa.
- * Quem usa deve remontar por pessoa (key), para o histórico recomeçar.
+ * Quadro de permissões de uma pessoa (CGA, parte 1c): pacotes no topo,
+ * resumo em português, áreas do sistema que abrem e fecham e o histórico.
+ * Só aparecem as áreas dos módulos ligados para a secretaria da pessoa.
+ * Usado no diálogo da aba Permissões e na ficha da pessoa. Quem usa deve
+ * remontar por pessoa (key), para o histórico recomeçar.
  */
 export function PermissoesPainel({ pessoa }: { pessoa: Usuario }) {
   const acesso = useAcesso();
+  const nucleo = useNucleo();
   const { buscarPorId: buscarUsuario } = useUsuarios();
+  const { buscarPorId: buscarOrgao } = useOrgaos();
+  const { buscarPorId: buscarSub } = useSuperintendencias();
   const { avisar } = useConfirmacao();
   const podeConceder = usePodeConceder();
   const [salvando, setSalvando] = useState<string | null>(null);
   const [historico, setHistorico] = useState<PermissaoHistorico[] | null>(null);
 
-  const ativas = permissoesDe(pessoa.id, acesso.dados.permissoes);
+  const linhas = acesso.dados.permissoes.filter(
+    (p) => p.profileId === pessoa.id && p.permissao !== FROTA_GERAL,
+  );
+  const ativas = new Set(linhas.map((p) => p.permissao));
+  const pacoteDe = new Map(linhas.map((p) => [p.permissao, p.pacoteId]));
 
   const carregarHistorico = useCallback(async () => {
     try {
@@ -119,13 +161,10 @@ export function PermissoesPainel({ pessoa }: { pessoa: Usuario }) {
     };
   }, [pessoa]);
 
-  async function alternar(perms: Permissao[], ligar: boolean) {
-    setSalvando(perms.length > 1 ? "pacote" : perms[0]);
+  async function executar(id: string, acao: () => Promise<unknown>) {
+    setSalvando(id);
     try {
-      for (const p of perms) {
-        if (ativas.has(p) === ligar) continue;
-        await definirPermissao(pessoa.id, p, ligar);
-      }
+      await acao();
     } catch (e) {
       await avisar({
         titulo: "Não foi possível alterar",
@@ -138,7 +177,27 @@ export function PermissoesPainel({ pessoa }: { pessoa: Usuario }) {
     }
   }
 
-  const pacoteLigado = PACOTE_GESTOR_FROTA.every((p) => ativas.has(p));
+  if (!nucleo) {
+    return (
+      <p className="flex items-center gap-2 text-sm text-muted-foreground">
+        <Loader2 className="size-4 animate-spin" /> Carregando permissões…
+      </p>
+    );
+  }
+
+  const itens = itensVisiveis(nucleo, pessoa.secretariaId);
+  const grupos = gruposPorArea(itens);
+  const pacotes = pacotesVisiveis(nucleo, itens);
+  const nomePacote = new Map(nucleo.pacotes.map((p) => [p.id, p.nome]));
+  const primeiroNome = pessoa.nome.split(" ")[0];
+  const unidade =
+    (pessoa.superintendenciaId && buscarSub(pessoa.superintendenciaId)?.nome) ||
+    buscarOrgao(pessoa.secretariaId)?.nome ||
+    "a unidade dela";
+  const ligadas = itens.filter((i) => ativas.has(i.chave));
+  const rotuloDe = (chave: string) =>
+    nucleo.catalogo.find((i) => i.chave === chavePermissao(chave))?.rotulo ??
+    rotuloPermissao(chave);
   const nomeDe = (id: string | null) =>
     id
       ? (buscarUsuario(id)?.nome ?? "alguém de fora da sua equipe")
@@ -146,67 +205,155 @@ export function PermissoesPainel({ pessoa }: { pessoa: Usuario }) {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between gap-3 rounded-lg border border-primary/30 bg-accent p-3">
-        <div className="flex items-start gap-2.5 min-w-0">
-          <Truck className="size-4 mt-0.5 text-primary shrink-0" />
-          <div className="min-w-0">
-            <p className="text-sm font-medium">Gestor da frota</p>
+      {/* Pacotes */}
+      <section className="space-y-2">
+        <h3 className="flex items-center gap-1.5 text-sm font-semibold">
+          <Package className="size-4 text-primary" /> Pacotes
+        </h3>
+        <p className="text-xs text-muted-foreground">
+          Um clique liga um conjunto pronto. Tirar o pacote tira só o que veio
+          dele.
+        </p>
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {pacotes.map((p) => {
+            const aplicado = linhas.some((l) => l.pacoteId === p.id);
+            const completo = p.chaves.every((c) => ativas.has(c));
+            const algumConcedivel = p.chaves.some((c) =>
+              podeConceder(pessoa, c as Permissao),
+            );
+            const pode = aplicado ? podeConceder(pessoa) : algumConcedivel && !completo;
+            return (
+              <li
+                key={p.id}
+                className={`flex flex-col gap-2 rounded-lg border p-3 ${
+                  aplicado ? "border-primary/40 bg-accent" : "bg-card"
+                }`}
+              >
+                <div className="min-w-0">
+                  <p className="text-sm font-medium">
+                    {p.nome}
+                    {aplicado && (
+                      <span className="ml-2 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                        {completo ? "aplicado" : "em parte"}
+                      </span>
+                    )}
+                  </p>
+                  <p className="text-xs text-muted-foreground">{p.descricao}</p>
+                </div>
+                <Button
+                  size="sm"
+                  variant={aplicado ? "outline" : "default"}
+                  className="self-start"
+                  disabled={salvando !== null || !pode}
+                  onClick={() =>
+                    executar(`pacote-${p.id}`, () =>
+                      aplicado
+                        ? retirarPacote(pessoa.id, p.id)
+                        : aplicarPacote(pessoa.id, p.id),
+                    )
+                  }
+                >
+                  {salvando === `pacote-${p.id}` && (
+                    <Loader2 className="size-4 animate-spin" />
+                  )}
+                  {aplicado ? `Tirar ${p.nome}` : `Tornar ${p.nome}`}
+                </Button>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      {/* Resumo */}
+      <section
+        aria-live="polite"
+        className="flex gap-2.5 rounded-lg border border-primary/30 bg-accent p-3 text-sm"
+      >
+        <Sparkles className="mt-0.5 size-4 shrink-0 text-primary" />
+        {ligadas.length === 0 ? (
+          <p>
+            {primeiroNome} usa o sistema como servidor, sem permissões extras.
+          </p>
+        ) : (
+          <div className="space-y-1">
+            <p>
+              <span className="font-semibold">{primeiroNome} pode:</span>{" "}
+              {juntar(ligadas.map((i) => minuscula(i.rotulo)))}.
+            </p>
             <p className="text-xs text-muted-foreground">
-              Liga de uma vez tudo de veículos e de reservas.
+              Vale para {unidade} e tudo o que está abaixo
+              {ativas.has(COMUNICADOS) ? " (comunicados: a secretaria inteira)" : ""}.
             </p>
           </div>
-        </div>
-        <Button
-          size="sm"
-          variant={pacoteLigado ? "outline" : "default"}
-          disabled={salvando !== null || !podeConceder(pessoa)}
-          onClick={() => alternar(PACOTE_GESTOR_FROTA, !pacoteLigado)}
-        >
-          {salvando === "pacote" && <Loader2 className="size-4 animate-spin" />}
-          {pacoteLigado ? "Desligar tudo" : "Ligar tudo"}
-        </Button>
-      </div>
+        )}
+      </section>
 
-      {GRUPOS_PERMISSAO.map((g) => (
-        <section key={g.id} className="space-y-1">
-          <h3 className="rounded-md bg-muted px-2.5 py-1.5 text-xs font-bold uppercase tracking-wide text-foreground">
-            {g.rotulo}
-          </h3>
-          <ul className="divide-y rounded-lg border bg-card">
-            {g.itens.map((i) => {
-              const ligada = ativas.has(i.id);
-              const pode = podeConceder(pessoa, i.id);
-              return (
-                <li key={i.id} className="flex items-center gap-3 px-3 py-2.5">
-                  <div className="flex-1 min-w-0">
-                    <label
-                      htmlFor={`perm-${i.id}`}
-                      className="text-sm font-medium cursor-pointer"
-                    >
-                      {i.rotulo}
-                    </label>
-                    <p className="text-xs text-muted-foreground">
-                      {pode || ligada
-                        ? i.descricao
-                        : "Só quem é responsável pela secretaria inteira concede."}
-                    </p>
-                  </div>
-                  {salvando === i.id && (
-                    <Loader2 className="size-4 animate-spin text-muted-foreground" />
-                  )}
-                  <Switch
-                    id={`perm-${i.id}`}
-                    checked={ligada}
-                    disabled={salvando !== null || !pode}
-                    onCheckedChange={(v) => alternar([i.id], v)}
-                    aria-label={`${g.rotulo}: ${i.rotulo}`}
-                  />
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ))}
+      {/* Áreas */}
+      {grupos.map((g) => {
+        const n = g.itens.filter((i) => ativas.has(i.chave)).length;
+        return (
+          <details
+            key={g.id}
+            open={n > 0 || g.id === grupos[0].id}
+            className="group rounded-lg border bg-card"
+          >
+            <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-2.5 hover:bg-muted/50 [&::-webkit-details-marker]:hidden">
+              <span className="flex-1 text-sm font-semibold">{g.rotulo}</span>
+              <span className="text-xs tabular-nums text-muted-foreground">
+                {n} de {g.itens.length}
+              </span>
+              <ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180" />
+            </summary>
+            <ul className="divide-y border-t">
+              {g.itens.map((i) => {
+                const chave = i.chave as Permissao;
+                const ligada = ativas.has(chave);
+                const pode = podeConceder(pessoa, chave);
+                const origem = pacoteDe.get(chave);
+                return (
+                  <li key={i.chave} className="flex items-center gap-3 px-3 py-2.5">
+                    <div className="min-w-0 flex-1">
+                      <label
+                        htmlFor={`perm-${i.chave}`}
+                        className="cursor-pointer text-sm font-medium"
+                      >
+                        {i.rotulo}
+                      </label>
+                      <p className="text-xs text-muted-foreground">
+                        {pode || ligada
+                          ? i.descricao
+                          : chave === CONCEDER
+                            ? "Só o responsável pela unidade dá esta permissão."
+                            : chave === COMUNICADOS
+                              ? "Só quem cuida da secretaria inteira concede."
+                              : "Você não tem esta permissão para repassar."}
+                        {origem && ligada && (
+                          <span className="text-primary">
+                            {" "}
+                            · pelo pacote {nomePacote.get(origem) ?? origem}
+                          </span>
+                        )}
+                      </p>
+                    </div>
+                    {salvando === i.chave && (
+                      <Loader2 className="size-4 animate-spin text-muted-foreground" />
+                    )}
+                    <Switch
+                      id={`perm-${i.chave}`}
+                      checked={ligada}
+                      disabled={salvando !== null || !pode}
+                      onCheckedChange={(v) =>
+                        executar(i.chave, () => definirPermissao(pessoa.id, chave, v))
+                      }
+                      aria-label={`${g.rotulo}: ${i.rotulo}`}
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+          </details>
+        );
+      })}
 
       <section className="space-y-2">
         <h3 className="flex items-center gap-1.5 rounded-md bg-muted px-2.5 py-1.5 text-xs font-bold uppercase tracking-wide text-foreground">
@@ -233,7 +380,7 @@ export function PermissoesPainel({ pessoa }: { pessoa: Usuario }) {
                   >
                     {h.acao === "concedida" ? "Concedida" : "Retirada"}
                   </span>{" "}
-                  {rotuloPermissao(h.permissao)}
+                  {rotuloDe(h.permissao)}
                   <p className="text-xs text-muted-foreground">
                     {fmtData(h.em)} · por {nomeDe(h.feitoPor)}
                     {motivo ? ` · ${motivo}` : ""}

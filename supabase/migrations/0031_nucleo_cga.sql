@@ -169,7 +169,7 @@ insert into public.permissoes_catalogo
      'Cadastra veículos e edita os dados dos que já existem.', 'veiculos_editar', 30, false),
   ('frota.veiculos_compartilhar','frota', 'frota', 'Compartilhar veículos',
      'Libera o uso do veículo para outras secretarias.', 'veiculos_compartilhar', 31, false),
-  ('frota.veiculos_manutencao',  'frota', 'frota', 'Manutenção',
+  ('frota.veiculos_manutencao',  'frota', 'frota', 'Cuidar da manutenção',
      'Põe em manutenção, devolve à frota e resolve defeitos relatados.', 'veiculos_manutencao', 32, false),
   ('frota.veiculos_excluir',     'frota', 'frota', 'Excluir veículos',
      'Apaga veículos do cadastro.', 'veiculos_excluir', 33, false),
@@ -183,7 +183,7 @@ insert into public.permissoes_catalogo
      'Apaga reservas dos veículos da unidade.', 'reservas_excluir', 37, false),
   ('frota.relatorios',           'frota', 'frota', 'Ver reservas da equipe',
      'Vê as reservas da equipe da unidade.', 'relatorios', 38, false),
-  ('frota.portaria',             'frota', 'frota', 'Portaria',
+  ('frota.portaria',             'frota', 'frota', 'Abrir o painel da portaria',
      'Abre o painel da portaria com os veículos que já enxerga.', 'portaria', 39, false),
   ('frota.motorista',            'frota', 'frota', 'Motorista',
      'Aparece como motorista nas reservas (exige CNH cadastrada).', null, 40, false),
@@ -193,7 +193,7 @@ insert into public.permissoes_catalogo
   ('diario.consultar',           'diario', 'diario', 'Consultar leis e Diário',
      'Busca no Diário Oficial e nas leis da cidade.', null, 50, false),
   -- Avisos e configurações
-  ('nucleo.comunicados',         'nucleo', 'avisos', 'Comunicados',
+  ('nucleo.comunicados',         'nucleo', 'avisos', 'Enviar comunicados',
      'Envia avisos à própria secretaria (e a outras, se quiser).', 'comunicados', 60, false)
 on conflict (chave) do update set
   modulo_id = excluded.modulo_id, area = excluded.area, rotulo = excluded.rotulo,
@@ -536,28 +536,64 @@ begin
        where x.profile_id = alvo
          and public.chave_permissao(x.permissao) = v_chave);
     continue when not public.pode_conceder(alvo, v_chave);
-    -- Enquanto a 0032 não troca as chaves, grava a forma antiga quando
-    -- existe, para o app publicado continuar reconhecendo.
+    -- Grava a chave nova: só a tela da parte 1c chama esta função, e ela
+    -- vai ao ar junto com o app que entende as chaves novas.
     insert into public.permissoes_usuario (profile_id, permissao, pacote_id)
-    values (alvo,
-            coalesce((select c.chave_legada from public.permissoes_catalogo c
-                       where c.chave = v_chave), v_chave),
-            pacote);
+    values (alvo, v_chave, pacote);
     v_n := v_n + 1;
   end loop;
   return v_n;
 end $$;
 
--- Tira só o que veio do pacote. Devolve quantas tirou.
+-- Tira o que veio do pacote. Se outro pacote que a pessoa tem também traz
+-- a permissão, ela passa a contar como desse outro em vez de sumir
+-- (ex.: Líder e Gestor de frota têm "Aprovar reservas"). A regra de quem
+-- pode tirar é a mesma de del_permissoes_usuario; a função roda como dona
+-- da tabela só para poder trocar o pacote_id (não há UPDATE pelo app).
 create or replace function public.retirar_pacote(alvo text, pacote text)
 returns int
-language plpgsql security invoker set search_path = public as $$
+language plpgsql security definer set search_path = public as $$
 declare
-  v_n int;
+  r       record;
+  v_chave text;
+  v_outro text;
+  v_n     int := 0;
 begin
-  delete from public.permissoes_usuario x
-   where x.profile_id = alvo and x.pacote_id = pacote;
-  get diagnostics v_n = row_count;
+  if auth.uid() is null then
+    raise exception 'Precisa estar logado.';
+  end if;
+  for r in
+    select * from public.permissoes_usuario x
+     where x.profile_id = alvo and x.pacote_id = pacote
+  loop
+    v_chave := public.chave_permissao(r.permissao);
+    -- Mesma regra de quem pode retirar (del_permissoes_usuario).
+    continue when not (
+      r.profile_id <> public.meu_profile_id()
+      and r.secretaria_id is not null
+      and (
+        public.gere_unidade(r.secretaria_id, r.superintendencia_id)
+        or (v_chave <> 'nucleo.permissoes_conceder'
+            and public.pode('nucleo.permissoes_conceder',
+                            r.secretaria_id, r.superintendencia_id))
+      )
+    );
+    -- Outro pacote que a pessoa tem e que também traz esta permissão?
+    select pp.pacote_id into v_outro
+      from public.pacote_permissoes pp
+     where pp.chave = v_chave
+       and pp.pacote_id <> pacote
+       and exists (select 1 from public.permissoes_usuario y
+                    where y.profile_id = alvo and y.pacote_id = pp.pacote_id)
+     order by pp.pacote_id
+     limit 1;
+    if v_outro is not null then
+      update public.permissoes_usuario set pacote_id = v_outro where id = r.id;
+    else
+      delete from public.permissoes_usuario where id = r.id;
+    end if;
+    v_n := v_n + 1;
+  end loop;
   return v_n;
 end $$;
 

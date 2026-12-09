@@ -66,6 +66,8 @@ type PermissaoUsuarioRow = {
   /** Unidade da pessoa na concessão (nula em frota_geral). */
   secretaria_id: string | null;
   superintendencia_id: string | null;
+  /** Pacote que ligou esta permissão (migration 0031); nulo = avulsa. */
+  pacote_id: string | null;
   criado_em: string;
 };
 
@@ -80,8 +82,37 @@ type PermissaoHistoricoRow = {
   concedida_por: string | null;
   secretaria_id: string | null;
   superintendencia_id: string | null;
+  pacote_id: string | null;
   em: string;
 };
+
+/** Núcleo da CGA (migration 0031). */
+type ModuloRow = {
+  id: string;
+  nome: string;
+  descricao: string;
+  icone: string;
+  ordem: number;
+  disponivel: boolean;
+};
+type SecretariaModuloRow = {
+  secretaria_id: string;
+  modulo_id: string;
+  ligado_por: string | null;
+  ligado_em: string;
+};
+type PermissaoCatalogoRow = {
+  chave: string;
+  modulo_id: string;
+  area: string;
+  rotulo: string;
+  descricao: string;
+  chave_legada: string | null;
+  ordem: number;
+  so_master: boolean;
+};
+type PacoteRow = { id: string; nome: string; descricao: string; ordem: number };
+type PacotePermissaoRow = { pacote_id: string; chave: string };
 
 type FuncaoRow = {
   id: string;
@@ -297,6 +328,11 @@ export type Database = {
       relatos_veiculo: TableShape<RelatoVeiculoRow>;
       permissoes_usuario: TableShape<PermissaoUsuarioRow>;
       permissoes_historico: TableShape<PermissaoHistoricoRow>;
+      modulos: TableShape<ModuloRow>;
+      secretaria_modulos: TableShape<SecretariaModuloRow>;
+      permissoes_catalogo: TableShape<PermissaoCatalogoRow>;
+      pacotes: TableShape<PacoteRow>;
+      pacote_permissoes: TableShape<PacotePermissaoRow>;
     };
     Views: {
       // View de leitura de usuários com CPF/MASP mascarados (migration 0010).
@@ -305,6 +341,9 @@ export type Database = {
     };
     Functions: {
       novo_id: { Args: Record<string, never>; Returns: string };
+      // Migrations 0031/0033 — pacotes de permissão.
+      aplicar_pacote: { Args: { alvo: string; pacote: string }; Returns: number };
+      retirar_pacote: { Args: { alvo: string; pacote: string }; Returns: number };
       // Migration 0020 — só para o servidor (service role).
       gere_veiculo_de: { Args: { pid: string; vid: string }; Returns: boolean };
       veiculo_visivel_de: { Args: { pid: string; vid: string }; Returns: boolean };

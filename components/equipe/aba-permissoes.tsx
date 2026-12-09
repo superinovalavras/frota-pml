@@ -21,7 +21,8 @@ import { useConfirmacao } from "@/components/confirmacao-provider";
 import { useAcesso } from "@/lib/store/acesso-context";
 import { useUsuarios } from "@/lib/store/usuarios-context";
 import { definirPermissao } from "@/lib/data/frota";
-import { FROTA_GERAL, GRUPOS_PERMISSAO, PERMISSOES, type Permissao } from "@/lib/permissoes";
+import { FROTA_GERAL, GRUPOS_PERMISSAO, type Permissao } from "@/lib/permissoes";
+import { gruposPorArea, itensVisiveis, useNucleo } from "@/lib/store/nucleo";
 import {
   PermissoesPainel,
   permissoesDe,
@@ -256,7 +257,26 @@ function PorPermissao({
   const { buscarPorId: buscarUsuario } = useUsuarios();
   const { avisar } = useConfirmacao();
   const podeConceder = usePodeConceder();
-  const [permId, setPermId] = useState<Permissao>(PERMISSOES[0].id);
+  const nucleo = useNucleo();
+  // Catálogo do banco por área (só módulos disponíveis); enquanto carrega,
+  // o catálogo fixo do código.
+  const grupos = useMemo(
+    () =>
+      nucleo
+        ? gruposPorArea(itensVisiveis(nucleo, null)).map((g) => ({
+            id: g.id as string,
+            rotulo: g.rotulo,
+            itens: g.itens.map((i) => ({
+              id: i.chave as Permissao,
+              rotulo: i.rotulo,
+              descricao: i.descricao,
+            })),
+          }))
+        : GRUPOS_PERMISSAO,
+    [nucleo],
+  );
+  const todas = grupos.flatMap((g) => g.itens);
+  const [permId, setPermId] = useState<Permissao>(todas[0].id);
   const [termo, setTermo] = useState("");
   const [salvando, setSalvando] = useState<string | null>(null);
 
@@ -283,8 +303,8 @@ function PorPermissao({
     return m;
   }, [acesso.dados.permissoes, visiveis]);
 
-  const item = PERMISSOES.find((i) => i.id === permId) ?? PERMISSOES[0];
-  const grupo = GRUPOS_PERMISSAO.find((g) =>
+  const item = todas.find((i) => i.id === permId) ?? todas[0];
+  const grupo = grupos.find((g) =>
     g.itens.some((i) => i.id === item.id),
   );
   const donos = porPermissao.get(item.id) ?? [];
@@ -320,7 +340,7 @@ function PorPermissao({
     <div className="grid gap-4 md:grid-cols-[minmax(240px,320px)_1fr] md:items-start">
       <Card className="gap-0 p-2">
         <nav aria-label="Permissões" className="space-y-3">
-          {GRUPOS_PERMISSAO.map((g) => (
+          {grupos.map((g) => (
             <section key={g.id}>
               <h3 className="mb-1 rounded-md bg-muted px-2.5 py-1.5 text-xs font-bold uppercase tracking-wide text-foreground">
                 {g.rotulo}

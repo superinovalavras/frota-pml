@@ -137,6 +137,7 @@ export async function listarPermissoes(): Promise<PermissaoUsuario[]> {
     concedidaPor: r.concedida_por,
     secretariaId: r.secretaria_id,
     superintendenciaId: r.superintendencia_id,
+    pacoteId: r.pacote_id ?? null,
     criadoEm: r.criado_em,
   }));
 }

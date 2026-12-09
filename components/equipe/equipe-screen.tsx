@@ -176,7 +176,10 @@ export function EquipeScreen() {
         .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")),
     [doGalho, podeConceder],
   );
-  const mostraAbaPermissoes = acesso.ehMaster || acesso.ehResponsavel;
+  const mostraAbaPermissoes =
+    acesso.ehMaster ||
+    acesso.ehResponsavel ||
+    acesso.temAvulsa("nucleo.permissoes_conceder");
   const podeCadastrar =
     acesso.ehMaster || acesso.temAlguma("nucleo.pessoas_cadastrar");
 
