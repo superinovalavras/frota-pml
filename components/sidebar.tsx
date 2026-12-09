@@ -22,7 +22,8 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { SISTEMA } from "@/lib/sistema";
+import { MARCAS } from "@/lib/sistema";
+import { ferramentaDaRota } from "@/lib/ferramentas";
 
 interface SidebarMobileCtx {
   aberto: boolean;
@@ -99,7 +100,12 @@ const BLOCOS: BlocoNav[] = ["uso", "gestao", "configuracoes"];
 
 function ConteudoSidebar({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
-  const { logoUrl } = useBranding();
+  const { logoUrl: logoFrota } = useBranding();
+  // A casa (CGA) e cada ferramenta mostram a própria marca. A logo
+  // personalizada (Configurações › Marca) é da Frota.
+  const ferramenta = ferramentaDaRota(pathname);
+  const marca = MARCAS[ferramenta.marca];
+  const logoUrl = ferramenta.marca === "frota" ? logoFrota : null;
   const pendentes = useReservasParaAprovar().length;
   const blocos = BLOCOS.map((b) => ({
     bloco: b,
@@ -109,9 +115,9 @@ function ConteudoSidebar({ items }: { items: NavItem[] }) {
     <>
       <div className="px-5 pt-5 pb-3">
         <Link
-          href="/"
+          href={ferramenta.href}
           className="flex items-center gap-3 group"
-          aria-label="Ir para o início"
+          aria-label={`Ir para o início de ${marca.nome}`}
         >
           <div
             className={cn(
@@ -132,8 +138,8 @@ function ConteudoSidebar({ items }: { items: NavItem[] }) {
               />
             ) : (
               <Image
-                src="/marca/frota-simbolo.png"
-                alt={SISTEMA.sigla}
+                src={marca.simbolo}
+                alt={marca.nome}
                 width={48}
                 height={48}
                 className="w-full h-full object-contain"
@@ -143,10 +149,10 @@ function ConteudoSidebar({ items }: { items: NavItem[] }) {
           </div>
           <div className="flex flex-col leading-tight min-w-0">
             <span className="font-black text-base tracking-tight uppercase">
-              {SISTEMA.sigla}
+              {marca.nome}
             </span>
             <span className="text-[11px] text-muted-foreground truncate">
-              {SISTEMA.instituicao}
+              {marca.subtitulo}
             </span>
           </div>
         </Link>
@@ -203,7 +209,7 @@ function ConteudoSidebar({ items }: { items: NavItem[] }) {
       </nav>
 
       <div className="px-4 py-3 border-t flex items-center justify-between text-[11px] text-muted-foreground">
-        <span>{SISTEMA.sigla} · v1.0</span>
+        <span>{marca.nome} · v1.0</span>
         <span className="inline-flex items-center gap-1.5">
           <span className="size-2 rounded-full bg-pml-blue" />
           <span className="size-2 rounded-full bg-pml-yellow" />

@@ -17,7 +17,7 @@ import {
   secao,
   tabelaInfo,
 } from "./helpers";
-import { SISTEMA } from "@/lib/sistema";
+import { MARCAS } from "@/lib/sistema";
 
 interface PayloadVeiculo {
   id: string;
@@ -118,8 +118,8 @@ export function renderizarAgendamentoCancelado(
     (temAlternativas
       ? `Veículos equivalentes livres neste período:\n${linhasAltTexto}\n\n`
       : "") +
-    `Acesse o sistema ${SISTEMA.sigla} para registrar uma nova reserva se necessário.\n\n` +
-    `— ${SISTEMA.sigla}`;
+    `Acesse o sistema ${MARCAS.frota.nome} para registrar uma nova reserva se necessário.\n\n` +
+    `— ${MARCAS.frota.nome}`;
 
   // HTML
   const infoReserva = tabelaInfo([
@@ -171,7 +171,7 @@ export function renderizarAgendamentoCancelado(
 
             ${temAlternativas ? secao("Veículos equivalentes livres neste período", linhasAltHtml) : ""}
 
-            <p style="margin:24px 0 0 0;color:#6b7280;font-size:13px">Acesse o sistema ${SISTEMA.sigla} para registrar uma nova reserva se necessário.</p>`;
+            <p style="margin:24px 0 0 0;color:#6b7280;font-size:13px">Acesse o sistema ${MARCAS.frota.nome} para registrar uma nova reserva se necessário.</p>`;
 
   const html = layoutEmail({ titulo: "Reserva cancelada", corpo });
 

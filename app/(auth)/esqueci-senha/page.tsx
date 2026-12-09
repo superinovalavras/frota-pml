@@ -9,7 +9,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useBranding } from "@/lib/store/branding-context";
 import { enviarLinkRecuperacao, type EstadoRecuperacao } from "./actions";
 import { SISTEMA } from "@/lib/sistema";
 
@@ -23,7 +22,6 @@ export default function EsqueciSenhaPage() {
 }
 
 function Conteudo() {
-  const { logoUrl } = useBranding();
   const [estado, acao, enviando] = useActionState<EstadoRecuperacao, FormData>(
     enviarLinkRecuperacao,
     null,
@@ -55,23 +53,14 @@ function Conteudo() {
           <div className="h-1.5 pml-faixa" />
 
           <div className="bg-pml-blue text-white px-6 pt-8 pb-6 text-center">
-            {logoUrl ? (
-              /* eslint-disable-next-line @next/next/no-img-element */
-              <img
-                src={logoUrl}
-                alt="Logo"
-                className="mx-auto size-28 object-cover rounded-full bg-white shadow-lg"
-              />
-            ) : (
-              <Image
-                src="/marca/frota-logo.png"
-                alt={SISTEMA.sigla}
-                width={644}
-                height={900}
-                className="mx-auto h-28 w-auto rounded-2xl bg-white p-2 shadow-lg"
-                priority
-              />
-            )}
+            <Image
+              src="/marca/escudo-branco.png"
+              alt={`Brasão da ${SISTEMA.instituicao}`}
+              width={808}
+              height={950}
+              className="mx-auto h-28 w-auto drop-shadow-lg"
+              priority
+            />
           </div>
 
           {enviado ? (

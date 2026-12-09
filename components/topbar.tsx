@@ -7,6 +7,9 @@ import { usePerfil } from "@/lib/perfil-context";
 import { SeletorPerfil } from "@/components/seletor-perfil";
 import { SinoNotificacoes } from "@/components/sino-notificacoes";
 import { BarraFerramentas } from "@/components/barra-ferramentas";
+import { useEffect } from "react";
+import { MARCAS } from "@/lib/sistema";
+import { ferramentaDaRota } from "@/lib/ferramentas";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -40,6 +43,11 @@ export function Topbar() {
     : undefined;
   const IconeTitulo = itemTitulo?.icon;
   const { abrir: abrirSidebar } = useSidebarMobile();
+  // Título da aba do navegador segue a ferramenta aberta (CGA ou Frota).
+  const tituloAba = MARCAS[ferramentaDaRota(pathname).marca].titulo;
+  useEffect(() => {
+    document.title = tituloAba;
+  }, [tituloAba, pathname]);
   const iniciais = (usuario.nome || "?")
     .split(" ")
     .filter(Boolean)

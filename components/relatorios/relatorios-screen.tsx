@@ -70,7 +70,7 @@ import {
 } from "@/lib/formatters";
 import { chaveUnidade, opcoesDeUnidade } from "@/lib/unidades";
 import type { Agendamento, StatusAgendamento, Veiculo } from "@/lib/mock/types";
-import { SISTEMA } from "@/lib/sistema";
+import { MARCAS } from "@/lib/sistema";
 
 const TODOS = "todos";
 /** Tolerância para contar saída/devolução como atrasada. */
@@ -755,7 +755,7 @@ export function RelatoriosScreen() {
     }
 
     return {
-      titulo: `Relatório da frota — ${SISTEMA.sigla}`,
+      titulo: `Relatório da frota — ${MARCAS.frota.nome}`,
       linhasInfo: [
         `${visao === "frota" ? "Frota que você gere" : "Uso pela sua equipe"} · Período: ${rotuloPeriodo}`,
         filtros.length ? filtros.join("  ·  ") : "Sem outros filtros",

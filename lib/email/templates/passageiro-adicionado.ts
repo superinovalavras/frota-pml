@@ -13,7 +13,7 @@ import {
   secao,
   tabelaInfo,
 } from "./helpers";
-import { SISTEMA } from "@/lib/sistema";
+import { MARCAS } from "@/lib/sistema";
 
 interface PayloadVeiculo {
   placa: string;
@@ -61,7 +61,7 @@ export function renderizarPassageiroAdicionado(
   const partes: string[] = [];
   partes.push(`${sa}\n`);
   partes.push(
-    `Você foi adicionado(a) como passageiro(a) em uma viagem do sistema ${SISTEMA.sigla}.\n`,
+    `Você foi adicionado(a) como passageiro(a) em uma viagem do sistema ${MARCAS.frota.nome}.\n`,
   );
   partes.push(`Viagem:`);
   partes.push(`  Veículo:  ${veiculo.nome} (${veiculo.placa})`);
@@ -85,7 +85,7 @@ export function renderizarPassageiroAdicionado(
     partes.push(`Incluído por: ${p.incluidoPor.nome}`);
   }
   partes.push(``);
-  partes.push(`— ${SISTEMA.sigla}`);
+  partes.push(`— ${MARCAS.frota.nome}`);
   const texto = partes.join("\n");
 
   // HTML
@@ -127,7 +127,7 @@ export function renderizarPassageiroAdicionado(
   }
 
   const corpo = `            <p style="margin:0 0 16px 0">${escapar(sa)}</p>
-            <p style="margin:0 0 16px 0">Você foi <strong>adicionado(a) como passageiro(a)</strong> em uma viagem do sistema ${SISTEMA.sigla}.</p>
+            <p style="margin:0 0 16px 0">Você foi <strong>adicionado(a) como passageiro(a)</strong> em uma viagem do sistema ${MARCAS.frota.nome}.</p>
 
             ${secao("Viagem", infoReserva)}
 

@@ -1,4 +1,4 @@
-import { SISTEMA } from "@/lib/sistema";
+import { MARCAS } from "@/lib/sistema";
 /**
  * Utilitários compartilhados pelos templates de email.
  *
@@ -68,7 +68,7 @@ export function layoutEmail({ titulo, corpo, corHeader = "#1f2937" }: LayoutOpts
       <table role="presentation" width="600" cellspacing="0" cellpadding="0" style="background:#ffffff;border-radius:8px;overflow:hidden;max-width:600px;width:100%">
         <tr>
           <td style="padding:20px 24px;background:${corHeader};color:#ffffff">
-            <h1 style="margin:0;font-size:18px;font-weight:600">${SISTEMA.sigla} — ${escapar(titulo)}</h1>
+            <h1 style="margin:0;font-size:18px;font-weight:600">${MARCAS.frota.nome} — ${escapar(titulo)}</h1>
           </td>
         </tr>
         <tr>

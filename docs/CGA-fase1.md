@@ -83,8 +83,10 @@ nem para o GitHub sem você conferir.
 - Quem recebe "Distribuir permissões" passa a ver a aba Permissões da Equipe.
 
 ## 8. Notas da 1d
-- Nome e instituição vêm de `lib/sistema.ts` (CGA · Central de Gestão Ágil · Prefeitura Municipal de Lavras): título da aba, login, menu lateral, relatórios, comprovante e e-mails.
-- A logo continua a da Frota (`public/marca/frota-*.png`) até existir uma logo da CGA em `marcas/`. As cores seguem as da PML (#2039EF); a escolha da paleta da CGA está em aberto.
-- Barra de ferramentas na barra de cima (`components/barra-ferramentas.tsx`, lista em `lib/ferramentas.ts`): Início · Frota. No celular vira um seletor. Não aparece na Portaria.
+- **A CGA é a casa; a Frota é um produto dentro dela e mantém nome e visual.** Marcas em `lib/sistema.ts` (`MARCAS.cga`, `MARCAS.frota`).
+  - Com a cara da CGA: login, "esqueci a senha", Início e o título da aba fora da Frota. Sem logo própria ainda: usa o brasão da Prefeitura (`public/marca/escudo-*.png`).
+  - Com a cara da Frota: menu lateral (logo, nome FROTA PML e a logo personalizada de Configurações › Marca), título da aba ("Frota PML · CGA"), tela de carregamento, relatórios, comprovante e e-mails.
+- Cores seguem as da PML (#2039EF); a paleta própria da CGA está em aberto.
+- Barra de ferramentas na barra de cima (`components/barra-ferramentas.tsx`, lista em `lib/ferramentas.ts`, cada ferramenta com a sua marca): Início · Frota. No celular vira um seletor. Não aparece na Portaria.
 - Página Início (`/inicio`): saudação, próximas reservas da pessoa, ferramentas e Avisos. Depois do login a pessoa continua caindo nas Reservas.
 - Configurações › Módulos (Master): secretarias × módulos. A Frota fica travada (ligada em todas) e os módulos que não estão prontos aparecem como "em breve".

@@ -8,13 +8,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AlertTriangle, LogIn } from "lucide-react";
-import { useBranding } from "@/lib/store/branding-context";
 import { RECUPERACAO_SENHA_EMAIL_ATIVA } from "@/lib/flags";
 import { entrar, type EstadoLogin } from "./actions";
 import { SISTEMA } from "@/lib/sistema";
 
 export default function LoginPage() {
-  const { logoUrl } = useBranding();
   const [estado, acao, enviando] = useActionState<EstadoLogin, FormData>(
     entrar,
     null,
@@ -47,23 +45,14 @@ export default function LoginPage() {
           <div className="h-1.5 pml-faixa" />
 
           <div className="bg-pml-blue text-white px-6 pt-8 pb-6 text-center relative">
-            {logoUrl ? (
-              /* eslint-disable-next-line @next/next/no-img-element */
-              <img
-                src={logoUrl}
-                alt="Logo"
-                className="mx-auto size-40 object-cover rounded-full bg-white shadow-lg"
-              />
-            ) : (
-              <Image
-                src="/marca/frota-logo.png"
-                alt={SISTEMA.sigla}
-                width={644}
-                height={900}
-                className="mx-auto h-44 w-auto rounded-2xl bg-white p-3 shadow-lg"
-                priority
-              />
-            )}
+            <Image
+              src="/marca/escudo-branco.png"
+              alt={`Brasão da ${SISTEMA.instituicao}`}
+              width={808}
+              height={950}
+              className="mx-auto h-44 w-auto drop-shadow-lg"
+              priority
+            />
           </div>
 
           <CardContent className="px-6 pt-6 pb-2 text-center">

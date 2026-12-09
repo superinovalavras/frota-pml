@@ -13,7 +13,7 @@ import {
   secao,
   tabelaInfo,
 } from "./helpers";
-import { SISTEMA } from "@/lib/sistema";
+import { MARCAS } from "@/lib/sistema";
 
 interface PayloadVeiculo {
   placa: string;
@@ -65,7 +65,7 @@ export function renderizarPassageiroRemovido(
   partes.push(``);
   partes.push(`A viagem continua agendada — apenas você foi removido(a). Se isso for engano, entre em contato com o solicitante.`);
   partes.push(``);
-  partes.push(`— ${SISTEMA.sigla}`);
+  partes.push(`— ${MARCAS.frota.nome}`);
   const texto = partes.join("\n");
 
   const infoReserva = tabelaInfo([

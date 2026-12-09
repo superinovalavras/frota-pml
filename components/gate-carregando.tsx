@@ -7,7 +7,7 @@ import { usePerfil } from "@/lib/perfil-context";
 import { useUsuarios } from "@/lib/store/usuarios-context";
 import { useVeiculos } from "@/lib/store/veiculos-context";
 import { useBranding } from "@/lib/store/branding-context";
-import { SISTEMA } from "@/lib/sistema";
+import { MARCAS } from "@/lib/sistema";
 
 /**
  * Segura a renderização do painel até a sessão e os dados essenciais
@@ -36,7 +36,7 @@ export function GateCarregando({ children }: { children: ReactNode }) {
         ) : (
           <Image
             src="/marca/frota-simbolo.png"
-            alt={SISTEMA.sigla}
+            alt={MARCAS.frota.nome}
             width={72}
             height={72}
             priority
