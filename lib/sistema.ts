@@ -36,6 +36,13 @@ export const MARCAS = {
     simbolo: "/marca/frota-simbolo.png",
     titulo: `Frota PML · ${SISTEMA.sigla}`,
   },
+  // Sem logo própria ainda: usa o escudo da Prefeitura.
+  ponto: {
+    nome: "PONTO PML",
+    subtitulo: "Controle de horário",
+    simbolo: "/marca/escudo-azul.png",
+    titulo: `Ponto · ${SISTEMA.sigla}`,
+  },
 } satisfies Record<string, Marca>;
 
 export type IdMarca = keyof typeof MARCAS;

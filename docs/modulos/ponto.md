@@ -54,7 +54,11 @@ unidade dele.
 - Banco de horas ligado/desligado.
 - Hora padrão do lembrete de saída.
 
-## 5. Banco de dados (schema `ponto`)
+## 5. Banco de dados (tabelas `ponto_*` em `public`)
+
+> Na P1 trocamos o schema `ponto` por tabelas com prefixo em `public`: a API do Supabase só
+> enxerga `public`, e um schema novo exigiria mexer na configuração da API em produção.
+> Abaixo, leia `ponto.batidas` como `public.ponto_batidas`, e assim por diante.
 
 | Tabela | Guarda |
 |---|---|
@@ -116,3 +120,25 @@ unidade dele.
 - Quem é dispensado por padrão (ex.: secretários, comissionados)?
 - Limite e prazo para compensar o banco de horas.
 - Jornada de estagiários e escalas especiais.
+
+## 11. Notas da P1 (feita em 09/12/2026, branch `feat/ponto`, sem publicar)
+
+- **Banco:** `supabase/migrations/0033_ponto.sql` (idempotente). Módulo `ponto` entra com
+  `disponivel = false`; chaves `ponto.configurar`, `ponto.aprovar`, `ponto.relatorios`; pacote
+  **Gestor de ponto**. Tabela `public.ponto_batidas` (hora = `now()` do banco, dia no fuso de
+  Lavras, lotação da pessoa gravada na batida). Funções `bater_ponto(tipo, origem)`,
+  `desfazer_batida()` (só a última, só a própria, até 1 min) e `ponto_meu_dia()`.
+- **Sequência:** entrada → (saída e volta do intervalo)* → fechar; depois de fechar pode abrir de novo
+  no mesmo dia. Em intervalo não fecha (volta primeiro).
+- **Quem vê:** a pessoa vê o próprio; quem tem `ponto.aprovar` ou `ponto.relatorios` na unidade
+  (ou é responsável, ou Master) vê a equipe. Ninguém grava direto na tabela.
+- **App:** marca `MARCAS.ponto` ("PONTO PML", escudo da Prefeitura até ter logo), ferramenta
+  Ponto (`/ponto`) na barra; chip ao lado do sino; aviso "Você ainda não abriu o ponto hoje"
+  (segunda a sexta, até a jornada da P2) e "Você está em intervalo"; tela Meu ponto (hoje).
+  Com 3 ou mais ferramentas, a barra mostra só ícones em telas até 1280 px.
+- **Ainda não:** o menu lateral dentro do Ponto continua o da Frota (o Ponto ganha menu próprio
+  quando tiver Equipe e Configurar, na P2).
+- **Para publicar (quando você mandar):** rodar a `0033` no SQL Editor (não muda nada, o módulo
+  entra desligado) → publicar o código → no piloto, `update modulos set disponivel = true where
+  id = 'ponto'` e ligar a secretaria do piloto (a da Superintendência de Inovação) em
+  Configurações › Módulos. O módulo vale para a secretaria inteira.

@@ -114,6 +114,23 @@ type PermissaoCatalogoRow = {
 type PacoteRow = { id: string; nome: string; descricao: string; ordem: number };
 type PacotePermissaoRow = { pacote_id: string; chave: string };
 
+// Migration 0033 — módulo Ponto.
+export type TipoBatidaRow = "entrada" | "intervalo_inicio" | "intervalo_fim" | "saida";
+type PontoBatidaRow = {
+  id: number;
+  profile_id: string;
+  secretaria_id: string;
+  superintendencia_id: string | null;
+  tipo: TipoBatidaRow;
+  hora: string;
+  dia: string;
+  origem: "celular" | "computador" | "gestor";
+  desfeita_em: string | null;
+  incluida_por: string | null;
+  motivo: string | null;
+  criada_em: string;
+};
+
 type FuncaoRow = {
   id: string;
   nome: string;
@@ -333,6 +350,7 @@ export type Database = {
       permissoes_catalogo: TableShape<PermissaoCatalogoRow>;
       pacotes: TableShape<PacoteRow>;
       pacote_permissoes: TableShape<PacotePermissaoRow>;
+      ponto_batidas: TableShape<PontoBatidaRow>;
     };
     Views: {
       // View de leitura de usuários com CPF/MASP mascarados (migration 0010).
@@ -344,6 +362,13 @@ export type Database = {
       // Migrations 0031/0033 — pacotes de permissão.
       aplicar_pacote: { Args: { alvo: string; pacote: string }; Returns: number };
       retirar_pacote: { Args: { alvo: string; pacote: string }; Returns: number };
+      // Migration 0033 — módulo Ponto.
+      bater_ponto: {
+        Args: { tipo: TipoBatidaRow; origem?: "celular" | "computador" };
+        Returns: PontoBatidaRow;
+      };
+      desfazer_batida: { Args: Record<string, never>; Returns: PontoBatidaRow };
+      ponto_meu_dia: { Args: Record<string, never>; Returns: unknown };
       // Migration 0020 — só para o servidor (service role).
       gere_veiculo_de: { Args: { pid: string; vid: string }; Returns: boolean };
       veiculo_visivel_de: { Args: { pid: string; vid: string }; Returns: boolean };

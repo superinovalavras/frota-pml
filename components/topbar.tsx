@@ -6,6 +6,7 @@ import { BadgeCheck, LogOut, Menu, User as UserIcon } from "lucide-react";
 import { usePerfil } from "@/lib/perfil-context";
 import { SeletorPerfil } from "@/components/seletor-perfil";
 import { SinoNotificacoes } from "@/components/sino-notificacoes";
+import { ChipPonto } from "@/components/ponto/chip-ponto";
 import { BarraFerramentas } from "@/components/barra-ferramentas";
 import { useEffect } from "react";
 import { MARCAS } from "@/lib/sistema";
@@ -91,6 +92,7 @@ export function Topbar() {
         )}
       </div>
 
+      <ChipPonto />
       <SinoNotificacoes />
 
       <DropdownMenu>

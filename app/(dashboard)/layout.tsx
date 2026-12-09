@@ -1,5 +1,6 @@
 import { Sidebar, SidebarMobileProvider } from "@/components/sidebar";
 import { Topbar } from "@/components/topbar";
+import { AvisoPonto } from "@/components/ponto/aviso-ponto";
 import { VeiculosProvider } from "@/lib/store/veiculos-context";
 import { AgendamentosProvider } from "@/lib/store/agendamentos-context";
 import { ConfirmacaoProvider } from "@/components/confirmacao-provider";
@@ -25,6 +26,7 @@ export default function DashboardLayout({
                 <Sidebar />
                 <div className="flex-1 flex flex-col overflow-hidden">
                   <Topbar />
+                  <AvisoPonto />
                   <main className="flex-1 overflow-auto">
                     <GuardaRota>{children}</GuardaRota>
                   </main>

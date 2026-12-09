@@ -1,4 +1,4 @@
-import { Car, Home, type LucideIcon } from "lucide-react";
+import { Car, Clock, Home, type LucideIcon } from "lucide-react";
 import type { IdMarca } from "@/lib/sistema";
 
 /**
@@ -37,11 +37,27 @@ export const FERRAMENTAS: Ferramenta[] = [
     marca: "frota",
     modulo: "frota",
     // Por enquanto as telas de pessoas e configurações moram junto da Frota.
-    cobre: (p) => p !== "/inicio",
+    cobre: (p) => p !== "/inicio" && !ehRotaDoPonto(p),
+  },
+  {
+    id: "ponto",
+    rotulo: "Ponto",
+    icone: Clock,
+    href: "/ponto",
+    marca: "ponto",
+    modulo: "ponto",
+    cobre: ehRotaDoPonto,
   },
 ];
 
+function ehRotaDoPonto(p: string): boolean {
+  return p === "/ponto" || p.startsWith("/ponto/");
+}
+
 /** Ferramenta da rota atual (Frota por padrão). */
 export function ferramentaDaRota(pathname: string): Ferramenta {
-  return FERRAMENTAS.find((f) => f.cobre(pathname)) ?? FERRAMENTAS[1];
+  return (
+    FERRAMENTAS.find((f) => f.cobre(pathname)) ??
+    FERRAMENTAS.find((f) => f.id === "frota")!
+  );
 }

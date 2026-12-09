@@ -5,12 +5,19 @@ import { supabaseBrowser } from "@/lib/supabase/client";
  * secretaria, catálogo de permissões por área e pacotes.
  */
 
-export type AreaPermissao = "pessoas" | "sprint" | "frota" | "diario" | "avisos";
+export type AreaPermissao =
+  | "pessoas"
+  | "sprint"
+  | "frota"
+  | "ponto"
+  | "diario"
+  | "avisos";
 
 export const AREAS: { id: AreaPermissao; rotulo: string }[] = [
   { id: "pessoas", rotulo: "Pessoas e estrutura" },
   { id: "sprint", rotulo: "Sprint" },
   { id: "frota", rotulo: "Frota" },
+  { id: "ponto", rotulo: "Ponto" },
   { id: "diario", rotulo: "Leis e Diário" },
   { id: "avisos", rotulo: "Avisos e configurações" },
 ];

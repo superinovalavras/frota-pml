@@ -40,6 +40,7 @@ export function BarraFerramentas() {
   const router = useRouter();
   const ferramentas = useFerramentas();
   const atual = ferramentas.find((f) => f.cobre(pathname)) ?? ferramentas[0];
+  const compacta = ferramentas.length > 2;
 
   return (
     <>
@@ -52,6 +53,7 @@ export function BarraFerramentas() {
               key={f.id}
               href={f.href}
               aria-current={ativa ? "page" : undefined}
+              title={f.rotulo}
               className={cn(
                 "inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
                 ativa
@@ -60,7 +62,11 @@ export function BarraFerramentas() {
               )}
             >
               <Icone className="size-4" />
-              {f.rotulo}
+              {/* Com 3+ ferramentas (ex.: Ponto ligado), telas até 1280px mostram
+                  só os ícones para caber o chip do ponto. */}
+              <span className={cn(compacta && "sr-only xl:not-sr-only")}>
+                {f.rotulo}
+              </span>
             </Link>
           );
         })}

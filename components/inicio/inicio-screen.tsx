@@ -15,6 +15,7 @@ import { SISTEMA } from "@/lib/sistema";
 /** O que cada ferramenta oferece, na linguagem do servidor. */
 const DESCRICAO: Record<string, string> = {
   frota: "Reservar carro, ver os veículos e acompanhar as viagens.",
+  ponto: "Abrir e fechar o ponto e ver as horas do dia.",
 };
 
 const ATIVAS = new Set(["pendente", "confirmado", "em_andamento"]);
