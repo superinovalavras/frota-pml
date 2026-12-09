@@ -27,7 +27,9 @@ export function GuardaRota({ children }: { children: ReactNode }) {
   // expulsar um gestor da Equipe por um instante de carregamento).
   const { nav, modulosProntos } = useAcessoNav();
   const aguardando =
-    (!!item?.dependeDoAcesso && !acesso.pronto) || (!!item?.modulo && !modulosProntos);
+    (!!item?.dependeDoAcesso && !acesso.pronto) ||
+    (!!item?.modulo && !modulosProntos) ||
+    (!!item?.semModuloSe && item.semModuloSe(nav) === null);
 
   // Rotas fora do menu (ex.: /perfil) ficam liberadas.
   const permitido =
