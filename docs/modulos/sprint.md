@@ -216,7 +216,9 @@ o Ramon mandar):
 - Liga cada pessoa ao `profiles` da CGA **pelo e-mail**; quem não for achado sai numa lista
   para o Ramon resolver, e a tarefa entra sem aquele responsável.
 - Cria a "Sprint da Superintendência" com o modelo Completo, os 7 tipos com as seções do
-  relatório, as semanas antigas e os participantes atuais; os gestores de hoje viram gestores.
+  relatório, as semanas antigas e os participantes atuais. **A equipe não começa do zero.**
+- Gestores da sprint: os dois que o Ramon indicou, passados ao script pelo e-mail na hora de
+  rodar (os nomes não ficam no repositório).
 - Pode rodar de novo sem duplicar (usa o `id_antigo`).
 
 A superinova-plataforma só é desligada depois do piloto (§10, Fase 3).
