@@ -369,6 +369,15 @@ export type Database = {
       };
       desfazer_batida: { Args: Record<string, never>; Returns: PontoBatidaRow };
       ponto_meu_dia: { Args: Record<string, never>; Returns: unknown };
+      // Migration 0034 — Consultas da Sala Mineira.
+      consultas_tabelas: { Args: Record<string, never>; Returns: unknown };
+      consultas_cadastros: { Args: { p_numeros: number[] }; Returns: unknown };
+      consultas_cadastros_do_cep: { Args: { p_cep: string }; Returns: unknown };
+      consultas_cadastros_todos: { Args: Record<string, never>; Returns: unknown };
+      consultas_trocar: {
+        Args: { p_base: string; p_linhas: (string | number | boolean)[][]; p_dados_de?: string };
+        Returns: number;
+      };
       // Migration 0020 — só para o servidor (service role).
       gere_veiculo_de: { Args: { pid: string; vid: string }; Returns: boolean };
       veiculo_visivel_de: { Args: { pid: string; vid: string }; Returns: boolean };

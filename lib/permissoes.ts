@@ -31,7 +31,8 @@ export type Permissao =
   | "frota.motorista"
   | "sprint.gerir"
   | "sprint.ver_secretaria"
-  | "diario.consultar";
+  | "diario.consultar"
+  | "consultas.atualizar";
 
 export const FROTA_GERAL = "frota.geral";
 

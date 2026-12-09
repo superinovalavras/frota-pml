@@ -5,7 +5,7 @@
  * e o endereço em Vercel › Settings › Domains.
  *
  * Endereços: cga.lvrs.com.br (Início), frota.cga.lvrs.com.br,
- * ponto.cga.lvrs.com.br… Neles o login vale para todos (cookie no domínio
+ * ponto.cga.lvrs.com.br, consultas.cga.lvrs.com.br… Neles o login vale para todos (cookie no domínio
  * .cga.lvrs.com.br), isolado dos outros sites de lvrs.com.br. Em
  * frota-pml.vercel.app e localhost fica como sempre foi.
  */
@@ -18,6 +18,7 @@ const ENTRADA_POR_SUBDOMINIO: Record<string, string> = {
   cga: "/inicio",
   frota: "/reservas",
   ponto: "/ponto",
+  consultas: "/consultas",
 };
 
 /** Rota de entrada padrão (o link da Frota que todos já usam). */
@@ -51,6 +52,7 @@ const PREFIXO_DO_APP: Record<string, string> = {
   cga: "",
   frota: "frota.",
   ponto: "ponto.",
+  consultas: "consultas.",
 };
 
 /**

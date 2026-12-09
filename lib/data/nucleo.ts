@@ -11,6 +11,7 @@ export type AreaPermissao =
   | "frota"
   | "ponto"
   | "diario"
+  | "consultas"
   | "avisos";
 
 export const AREAS: { id: AreaPermissao; rotulo: string }[] = [
@@ -19,6 +20,7 @@ export const AREAS: { id: AreaPermissao; rotulo: string }[] = [
   { id: "frota", rotulo: "Frota" },
   { id: "ponto", rotulo: "Ponto" },
   { id: "diario", rotulo: "Leis e Diário" },
+  { id: "consultas", rotulo: "Consultas da Sala Mineira" },
   { id: "avisos", rotulo: "Avisos e configurações" },
 ];
 

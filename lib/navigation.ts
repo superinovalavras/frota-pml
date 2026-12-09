@@ -12,6 +12,9 @@ import {
   Send,
   Home,
   Clock,
+  MapPin,
+  Building2,
+  Upload,
 } from "lucide-react";
 import type { Perfil } from "@/lib/mock/types";
 import type { Permissao } from "@/lib/permissoes";
@@ -40,7 +43,7 @@ export type BlocoNav = "uso" | "gestao" | "configuracoes";
  * App dono da tela (docs/CGA.md §6.1). O menu lateral mostra só as telas
  * do app aberto: a casa (CGA) não mistura com a Frota nem com o Ponto.
  */
-export type AppNav = "cga" | "frota" | "ponto";
+export type AppNav = "cga" | "frota" | "ponto" | "consultas";
 
 export const ROTULO_BLOCO: Record<BlocoNav, string> = {
   uso: "Uso",
@@ -83,6 +86,33 @@ export const navItems: NavItem[] = [
     bloco: "uso",
     app: "ponto",
     pode: naoPortaria,
+  },
+  // Consultas da Sala Mineira (docs/modulos/consultas.md).
+  {
+    href: "/consultas",
+    label: "Zoneamento",
+    icon: MapPin,
+    bloco: "uso",
+    app: "consultas",
+    pode: naoPortaria,
+  },
+  {
+    href: "/consultas/cadastro",
+    label: "Cadastro × CEP",
+    icon: Building2,
+    bloco: "uso",
+    app: "consultas",
+    pode: naoPortaria,
+  },
+  {
+    href: "/consultas/atualizar",
+    label: "Atualizar dados",
+    icon: Upload,
+    bloco: "configuracoes",
+    app: "consultas",
+    dependeDoAcesso: true,
+    // Quem consulta e é responsável ou tem a permissão (o banco confere).
+    pode: (a) => a.ehMaster || a.temAlguma("consultas.atualizar"),
   },
   {
     href: "/portaria",
@@ -215,11 +245,14 @@ export function appDaRota(pathname: string): AppNav {
   return navItemDaRota(pathname)?.app ?? "frota";
 }
 
-/** O item do menu que cobre esta rota (prefixo), se houver. */
+/** O item do menu que cobre esta rota (o prefixo mais longo), se houver. */
 export function navItemDaRota(pathname: string): NavItem | undefined {
-  return navItems.find(
-    (n) => pathname === n.href || pathname.startsWith(`${n.href}/`),
-  );
+  let achado: NavItem | undefined;
+  for (const n of navItems) {
+    if (pathname !== n.href && !pathname.startsWith(`${n.href}/`)) continue;
+    if (!achado || n.href.length > achado.href.length) achado = n;
+  }
+  return achado;
 }
 
 /**

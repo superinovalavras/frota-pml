@@ -43,6 +43,13 @@ export const MARCAS = {
     simbolo: "/marca/escudo-azul.png",
     titulo: `Ponto · ${SISTEMA.sigla}`,
   },
+  // Sem logo própria ainda: usa o escudo da Prefeitura.
+  consultas: {
+    nome: "SALA MINEIRA",
+    subtitulo: "Consultas de zoneamento",
+    simbolo: "/marca/escudo-azul.png",
+    titulo: `Consultas da Sala Mineira · ${SISTEMA.sigla}`,
+  },
 } satisfies Record<string, Marca>;
 
 export type IdMarca = keyof typeof MARCAS;

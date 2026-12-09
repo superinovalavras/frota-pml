@@ -13,6 +13,7 @@ import { useReservasParaAprovar } from "@/lib/store/reservas-pendentes";
 import {
   ROTULO_BLOCO,
   navItemsPara,
+  navItemDaRota,
   itemNoApp,
   type BlocoNav,
   type NavItem,
@@ -180,8 +181,7 @@ function ConteudoSidebar({ items }: { items: NavItem[] }) {
               </p>
             )}
             {itens.map((item) => {
-              const ativo =
-                pathname === item.href || pathname.startsWith(`${item.href}/`);
+              const ativo = navItemDaRota(pathname)?.href === item.href;
               const Icon = item.icon;
               const contador = item.href === "/reservas" ? pendentes : 0;
               // Atalho para uma tela da casa: avisa que o clique leva à CGA.
