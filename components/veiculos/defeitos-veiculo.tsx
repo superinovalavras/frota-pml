@@ -55,7 +55,7 @@ export function DefeitosVeiculo({
   // unidade) ou tem a permissão avulsa de manutenção (migration 0023).
   const podeResolver =
     acesso.ehMaster ||
-    (!!veiculo && acesso.podeNoVeiculo("veiculos_manutencao", veiculo));
+    (!!veiculo && acesso.podeNoVeiculo("frota.veiculos_manutencao", veiculo));
   const podeExcluir = usuario.perfil === "master";
 
   // A carga inicial (no effect) só mexe no estado depois do await; quem

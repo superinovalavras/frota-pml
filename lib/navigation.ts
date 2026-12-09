@@ -65,7 +65,7 @@ export const navItems: NavItem[] = [
       a.perfil === "portaria" ||
       a.ehMaster ||
       a.frotaGeral ||
-      a.temAvulsa("portaria"),
+      a.temAvulsa("frota.portaria"),
   },
   {
     href: "/reservas",
@@ -103,7 +103,7 @@ export const navItems: NavItem[] = [
     icon: Network,
     bloco: "gestao",
     dependeDoAcesso: true,
-    pode: (a) => a.ehMaster || a.ehResponsavel || a.temAlguma("unidades_editar"),
+    pode: (a) => a.ehMaster || a.ehResponsavel || a.temAlguma("nucleo.unidades_editar"),
   },
   {
     href: "/motoristas",

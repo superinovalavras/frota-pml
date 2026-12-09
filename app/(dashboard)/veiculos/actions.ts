@@ -3,6 +3,7 @@
 import { criarSupabaseAdmin } from "@/lib/supabase/server";
 import { obterAtor, podeNoVeiculo } from "@/lib/api/autenticar";
 import { inserirNotificacoes } from "@/lib/notificar-server";
+import { FROTA_GERAL, formasDaChave } from "@/lib/permissoes";
 
 /**
  * Avisa no sino que um defeito foi relatado: notifica quem gere o veículo (Master,
@@ -30,7 +31,7 @@ export async function avisarDefeito(
   // fica quem de fato gere o veículo (regra da árvore, no banco).
   const [{ data: masters }, { data: geral }, { data: resps }, { data: manut }] = await Promise.all([
     admin.from("profiles").select("id").eq("master", true),
-    admin.from("permissoes_usuario").select("profile_id").eq("permissao", "frota_geral"),
+    admin.from("permissoes_usuario").select("profile_id").in("permissao", formasDaChave(FROTA_GERAL)),
     admin
       .from("unidade_responsaveis")
       .select("profile_id")
@@ -39,7 +40,7 @@ export async function avisarDefeito(
     admin
       .from("permissoes_usuario")
       .select("profile_id")
-      .eq("permissao", "veiculos_manutencao")
+      .in("permissao", formasDaChave("frota.veiculos_manutencao"))
       .eq("secretaria_id", veic.secretaria_id),
   ]);
   const candidatos = new Set<string>([
@@ -50,7 +51,7 @@ export async function avisarDefeito(
   ]);
   const destinatarios: string[] = [];
   for (const id of candidatos) {
-    if (await podeNoVeiculo(id, "veiculos_manutencao", veiculoId)) {
+    if (await podeNoVeiculo(id, "frota.veiculos_manutencao", veiculoId)) {
       destinatarios.push(id);
     }
   }

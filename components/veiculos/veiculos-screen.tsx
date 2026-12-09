@@ -46,7 +46,7 @@ export function VeiculosScreen() {
   const { superintendencias } = useSuperintendencias();
   // Cadastra quem tem a frota geral, é responsável por alguma unidade ou
   // recebeu "cadastrar e editar veículos" (migration 0023).
-  const podeCadastrar = frotaGeral || temAlguma("veiculos_editar");
+  const podeCadastrar = frotaGeral || temAlguma("frota.veiculos_editar");
 
   const [modo, setModo] = useState<"criar" | "editar" | null>(null);
   const [editando, setEditando] = useState<Veiculo | null>(null);

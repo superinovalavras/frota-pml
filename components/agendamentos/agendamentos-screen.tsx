@@ -93,7 +93,7 @@ export function AgendamentosScreen({ embutido, escopoInicial }: Props = {}) {
     } else if (filtroEscopo === "aprovar") {
       lista = lista.filter((a) => {
         const v = veiculosVisiveis.find((x) => x.id === a.veiculoId);
-        return a.status === "pendente" && !!v && podeNoVeiculo("reservas_aprovar", v);
+        return a.status === "pendente" && !!v && podeNoVeiculo("frota.reservas_aprovar", v);
       });
     }
     // Busca também pelo carro: placa (com ou sem traço), marca e modelo.

@@ -13,7 +13,7 @@ import { listarPermissoes, listarResponsaveis } from "@/lib/data/frota";
 import { usePerfil } from "@/lib/perfil-context";
 import { useSuperintendencias } from "@/lib/store/superintendencias-context";
 import type { UnidadeResponsavel, Usuario, Veiculo } from "@/lib/mock/types";
-import type { Permissao, PermissaoUsuario } from "@/lib/permissoes";
+import { FROTA_GERAL, type Permissao, type PermissaoUsuario } from "@/lib/permissoes";
 import {
   type DadosAcesso,
   ehMaster,
@@ -82,7 +82,7 @@ export function AcessoProvider({ children }: { children: ReactNode }) {
     const dados: DadosAcesso = {
       responsaveis,
       frotaGeral: new Set(
-        permissoes.filter((p) => p.permissao === "frota_geral").map((p) => p.profileId),
+        permissoes.filter((p) => p.permissao === FROTA_GERAL).map((p) => p.profileId),
       ),
       permissoes,
       superintendencias,

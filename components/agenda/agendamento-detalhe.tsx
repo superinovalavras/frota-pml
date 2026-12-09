@@ -155,15 +155,15 @@ export function AgendamentoDetalhe({ agendamento, onClose, onEditar }: Props) {
   // pode tudo; com permissão avulsa (migration 0023), só o que ela cobre.
   const noVeiculo = (perm: Permissao) =>
     acesso.ehMaster || (!!veiculo && acesso.podeNoVeiculo(perm, veiculo));
-  const podeEditarOutros = noVeiculo("reservas_editar");
-  const podeAprovar = noVeiculo("reservas_aprovar");
+  const podeEditarOutros = noVeiculo("frota.reservas_editar");
+  const podeAprovar = noVeiculo("frota.reservas_aprovar");
   // Histórico (migration 0026): viagem concluída só o Master apaga; depois
   // que a viagem sai, só quem gere o veículo edita os dados (o solicitante e
   // o motorista seguem com o check-in/check-out pelas ações de status).
   const viagemJaSaiu =
     agendamento.status === "em_andamento" || agendamento.status === "concluido";
   const podeExcluirReserva =
-    noVeiculo("reservas_excluir") &&
+    noVeiculo("frota.reservas_excluir") &&
     (agendamento.status !== "concluido" || acesso.ehMaster);
   // Migration 0027: chegou o horário de saída, a reserva vira histórico de
   // quem reservou — só quem gere o veículo edita, cancela ou apaga.

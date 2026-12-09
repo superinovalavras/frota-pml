@@ -66,7 +66,7 @@ export function UsuarioForm({ aberto, usuario, onClose, funcaoInicialId }: Props
   // cadastrar/editar pessoas (0023) também não dá função acima da própria.
   // O servidor confere de novo.
   const restrito = !acesso.ehMaster;
-  const permPessoa = usuario ? "pessoas_editar" : "pessoas_cadastrar";
+  const permPessoa = usuario ? "nucleo.pessoas_editar" : "nucleo.pessoas_cadastrar";
   const pp = (sec: string, sup: string | null) =>
     acesso.pode(permPessoa, sec, sup);
   const soPermissao = restrito && !acesso.ehResponsavel;

@@ -140,7 +140,7 @@ export function podeComunicados(
   return (
     ehMaster(u) ||
     gereUnidade(u, u.secretariaId, null, d) ||
-    temPermissao(u, "comunicados", u.secretariaId, u.superintendenciaId, d)
+    temPermissao(u, "nucleo.comunicados", u.secretariaId, u.superintendenciaId, d)
   );
 }
 

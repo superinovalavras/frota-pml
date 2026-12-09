@@ -121,7 +121,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ erro: "Veículo não encontrado." }, { status: 404 });
   }
   // Master, frota geral, responsável pela unidade ou permissão de manutenção.
-  if (!(await podeNoVeiculo(ator.profileId, "veiculos_manutencao", veiculo.id))) {
+  if (!(await podeNoVeiculo(ator.profileId, "frota.veiculos_manutencao", veiculo.id))) {
     return NextResponse.json(
       { erro: "Sem permissão para a manutenção deste veículo." },
       { status: 403 },
@@ -387,7 +387,7 @@ export async function DELETE(req: Request) {
     return NextResponse.json({ erro: "Veículo não encontrado." }, { status: 404 });
   }
   // Master, frota geral, responsável pela unidade ou permissão de manutenção.
-  if (!(await podeNoVeiculo(ator.profileId, "veiculos_manutencao", veiculo.id))) {
+  if (!(await podeNoVeiculo(ator.profileId, "frota.veiculos_manutencao", veiculo.id))) {
     return NextResponse.json(
       { erro: "Sem permissão para a manutenção deste veículo." },
       { status: 403 },

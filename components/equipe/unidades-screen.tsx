@@ -79,7 +79,7 @@ export function UnidadesScreen() {
    * Nomear responsáveis continua só com quem GERE a unidade de cima.
    */
   const pu = (sec: string, sup: string | null) =>
-    acesso.pode("unidades_editar", sec, sup);
+    acesso.pode("nucleo.unidades_editar", sec, sup);
   /** Pode editar/excluir a subdivisão (pode na de cima). */
   const podeMexer = (s: Superintendencia) =>
     pu(s.secretariaId, s.parentId ?? null);

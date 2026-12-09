@@ -21,7 +21,7 @@ import { useConfirmacao } from "@/components/confirmacao-provider";
 import { useAcesso } from "@/lib/store/acesso-context";
 import { useUsuarios } from "@/lib/store/usuarios-context";
 import { definirPermissao } from "@/lib/data/frota";
-import { GRUPOS_PERMISSAO, PERMISSOES, type Permissao } from "@/lib/permissoes";
+import { FROTA_GERAL, GRUPOS_PERMISSAO, PERMISSOES, type Permissao } from "@/lib/permissoes";
 import {
   PermissoesPainel,
   permissoesDe,
@@ -273,7 +273,7 @@ function PorPermissao({
     >();
     for (const p of acesso.dados.permissoes) {
       const u = visiveis.get(p.profileId);
-      if (!u || p.permissao === "frota_geral") continue;
+      if (!u || p.permissao === FROTA_GERAL) continue;
       const l = m.get(p.permissao) ?? [];
       l.push({ u, por: p.concedidaPor, em: p.criadoEm });
       m.set(p.permissao, l);

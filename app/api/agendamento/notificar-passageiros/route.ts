@@ -91,7 +91,7 @@ export async function POST(req: Request) {
     !ehDono &&
     !(await podeAlgumaNoVeiculo(
       ator.profileId,
-      ["reservas_editar", "reservas_aprovar", "reservas_por_outro"],
+      ["frota.reservas_editar", "frota.reservas_aprovar", "frota.reservas_por_outro"],
       reserva.veiculo_id,
     ))
   ) {

@@ -71,7 +71,7 @@ export async function POST(req: Request) {
     !ehDono &&
     !(await podeAlgumaNoVeiculo(
       ator.profileId,
-      ["reservas_editar", "reservas_aprovar"],
+      ["frota.reservas_editar", "frota.reservas_aprovar"],
       reserva.veiculo_id,
     ))
   ) {
@@ -109,13 +109,13 @@ export async function POST(req: Request) {
   //     histórico — migration 0027).
   if (
     !ehMaster &&
-    !(await podeNoVeiculo(ator.profileId, "reservas_editar", reserva.veiculo_id))
+    !(await podeNoVeiculo(ator.profileId, "frota.reservas_editar", reserva.veiculo_id))
   ) {
     const horarioChegou = new Date(reserva.inicio).getTime() <= Date.now();
     const podeComoDono = ehDono && !horarioChegou;
     const podeComoAprovador =
       reserva.status === "pendente" &&
-      (await podeNoVeiculo(ator.profileId, "reservas_aprovar", reserva.veiculo_id));
+      (await podeNoVeiculo(ator.profileId, "frota.reservas_aprovar", reserva.veiculo_id));
     if (!podeComoDono && !podeComoAprovador) {
       return NextResponse.json(
         {

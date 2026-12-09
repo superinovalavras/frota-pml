@@ -20,7 +20,7 @@ export function useReservasParaAprovar(): Agendamento[] {
     return agendamentos.filter((a) => {
       if (a.status !== "pendente") return false;
       const v = porId.get(a.veiculoId);
-      return !!v && podeNoVeiculo("reservas_aprovar", v);
+      return !!v && podeNoVeiculo("frota.reservas_aprovar", v);
     });
   }, [agendamentos, veiculos, podeNoVeiculo]);
 }

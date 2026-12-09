@@ -13,7 +13,8 @@ import {
   GRUPOS_PERMISSAO,
   MOTIVO_HISTORICO,
   PACOTE_GESTOR_FROTA,
-  ROTULO_PERMISSAO,
+  FROTA_GERAL,
+  rotuloPermissao,
   type Permissao,
   type PermissaoHistorico,
 } from "@/lib/permissoes";
@@ -43,7 +44,7 @@ export function usePodeConceder() {
       if (!acesso.gereUnidade(alvo.secretariaId, alvo.superintendenciaId)) {
         return false;
       }
-      if (perm === "comunicados") {
+      if (perm === "nucleo.comunicados") {
         return acesso.gereUnidade(alvo.secretariaId, null);
       }
       return true;
@@ -59,7 +60,7 @@ export function permissoesDe(
 ): Set<string> {
   return new Set(
     linhas
-      .filter((p) => p.profileId === pessoaId && p.permissao !== "frota_geral")
+      .filter((p) => p.profileId === pessoaId && p.permissao !== FROTA_GERAL)
       .map((p) => p.permissao),
   );
 }
@@ -232,7 +233,7 @@ export function PermissoesPainel({ pessoa }: { pessoa: Usuario }) {
                   >
                     {h.acao === "concedida" ? "Concedida" : "Retirada"}
                   </span>{" "}
-                  {ROTULO_PERMISSAO[h.permissao] ?? h.permissao}
+                  {rotuloPermissao(h.permissao)}
                   <p className="text-xs text-muted-foreground">
                     {fmtData(h.em)} · por {nomeDe(h.feitoPor)}
                     {motivo ? ` · ${motivo}` : ""}

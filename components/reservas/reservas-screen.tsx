@@ -37,7 +37,7 @@ export function ReservasScreen() {
 
   // Quem não aprova nada (nem Master, nem frota geral, nem responsável ou
   // permissão avulsa) começa vendo só as próprias reservas.
-  const aprovaAlgo = ehMaster || frotaGeral || temAlguma("reservas_aprovar");
+  const aprovaAlgo = ehMaster || frotaGeral || temAlguma("frota.reservas_aprovar");
   const soMinhas = pronto && !aprovaAlgo;
   const chaveVisao = pronto ? (soMinhas ? "minhas" : "todas") : "carregando";
 

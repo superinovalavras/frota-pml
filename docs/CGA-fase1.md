@@ -14,7 +14,7 @@
 | `permissoes_usuario` (permissão + unidade + quem concedeu) | sim | ganha `pacote_id` | chaves ganham prefixo (ver §3) |
 | `permissoes_historico` | sim | não | vira a auditoria geral na Fase 4 |
 | funções `pode()`, `pode_conceder()`, `gere_unidade()`, cascatas de limpeza | sim | `pode()` passa a aceitar chave nova e antiga | o resto da RLS fica intacto |
-| `lib/permissoes.ts` (catálogo no código) | — | passa a ler o catálogo do banco | |
+| `lib/permissoes.ts` (catálogo no código) | sim | chaves com prefixo; traduz as antigas (`chavePermissao`) | espelha `permissoes_catalogo`; ler do banco fica para a 1c |
 | login por CPF/MASP/e-mail, senha provisória, desativar | sim | não | já é o "login único" |
 | `master` e `frota_geral` | sim | não | Master = Administração geral; frota geral = permissão da Frota |
 
@@ -68,7 +68,7 @@ O pacote só liga o que é de módulo ligado para a secretaria da pessoa.
 | **1c. Quadro de permissões** | aba Permissões por área, pacotes como botões no topo, resumo em português ("Maria pode…"), só áreas de módulos ligados | sim, tela nova para gestores |
 | **1d. Cara de CGA** | nome e visual CGA, barra superior de ferramentas (Início · Frota, os outros aparecem quando ligados), tela de módulos por secretaria para o Master | sim, visual |
 
-**Nesta conversa:** a parte **1a**, testada no banco local com os perfis de teste. Nada vai para produção
+**Feito:** 1a (0031) e 1b (código + 0032). Os dois, testados no banco local com os perfis de teste. Nada vai para produção
 nem para o GitHub sem você conferir.
 
 ## 6. Ordem para publicar (quando você mandar)

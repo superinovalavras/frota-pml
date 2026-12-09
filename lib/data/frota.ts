@@ -17,7 +17,13 @@ import type {
   Usuario,
   Veiculo,
 } from "@/lib/mock/types";
-import type { PermissaoHistorico, PermissaoUsuario } from "@/lib/permissoes";
+import {
+  FROTA_GERAL,
+  chavePermissao,
+  formasDaChave,
+  type PermissaoHistorico,
+  type PermissaoUsuario,
+} from "@/lib/permissoes";
 import {
   unidadeResponsavelFromRow,
   agendamentoFromRow,
@@ -127,7 +133,7 @@ export async function listarPermissoes(): Promise<PermissaoUsuario[]> {
   return check(data, error, "listarPermissoes").map((r) => ({
     id: r.id,
     profileId: r.profile_id,
-    permissao: r.permissao,
+    permissao: chavePermissao(r.permissao),
     concedidaPor: r.concedida_por,
     secretariaId: r.secretaria_id,
     superintendenciaId: r.superintendencia_id,
@@ -143,8 +149,11 @@ export async function definirPermissao(
 ): Promise<void> {
   const tabela = supabaseBrowser().from("permissoes_usuario");
   const { error } = ativo
-    ? await tabela.insert({ profile_id: profileId, permissao })
-    : await tabela.delete().eq("profile_id", profileId).eq("permissao", permissao);
+    ? await tabela.insert({ profile_id: profileId, permissao: chavePermissao(permissao) })
+    : await tabela
+        .delete()
+        .eq("profile_id", profileId)
+        .in("permissao", formasDaChave(permissao));
   if (error) throw new Error(`definirPermissao: ${error.message}`);
 }
 
@@ -152,7 +161,7 @@ export async function definirFrotaGeral(
   profileId: string,
   ativo: boolean,
 ): Promise<void> {
-  return definirPermissao(profileId, "frota_geral", ativo);
+  return definirPermissao(profileId, FROTA_GERAL, ativo);
 }
 
 /** Histórico de concessões/remoções de uma pessoa (mais recentes primeiro). */
@@ -168,7 +177,7 @@ export async function listarHistoricoPermissoes(
   return check(data, error, "listarHistoricoPermissoes").map((r) => ({
     id: r.id,
     profileId: r.profile_id,
-    permissao: r.permissao,
+    permissao: chavePermissao(r.permissao),
     acao: r.acao,
     motivo: r.motivo,
     feitoPor: r.feito_por,

@@ -86,7 +86,7 @@ export function AgendamentoForm({
             (u) =>
               u.id === usuarioAtual.id ||
               (u.ativo !== false &&
-                acesso.pode("reservas_por_outro", u.secretariaId, u.superintendenciaId)),
+                acesso.pode("frota.reservas_por_outro", u.secretariaId, u.superintendenciaId)),
           ),
     [ehMaster, usuarios, usuarioAtual.id, acesso],
   );
@@ -246,7 +246,7 @@ export function AgendamentoForm({
     if (usuarioAtual.perfil === "master") return true;
     if (solicitante.hierarquia >= conflitoSolicitante.hierarquia) return false;
     if (usuarioAtual.id === solicitante.id) return true;
-    if (veiculo && acesso.podeNoVeiculo("reservas_editar", veiculo)) return true;
+    if (veiculo && acesso.podeNoVeiculo("frota.reservas_editar", veiculo)) return true;
     return false;
   }, [
     editando,

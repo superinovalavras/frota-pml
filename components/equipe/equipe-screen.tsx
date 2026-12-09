@@ -81,9 +81,9 @@ const FILTROS: { id: FiltroRapido; rotulo: string }[] = [
  * Permissões é dos responsáveis: liga/desliga permissões e mostra histórico.
  */
 const PERMS_PESSOAS: Permissao[] = [
-  "pessoas_cadastrar",
-  "pessoas_editar",
-  "pessoas_desativar",
+  "nucleo.pessoas_cadastrar",
+  "nucleo.pessoas_editar",
+  "nucleo.pessoas_desativar",
 ];
 
 export function EquipeScreen() {
@@ -178,7 +178,7 @@ export function EquipeScreen() {
   );
   const mostraAbaPermissoes = acesso.ehMaster || acesso.ehResponsavel;
   const podeCadastrar =
-    acesso.ehMaster || acesso.temAlguma("pessoas_cadastrar");
+    acesso.ehMaster || acesso.temAlguma("nucleo.pessoas_cadastrar");
 
   // A ficha segue a pessoa na lista atual (recarregar atualiza os dados).
   const ficha = fichaId ? (todos.find((u) => u.id === fichaId) ?? null) : null;
@@ -618,9 +618,9 @@ export function EquipeScreen() {
         acoes={
           ficha
             ? {
-                podeEditar: podeNaPessoa(ficha, "pessoas_editar"),
+                podeEditar: podeNaPessoa(ficha, "nucleo.pessoas_editar"),
                 podeAtivar:
-                  podeNaPessoa(ficha, "pessoas_desativar") &&
+                  podeNaPessoa(ficha, "nucleo.pessoas_desativar") &&
                   ficha.id !== eu.id,
                 podeConceder: podeConceder(ficha),
                 podeExcluir: acesso.ehMaster,

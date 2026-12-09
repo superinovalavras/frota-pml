@@ -58,9 +58,9 @@ export function SuperintendenciaForm({
     ? todosOrgaos
     : todosOrgaos.filter(
         (o) =>
-          acesso.pode("unidades_editar", o.id, null) ||
+          acesso.pode("nucleo.unidades_editar", o.id, null) ||
           acesso.dados.superintendencias.some(
-            (x) => x.secretariaId === o.id && acesso.pode("unidades_editar", o.id, x.id),
+            (x) => x.secretariaId === o.id && acesso.pode("nucleo.unidades_editar", o.id, x.id),
           ),
       );
   const { salvar, superintendencias } = useSuperintendencias();
@@ -98,9 +98,9 @@ export function SuperintendenciaForm({
     : new Set<string>();
   const opcoesAcima = emOrdemDeArvore(superintendencias, secretariaId).filter(
     ({ s }) =>
-      !proibidas.has(s.id) && acesso.pode("unidades_editar", secretariaId, s.id),
+      !proibidas.has(s.id) && acesso.pode("nucleo.unidades_editar", secretariaId, s.id),
   );
-  const podeRaiz = acesso.pode("unidades_editar", secretariaId, null);
+  const podeRaiz = acesso.pode("nucleo.unidades_editar", secretariaId, null);
 
   function aoSalvar() {
     setErro(null);

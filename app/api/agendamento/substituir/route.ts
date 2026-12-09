@@ -257,7 +257,7 @@ export async function POST(req: Request) {
     const ehDono = ator.profileId === novo.solicitanteId;
     if (
       !ehDono &&
-      !(await podeNoVeiculo(ator.profileId, "reservas_editar", veiculo.id))
+      !(await podeNoVeiculo(ator.profileId, "frota.reservas_editar", veiculo.id))
     ) {
       return NextResponse.json(
         { erro: "Sem permissão para criar essa reserva em nome de outro." },

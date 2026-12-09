@@ -231,10 +231,10 @@ export function RelatoriosScreen() {
   );
 
   // Responsável por alguma unidade ou permissão avulsa "relatórios" (0023).
-  const temEquipe = acesso.temAlguma("relatorios");
+  const temEquipe = acesso.temAlguma("frota.relatorios");
   const podeFrota = acesso.frotaGeral || temEquipe;
   const podeRel = (sec: string, sup: string | null) =>
-    acesso.pode("relatorios", sec, sup);
+    acesso.pode("frota.relatorios", sec, sup);
 
   const [visao, setVisao] = useState<Visao>(podeFrota ? "frota" : "equipe");
   const [periodo, setPeriodo] = useState<Periodo>("mes");
@@ -277,7 +277,7 @@ export function RelatoriosScreen() {
       veiculos.filter(
         (v) =>
           acesso.frotaGeral ||
-          acesso.pode("relatorios", v.secretariaId, v.superintendenciaId),
+          acesso.pode("frota.relatorios", v.secretariaId, v.superintendenciaId),
       ),
     [veiculos, acesso],
   );
@@ -286,7 +286,7 @@ export function RelatoriosScreen() {
       usuarios.filter(
         (u) =>
           u.id === usuario.id ||
-          acesso.pode("relatorios", u.secretariaId, u.superintendenciaId),
+          acesso.pode("frota.relatorios", u.secretariaId, u.superintendenciaId),
       ),
     [usuarios, acesso, usuario.id],
   );
@@ -323,7 +323,7 @@ export function RelatoriosScreen() {
       );
     }
     return opcoesDeUnidade(orgaos, superintendencias, (sec, sup) =>
-      acesso.pode("relatorios", sec, sup),
+      acesso.pode("frota.relatorios", sec, sup),
     );
   }, [visao, geridos, fSecretaria, orgaos, superintendencias, acesso]);
 

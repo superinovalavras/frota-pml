@@ -5,6 +5,7 @@ import { criarSupabaseAdmin, criarSupabaseServer } from "@/lib/supabase/server";
 import { usuarioToRow } from "@/lib/data/mappers";
 import type { Database } from "@/lib/supabase/types";
 import type { Usuario } from "@/lib/mock/types";
+import { FROTA_GERAL, formasDaChave } from "@/lib/permissoes";
 import {
   gerarSenhaProvisoria,
   MARCA_TROCAR_SENHA,
@@ -83,7 +84,7 @@ async function gereUnidade(
 const SEM_PERMISSAO_PESSOA =
   "Você só pode alterar pessoas das unidades pelas quais é responsável.";
 
-type PermPessoa = "pessoas_cadastrar" | "pessoas_editar" | "pessoas_desativar";
+type PermPessoa = "nucleo.pessoas_cadastrar" | "nucleo.pessoas_editar" | "nucleo.pessoas_desativar";
 
 /** Permissão avulsa para a unidade (migration 0023). Erro = não. */
 async function temPermissaoNaUnidade(
@@ -167,7 +168,7 @@ async function acessoAPessoa(
     .from("permissoes_usuario")
     .select("profile_id")
     .eq("profile_id", alvo.id)
-    .eq("permissao", "frota_geral")
+    .in("permissao", formasDaChave(FROTA_GERAL))
     .limit(1);
   if (frota && frota.length > 0) {
     return "Só o Master altera quem tem a gestão da frota geral.";
@@ -209,7 +210,7 @@ async function podeMexerEmPessoa(
   aut: Autorizado,
   alvo: AlvoPessoa,
 ): Promise<string | null> {
-  const r = await acessoAPessoa(aut, alvo, "pessoas_editar");
+  const r = await acessoAPessoa(aut, alvo, "nucleo.pessoas_editar");
   return r === "gestor" || r === "permissao" ? null : r;
 }
 
@@ -255,7 +256,7 @@ export async function salvarUsuarioAdmin(
   // ele não dá funções de Master nem de Portaria. Quem só tem a permissão
   // avulsa (cadastrar/editar pessoas) tem ainda os limites da fase 3.
   if (!aut.master) {
-    const perm: PermPessoa = existente ? "pessoas_editar" : "pessoas_cadastrar";
+    const perm: PermPessoa = existente ? "nucleo.pessoas_editar" : "nucleo.pessoas_cadastrar";
     let soPermissao = !existente;
     if (existente) {
       const r = await acessoAPessoa(aut, existente, perm);
@@ -421,7 +422,7 @@ export async function definirAtivoUsuario(
     .eq("id", usuarioId)
     .maybeSingle();
   if (!alvo) return { ok: false, erro: "Usuário não encontrado." };
-  const r = await acessoAPessoa(aut, alvo, "pessoas_desativar");
+  const r = await acessoAPessoa(aut, alvo, "nucleo.pessoas_desativar");
   if (r !== "gestor" && r !== "permissao") return { ok: false, erro: r };
 
   if (alvo.auth_user_id) {

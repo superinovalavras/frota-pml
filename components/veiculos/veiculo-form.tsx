@@ -77,15 +77,15 @@ export function VeiculoForm({ veiculo, modo, onClose }: Props) {
   // só veem (modo leitura). A RLS do banco aplica a mesma regra.
   const noVeiculo = (perm: Permissao) =>
     modo === "editar" && !!veiculo && acesso.podeNoVeiculo(perm, veiculo);
-  const podeGerenciarManutencao = noVeiculo("veiculos_manutencao");
+  const podeGerenciarManutencao = noVeiculo("frota.veiculos_manutencao");
   const podeEditar =
     modo === "editar"
-      ? noVeiculo("veiculos_editar")
-      : acesso.frotaGeral || acesso.temAlguma("veiculos_editar");
+      ? noVeiculo("frota.veiculos_editar")
+      : acesso.frotaGeral || acesso.temAlguma("frota.veiculos_editar");
   const podeCompartilhar =
-    modo === "editar" ? noVeiculo("veiculos_compartilhar") : podeEditar;
+    modo === "editar" ? noVeiculo("frota.veiculos_compartilhar") : podeEditar;
   const podeStatus = podeEditar || podeGerenciarManutencao;
-  const podeExcluir = noVeiculo("veiculos_excluir");
+  const podeExcluir = noVeiculo("frota.veiculos_excluir");
   const podeSalvar = podeEditar || podeCompartilhar || podeStatus;
   // Trocar a secretaria dona é só da frota geral: cada secretaria mexe só no que é dela.
   const podeTrocarDono = acesso.frotaGeral;
@@ -112,10 +112,10 @@ export function VeiculoForm({ veiculo, modo, onClose }: Props) {
   const outrasSecretarias = orgaos.filter((o) => o.id !== secretariaDono);
   // Unidades onde o veículo pode ficar: as que a pessoa gere (todas, para a frota geral).
   const raizPermitida =
-    acesso.frotaGeral || acesso.pode("veiculos_editar", secretariaDono, null);
+    acesso.frotaGeral || acesso.pode("frota.veiculos_editar", secretariaDono, null);
   const opcoesUnidade = emOrdemDeArvore(superintendencias, secretariaDono).filter(
     ({ s }) =>
-      acesso.frotaGeral || acesso.pode("veiculos_editar", secretariaDono, s.id),
+      acesso.frotaGeral || acesso.pode("frota.veiculos_editar", secretariaDono, s.id),
   );
   const donoFiltrado = orgaos.filter((o) => {
     if (!podeTrocarDono && o.id !== secretariaDono) return false;
@@ -165,10 +165,10 @@ export function VeiculoForm({ veiculo, modo, onClose }: Props) {
       // Padrão: frota geral da secretaria, se a pessoa puder; senão a
       // primeira unidade que ela gere.
       setUnidade(
-        acesso.frotaGeral || acesso.pode("veiculos_editar", secretaria.id, null)
+        acesso.frotaGeral || acesso.pode("frota.veiculos_editar", secretaria.id, null)
           ? RAIZ
           : (emOrdemDeArvore(superintendencias, secretaria.id).find(({ s }) =>
-              acesso.pode("veiculos_editar", secretaria.id, s.id),
+              acesso.pode("frota.veiculos_editar", secretaria.id, s.id),
             )?.s.id ?? RAIZ),
       );
       setFiltroDono("");
