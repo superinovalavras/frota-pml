@@ -11,7 +11,11 @@
  *                           LVRS_SERVICE_ROLE_KEY            ou
  *                           LVRS_ANON_KEY + LVRS_EMAIL + LVRS_SENHA (membro da equipe)
  *
- * Destino: SPRINT_DESTINO_DB_URL ou --banco <url>; sem isso, o banco local
+ *                         (URL e chave anon também saem do .env.local da plataforma:
+ *                          VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY)
+ *
+ * Destino: --banco <url>, SPRINT_DESTINO_DB_URL ou SUPABASE_DB_URL (o do
+ * .env.local da CGA); sem nada disso, o banco local
  * (supabase start). Banco que não é local só com --producao.
  *
  * Obrigatório: --gestores email1,email2 (os gestores da sprint; os nomes não
@@ -47,7 +51,7 @@ const GESTORES = (opt("--gestores") ?? "")
   .map((e) => e.trim().toLowerCase())
   .filter(Boolean);
 const LOCAL = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
-const BANCO = opt("--banco") ?? process.env.SPRINT_DESTINO_DB_URL ?? LOCAL;
+const BANCO = opt("--banco") ?? process.env.SPRINT_DESTINO_DB_URL ?? process.env.SUPABASE_DB_URL ?? LOCAL;
 
 function parar(msg) {
   console.error(`ERRO: ${msg}`);
@@ -93,15 +97,17 @@ async function lerFonte() {
     return { pessoas: j.pessoas ?? [], tarefas: j.tarefas ?? [], config: j.config ?? [] };
   }
   const { createClient } = await import("@supabase/supabase-js");
-  const url = process.env.LVRS_SUPABASE_URL;
+  // Aceita os nomes do .env.local da superinova-plataforma (VITE_*).
+  const url = process.env.LVRS_SUPABASE_URL ?? process.env.VITE_SUPABASE_URL;
+  const anon = process.env.LVRS_ANON_KEY ?? process.env.VITE_SUPABASE_ANON_KEY;
   if (!url) parar("defina LVRS_SUPABASE_URL.");
   let sb;
   if (process.env.LVRS_SERVICE_ROLE_KEY) {
     sb = createClient(url, process.env.LVRS_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
   } else {
-    const { LVRS_ANON_KEY, LVRS_EMAIL, LVRS_SENHA } = process.env;
-    if (!LVRS_ANON_KEY || !LVRS_EMAIL || !LVRS_SENHA) parar("defina LVRS_SERVICE_ROLE_KEY, ou LVRS_ANON_KEY + LVRS_EMAIL + LVRS_SENHA.");
-    sb = createClient(url, LVRS_ANON_KEY, { auth: { persistSession: false } });
+    const { LVRS_EMAIL, LVRS_SENHA } = process.env;
+    if (!anon || !LVRS_EMAIL || !LVRS_SENHA) parar("defina LVRS_SERVICE_ROLE_KEY, ou LVRS_ANON_KEY + LVRS_EMAIL + LVRS_SENHA.");
+    sb = createClient(url, anon, { auth: { persistSession: false } });
     const { error } = await sb.auth.signInWithPassword({ email: LVRS_EMAIL, password: LVRS_SENHA });
     if (error) parar(`login no LVRS: ${error.message}`);
   }
