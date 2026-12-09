@@ -73,9 +73,10 @@ export function ModulosTab() {
         unidade, vale para ela e para as de baixo. Pessoas, unidades,
         permissões e avisos valem para todas.
       </p>
-      <Card className="gap-0 overflow-x-auto p-0">
+      {/* Rola dentro do cartão para o cabeçalho (nomes dos módulos) ficar sempre à vista. */}
+      <Card className="max-h-[calc(100dvh-14rem)] min-h-80 gap-0 overflow-auto p-0">
         <table className="w-full text-sm">
-          <thead className="bg-muted/50 text-left">
+          <thead className="sticky top-0 z-10 bg-muted text-left shadow-[0_1px_0_var(--border)]">
             <tr>
               <th className="px-4 py-2.5 font-semibold">Secretaria</th>
               {modulos.map((m) => (
