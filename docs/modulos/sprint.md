@@ -285,4 +285,11 @@ Testada no banco local: do zero, rodando duas vezes e 40 checagens de permissão
   (variáveis de ambiente). Quem participa e não é gestor entra sem "pode abrir a semana".
 
 **Etapa 6:** `tsc`, `eslint` (só um aviso antigo em `comunicados-tab.tsx`) e `next build` passam.
-**Falta:** testar as telas no app local com os perfis de teste (`npm run dev:local`, porta 3001).
+Testado no app local (09/12) com os perfis de teste e a sprint trazida pelo script: Minhas sprints
+(gestor vê "Que você gere" e "Da sua secretaria"), quadro, tarefa nova só com o título, mover pelo
+botão, Acompanhar, Relatório (a planilha abre no Excel/openpyxl), Configurar e "Pode abrir a
+semana". O participante de outra secretaria (sem o módulo ligado lá) acha o item Sprint no menu,
+vê só Quadro e Lista e não vê "Criar sprint". No celular o quadro vira abas por coluna.
+
+**Próximo (fora deste trabalho, §7):** push e PR, rodar a importação na produção com os e-mails dos
+gestores e ligar o módulo na Superintendência.

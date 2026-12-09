@@ -188,7 +188,7 @@ function CartaoDaSprint({ c }: { c: CartaoSprint }) {
         )}
         <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
           <span>
-            <span className="font-semibold text-foreground tabular-nums">{c.abertas}</span> abertas
+            <span className="font-semibold text-foreground tabular-nums">{c.abertas}</span> {c.abertas === 1 ? "aberta" : "abertas"}
           </span>
           {c.atrasadas > 0 ? (
             <span className="inline-flex items-center gap-1 font-semibold text-destructive">

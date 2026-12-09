@@ -21,6 +21,8 @@ import {
   type Tarefa,
 } from "@/lib/sprint/dominio";
 import { AvatarPessoa, EtiquetaPrioridade, PontoCor } from "./comum";
+
+const pl = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 import { useSprint } from "./casca";
 
 /** Tela do gestor: o que importa primeiro, em ordem. */
@@ -138,7 +140,7 @@ export function AcompanharScreen() {
                 do combinado entregue ({entreguesSemana.length} de {compromisso})
               </span>
             </p>
-            <div className="flex h-3 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${entreguesSemana.length} entregues, ${noPrazo.length} no prazo, ${atrasadasSemana.length} atrasadas`}>
+            <div className="flex h-3 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${pl(entreguesSemana.length, "entregue", "entregues")}, ${noPrazo.length} no prazo, ${pl(atrasadasSemana.length, "atrasada", "atrasadas")}`}>
               {compromisso > 0 && (
                 <>
                   <div className="bg-primary" style={{ width: `${(entreguesSemana.length / compromisso) * 100}%` }} />
@@ -148,9 +150,9 @@ export function AcompanharScreen() {
               )}
             </div>
             <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
-              <li className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-primary" />{entreguesSemana.length} entregues</li>
+              <li className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-primary" />{pl(entreguesSemana.length, "entregue", "entregues")}</li>
               <li className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-primary/30" />{noPrazo.length} no prazo</li>
-              <li className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-destructive" />{atrasadasSemana.length} atrasadas</li>
+              <li className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-destructive" />{pl(atrasadasSemana.length, "atrasada", "atrasadas")}</li>
             </ul>
           </>
         ) : (
@@ -233,8 +235,8 @@ export function AcompanharScreen() {
                   <span className={CLASSE_COR[x.tp.cor].barra} style={{ width: `${(x.entregues / maxTipo) * 100}%` }} />
                 </span>
                 <span className="text-sm text-muted-foreground tabular-nums">
-                  {x.abertas} abertas · <span className="font-semibold text-foreground">{x.entregues} entregues</span>
-                  {x.atrasadas > 0 && <span className="text-destructive"> · {x.atrasadas} atrasadas</span>}
+                  {pl(x.abertas, "aberta", "abertas")} · <span className="font-semibold text-foreground">{pl(x.entregues, "entregue", "entregues")}</span>
+                  {x.atrasadas > 0 && <span className="text-destructive"> · {pl(x.atrasadas, "atrasada", "atrasadas")}</span>}
                   {x.ultima && ` · última em ${curta(x.ultima)}`}
                 </span>
               </div>
