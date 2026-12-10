@@ -23,6 +23,12 @@
  * Opcional:    --nome "Sprint da Superintendência"
  *              --gravar     (sem isso, só mostra o que faria)
  *              --atualizar  (tarefa já trazida é sobrescrita pela da fonte)
+ *              --mapear "email@antigo=email@cga,Nome da Pessoa=email@cga"
+ *                           (quem tem outro e-mail, ou nenhum, na plataforma)
+ *
+ * Quem não for achado na CGA fica com o nome nas observações da tarefa
+ * ("Responsável na plataforma antiga: ..."). Sem semana na fonte, a sprint
+ * começa com a semana atual (segunda a segunda).
  *
  * Liga as pessoas pelo e-mail ao profiles da CGA; quem não for achado sai
  * numa lista, e a tarefa entra sem aquele responsável. Roda de novo sem
@@ -50,6 +56,15 @@ const GESTORES = (opt("--gestores") ?? "")
   .split(",")
   .map((e) => e.trim().toLowerCase())
   .filter(Boolean);
+// --mapear: chave = e-mail ou nome na plataforma (minúsculas, sem acento).
+const semAcento = (t) => String(t ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+const MAPA = new Map(
+  (opt("--mapear") ?? "")
+    .split(",")
+    .map((par) => par.split("="))
+    .filter((x) => x.length === 2 && x[0].trim() && x[1].trim())
+    .map(([a, b]) => [semAcento(a), b.trim().toLowerCase()]),
+);
 const LOCAL = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
 const BANCO = opt("--banco") ?? process.env.SPRINT_DESTINO_DB_URL ?? process.env.SUPABASE_DB_URL ?? LOCAL;
 
@@ -86,7 +101,16 @@ const TIPOS = [
   { antigo: "EXTRA", id: "extra", nome: "Extra", cor: "cinza", secao: "6. FORTALECIMENTO DO ECOSSISTEMA E RELACIONAMENTO INSTITUCIONAL" },
 ];
 const PRIORIDADE = { URGENTE: "urgente", ALTA: "alta", "MÉDIA": "media", MEDIA: "media", BAIXA: "baixa", IRRELEVANTE: "irrelevante" };
-const dataOk = (d) => (typeof d === "string" && /^\d{4}-\d{2}-\d{2}/.test(d) ? d.slice(0, 10) : null);
+// Data AAAA-MM-DD que existe de verdade (descarta 2026-02-30, ano 0202 etc.).
+const dataOk = (d) => {
+  if (typeof d !== "string" || !/^\d{4}-\d{2}-\d{2}/.test(d)) return null;
+  const x = d.slice(0, 10);
+  const ano = Number(x.slice(0, 4));
+  if (ano < 2000 || ano > 2100) return null;
+  const dt = new Date(x + "T12:00:00Z");
+  return !isNaN(dt) && dt.toISOString().slice(0, 10) === x ? x : null;
+};
+const momentoOk = (d) => (d && !isNaN(new Date(d)) && dataOk(new Date(d).toISOString()) ? d : null);
 
 // ---------------------------------------------------------------------
 // Fonte
@@ -152,9 +176,10 @@ await db.connect();
 
 try {
   // Pessoas → profiles pelo e-mail.
-  const emails = [
-    ...new Set([...fonte.pessoas.map((p) => (p.email ?? "").trim().toLowerCase()).filter(Boolean), ...GESTORES]),
-  ];
+  // E-mail da pessoa na CGA: o do --mapear (por e-mail ou nome) ou o mesmo da plataforma.
+  const emailCga = (p) =>
+    MAPA.get(semAcento(p.email)) ?? MAPA.get(semAcento(p.nome)) ?? (p.email ?? "").trim().toLowerCase();
+  const emails = [...new Set([...fonte.pessoas.map(emailCga).filter(Boolean), ...GESTORES])];
   const { rows: perfis } = await db.query(
     "select id, lower(email) as email, ativo, secretaria_id, superintendencia_id from public.profiles where lower(email) = any($1)",
     [emails],
@@ -163,7 +188,7 @@ try {
   const perfilDaPessoa = new Map();
   const naoAchadas = [];
   for (const p of fonte.pessoas) {
-    const pf = perfilDoEmail.get((p.email ?? "").trim().toLowerCase());
+    const pf = perfilDoEmail.get(emailCga(p));
     if (pf) perfilDaPessoa.set(p.id, pf.id);
     else naoAchadas.push(`${p.nome}${p.email ? ` <${p.email}>` : " (sem e-mail)"}${p.ativo === false ? " — inativa lá" : ""}`);
   }
@@ -184,17 +209,29 @@ try {
   // Tarefas
   const tarefas = [];
   const semResp = new Map();
+  const nomeAntigo = new Map(fonte.pessoas.map((p) => [p.id, p.nome]));
   for (const t of fonte.tarefas) {
     const status = t.status ?? "A fazer";
     const coluna = colunaDe.get(status) ?? (status === "Histórico" ? "concluido" : "afazer");
     const resp = [];
+    const fora = [];
     for (const r of t.responsaveis ?? []) {
       const pid = perfilDaPessoa.get(r);
       if (pid) resp.push(pid);
-      else semResp.set(r, (semResp.get(r) ?? 0) + 1);
+      else {
+        semResp.set(r, (semResp.get(r) ?? 0) + 1);
+        if (nomeAntigo.get(r)) fora.push(nomeAntigo.get(r));
+      }
     }
     const frente = (t.frente ?? "").trim();
-    const obs = [t.obs?.trim(), frente && frente !== "SMDEUI" ? `Frente: ${frente}` : ""].filter(Boolean).join("\n") || null;
+    const obs =
+      [
+        t.obs?.trim(),
+        frente && frente !== "SMDEUI" ? `Frente: ${frente}` : "",
+        fora.length ? `Responsável na plataforma antiga: ${fora.join(", ")}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n") || null;
     const inicio = dataOk(t.inicio), fim = dataOk(t.fim);
     tarefas.push({
       id_antigo: String(t.id),
@@ -209,27 +246,43 @@ try {
       concluido_em: dataOk(t.concluido_em),
       obs: obs?.slice(0, 4000) ?? null,
       conteudo: t.conteudo ? String(t.conteudo).slice(0, 20000) : null,
-      criada_em: t.criado_em ?? null,
-      atualizada_em: t.atualizado_em ?? t.criado_em ?? null,
+      criada_em: momentoOk(t.criado_em),
+      atualizada_em: momentoOk(t.atualizado_em) ?? momentoOk(t.criado_em),
     });
   }
 
-  const semanas = semanasAntigas
+  let semanas = semanasAntigas
     .map((s) => ({ inicio: dataOk(s.inicio), fim: dataOk(s.fim), aberta_em: s.aberta_em ?? null, aberta_por: perfilDaPessoa.get(s.aberta_por) ?? null }))
     .filter((s) => s.inicio && s.fim && s.fim >= s.inicio && (Date.parse(s.fim) - Date.parse(s.inicio)) / 864e5 <= 62);
+
+  // Sem semana na fonte: começa com a semana atual (segunda a segunda, em Lavras).
+  let semanaPadrao = false;
+  if (!semanas.length) {
+    const h = new Date(Date.now() - 3 * 3600e3);
+    h.setUTCDate(h.getUTCDate() - ((h.getUTCDay() + 6) % 7));
+    const ini = h.toISOString().slice(0, 10);
+    h.setUTCDate(h.getUTCDate() + 7);
+    semanas = [{ inicio: ini, fim: h.toISOString().slice(0, 10), aberta_em: null, aberta_por: null }];
+    semanaPadrao = true;
+  }
 
   // Resumo
   console.log(`Fonte: ${fonte.pessoas.length} pessoas, ${fonte.tarefas.length} tarefas, ${semanasAntigas.length} semanas.`);
   console.log(`Destino: ${ehLocal ? "banco local" : "banco NÃO local"} · sprint "${NOME}".`);
   console.log(`Participantes: ${participantes.size} (gestores: ${gestores.length}).`);
   console.log(`Tarefas: ${tarefas.length} (${tarefas.filter((t) => t.no_historico).length} no Histórico).`);
-  console.log(`Semanas válidas: ${semanas.length}.`);
+  console.log(
+    semanaPadrao
+      ? `Semanas: nenhuma na fonte; a sprint começa com a semana de ${semanas[0].inicio} a ${semanas[0].fim}.`
+      : `Semanas válidas: ${semanas.length}.`,
+  );
+  if (MAPA.size) console.log(`Mapeados pelo --mapear: ${MAPA.size}.`);
   if (naoAchadas.length) {
     console.log(`\nNão achadas na CGA pelo e-mail (${naoAchadas.length}) — as tarefas entram sem elas:`);
     for (const n of naoAchadas) console.log(`  - ${n}`);
   }
   const respSoltos = [...semResp.values()].reduce((a, b) => a + b, 0);
-  if (respSoltos) console.log(`\n${respSoltos} atribuições ficaram sem responsável (pessoa não achada).`);
+  if (respSoltos) console.log(`\n${respSoltos} atribuições ficaram sem responsável (pessoa não achada); o nome vai nas observações da tarefa.`);
 
   if (!GRAVAR) {
     console.log("\nNada gravado. Rode de novo com --gravar para gravar.");
@@ -283,8 +336,12 @@ try {
          inicio = excluded.inicio, fim = excluded.fim, concluido_em = excluded.concluido_em,
          obs = excluded.obs, conteudo = excluded.conteudo, atualizada_em = excluded.atualizada_em`
     : "do nothing";
+  const puladas = [];
   for (const t of tarefas) {
-    const r = await db.query(
+    await db.query("savepoint tarefa");
+    let r;
+    try {
+      r = await db.query(
       `insert into public.sprint_tarefas
          (sprint_id, id_antigo, titulo, coluna, no_historico, prioridade, tipo, responsaveis,
           inicio, fim, concluido_em, obs, conteudo, criada_em, atualizada_em)
@@ -294,15 +351,23 @@ try {
        returning (xmax = 0) as nova`,
       [sid, t.id_antigo, t.titulo, t.coluna, t.no_historico, t.prioridade, t.tipo, t.responsaveis,
         t.inicio, t.fim, t.concluido_em, t.obs, t.conteudo, t.criada_em, t.atualizada_em],
-    );
+      );
+      await db.query("release savepoint tarefa");
+    } catch (e) {
+      await db.query("rollback to savepoint tarefa");
+      puladas.push(`  - "${t.titulo.slice(0, 60)}" (id antigo ${t.id_antigo}): ${e.message}`);
+      continue;
+    }
     if (r.rows[0]?.nova) novas++;
     else if (r.rowCount) atualizadas++;
   }
   await db.query("commit");
-  console.log(`Gravado: ${novas} tarefas novas, ${atualizadas} atualizadas, ${tarefas.length - novas - atualizadas} já estavam lá; ${semanasNovas} semanas novas.`);
+  const jaLa = tarefas.length - novas - atualizadas - puladas.length;
+  console.log(`Gravado: ${novas} tarefas novas, ${atualizadas} atualizadas, ${jaLa} já estavam lá; ${semanasNovas} semanas novas.`);
+  if (puladas.length) console.log(`\nTarefas que deram erro e ficaram de fora (${puladas.length}):\n${puladas.join("\n")}`);
 } catch (e) {
   await db.query("rollback").catch(() => {});
-  console.error(`ERRO: ${e.message}`);
+  console.error(`ERRO (nada foi gravado): ${e.message}`);
   process.exitCode = 1;
 } finally {
   await db.end();
