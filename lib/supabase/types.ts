@@ -137,6 +137,55 @@ type PontoBatidaRow = {
   criada_em: string;
 };
 
+// Migration 0036 — módulo Sprint (colunas e tipos: jsonb, ver lib/sprint/dominio.ts).
+type SprintRow = {
+  id: string;
+  nome: string;
+  secretaria_id: string;
+  superintendencia_id: string | null;
+  colunas: unknown;
+  tipos: unknown;
+  arquivada_em: string | null;
+  criada_por: string | null;
+  criada_em: string;
+};
+type SprintParticipanteRow = {
+  sprint_id: string;
+  profile_id: string;
+  gestor: boolean;
+  abre_semana: boolean;
+  adicionado_por: string | null;
+  adicionado_em: string;
+};
+type SprintSemanaRow = {
+  id: string;
+  sprint_id: string;
+  inicio: string;
+  fim: string;
+  aberta_por: string | null;
+  aberta_em: string;
+};
+type SprintTarefaRow = {
+  id: string;
+  sprint_id: string;
+  titulo: string;
+  coluna: string;
+  prioridade: string | null;
+  tipo: string | null;
+  responsaveis: string[];
+  inicio: string | null;
+  fim: string | null;
+  concluido_em: string | null;
+  no_historico: boolean;
+  obs: string | null;
+  conteudo: string | null;
+  criada_por: string | null;
+  criada_em: string;
+  atualizada_por: string | null;
+  atualizada_em: string;
+  id_antigo: string | null;
+};
+
 type FuncaoRow = {
   id: string;
   nome: string;
@@ -358,6 +407,10 @@ export type Database = {
       pacotes: TableShape<PacoteRow>;
       pacote_permissoes: TableShape<PacotePermissaoRow>;
       ponto_batidas: TableShape<PontoBatidaRow>;
+      sprints: TableShape<SprintRow>;
+      sprint_participantes: TableShape<SprintParticipanteRow>;
+      sprint_semanas: TableShape<SprintSemanaRow>;
+      sprint_tarefas: TableShape<SprintTarefaRow>;
     };
     Views: {
       // View de leitura de usuários com CPF/MASP mascarados (migration 0010).
@@ -385,6 +438,27 @@ export type Database = {
         Args: { p_base: string; p_linhas: (string | number | boolean)[][]; p_dados_de?: string };
         Returns: number;
       };
+      // Migration 0036 — módulo Sprint.
+      sprint_minhas: { Args: Record<string, never>; Returns: unknown };
+      sprint_posso_criar: { Args: Record<string, never>; Returns: boolean };
+      sprint_pessoas: { Args: { sid: string }; Returns: unknown };
+      sprint_buscar_pessoas: { Args: { termo: string; so_minha_unidade?: boolean }; Returns: unknown };
+      sprint_criar: {
+        Args: {
+          p_nome: string;
+          p_colunas: unknown;
+          p_tipos: unknown;
+          p_participantes: string[];
+          p_inicio: string;
+          p_fim: string;
+        };
+        Returns: string;
+      };
+      sprint_abrir_semana: {
+        Args: { sid: string; p_inicio: string; p_fim: string; p_arquivar: boolean };
+        Returns: string;
+      };
+      sprint_arquivar_concluidas: { Args: { sid: string }; Returns: number };
       // Migration 0020 — só para o servidor (service role).
       gere_veiculo_de: { Args: { pid: string; vid: string }; Returns: boolean };
       veiculo_visivel_de: { Args: { pid: string; vid: string }; Returns: boolean };

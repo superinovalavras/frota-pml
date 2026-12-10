@@ -15,6 +15,7 @@ import {
   MapPin,
   Building2,
   Upload,
+  SquareKanban,
 } from "lucide-react";
 import type { Perfil } from "@/lib/mock/types";
 import type { Permissao } from "@/lib/permissoes";
@@ -37,6 +38,8 @@ export interface AcessoNav {
   comunicados: boolean;
   /** O módulo vale para a pessoa (ligado na secretaria ou na unidade dela). */
   moduloLigado: (modulo: string) => boolean;
+  /** Participa de alguma sprint (null = ainda conferindo). */
+  participaDeSprint: boolean | null;
 }
 
 /**
@@ -76,6 +79,11 @@ export interface NavItem {
   dependeDoAcesso?: boolean;
   /** Só aparece para quem tem este módulo ligado (o Master vê sempre). */
   modulo?: string;
+  /**
+   * Vale mesmo sem o módulo ligado na unidade da pessoa quando isto der
+   * true (ex.: o convidado de outra secretaria que participa de uma sprint).
+   */
+  semModuloSe?: (a: AcessoNav) => boolean | null;
   pode: (a: AcessoNav) => boolean;
 }
 
@@ -96,6 +104,18 @@ export const navItems: NavItem[] = [
     icon: Clock,
     bloco: "uso",
     app: "ponto",
+    pode: naoPortaria,
+  },
+  // Ferramenta de equipe principal: Sprint (docs/modulos/sprint.md). Vale
+  // para quem tem o módulo ligado (cria) e para quem participa de alguma.
+  {
+    href: "/sprint",
+    label: "Sprint",
+    icon: SquareKanban,
+    bloco: "ferramentas",
+    app: "cga",
+    modulo: "sprint",
+    semModuloSe: (a) => a.participaDeSprint,
     pode: naoPortaria,
   },
   // Ferramenta de equipe: Consultas da Sala Mineira (docs/modulos/consultas.md).
@@ -241,7 +261,14 @@ export const navItems: NavItem[] = [
 
 /** O item vale para esta pessoa (acesso e, se for de um módulo, módulo ligado)? */
 export function itemPermitido(item: NavItem, a: AcessoNav): boolean {
-  if (item.modulo && !a.ehMaster && !a.moduloLigado(item.modulo)) return false;
+  if (
+    item.modulo &&
+    !a.ehMaster &&
+    !a.moduloLigado(item.modulo) &&
+    !item.semModuloSe?.(a)
+  ) {
+    return false;
+  }
   return item.pode(a);
 }
 
