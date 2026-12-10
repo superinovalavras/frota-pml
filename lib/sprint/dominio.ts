@@ -8,6 +8,8 @@ export type PapelColuna = "ideias" | "normal" | "entregue";
 
 export type Coluna = { id: string; nome: string; cor: CorSprint; papel: PapelColuna };
 export type TipoAtividade = { id: string; nome: string; cor: CorSprint; secao?: string };
+/** Frente de trabalho. A primeira da lista da sprint é a padrão. */
+export type Frente = { id: string; nome: string; cor: CorSprint };
 
 export type Prioridade = "urgente" | "alta" | "media" | "baixa" | "irrelevante";
 
@@ -18,6 +20,7 @@ export type Tarefa = {
   coluna: string;
   prioridade: Prioridade | null;
   tipo: string | null;
+  frente: string | null;
   responsaveis: string[];
   inicio: string | null;
   fim: string | null;
@@ -38,6 +41,7 @@ export type Sprint = {
   superintendencia_id: string | null;
   colunas: Coluna[];
   tipos: TipoAtividade[];
+  frentes: Frente[];
   arquivada_em: string | null;
   criada_por: string | null;
   criada_em: string;

@@ -100,6 +100,14 @@ const TIPOS = [
   { antigo: "OKR 07 - Branding e Comunicação", id: "okr07", nome: "Comunicação", cor: "verde", secao: "7. COMUNICAÇÃO ESTRATÉGICA — VALE DOS IPÊS" },
   { antigo: "EXTRA", id: "extra", nome: "Extra", cor: "cinza", secao: "6. FORTALECIMENTO DO ECOSSISTEMA E RELACIONAMENTO INSTITUCIONAL" },
 ];
+// Frentes da plataforma (SMDEUI era a padrão: tarefa sem frente vira SMDEUI).
+const FRENTES = [
+  { antigo: "SMDEUI", id: "smdeui", nome: "SMDEUI", cor: "azul" },
+  { antigo: "SUBPRU", id: "subpru", nome: "SUBPRU", cor: "verde" },
+  { antigo: "LVRS+", id: "lvrs", nome: "LVRS+", cor: "roxo" },
+  { antigo: "Redesim+Livre", id: "redesim-livre", nome: "Redesim+Livre", cor: "laranja" },
+];
+const frenteDe = new Map(FRENTES.map((f) => [f.antigo, f.id]));
 const PRIORIDADE = { URGENTE: "urgente", ALTA: "alta", "MÉDIA": "media", MEDIA: "media", BAIXA: "baixa", IRRELEVANTE: "irrelevante" };
 // Data AAAA-MM-DD que existe de verdade (descarta 2026-02-30, ano 0202 etc.).
 const dataOk = (d) => {
@@ -223,11 +231,12 @@ try {
         if (nomeAntigo.get(r)) fora.push(nomeAntigo.get(r));
       }
     }
-    const frente = (t.frente ?? "").trim();
+    const frenteAntiga = (t.frente ?? "").trim() || "SMDEUI";
+    const frente = frenteDe.get(frenteAntiga) ?? null;
     const obs =
       [
         t.obs?.trim(),
-        frente && frente !== "SMDEUI" ? `Frente: ${frente}` : "",
+        frente ? "" : `Frente: ${frenteAntiga}`,
         fora.length ? `Responsável na plataforma antiga: ${fora.join(", ")}` : "",
       ]
         .filter(Boolean)
@@ -240,6 +249,7 @@ try {
       no_historico: status === "Histórico",
       prioridade: PRIORIDADE[(t.prioridade ?? "").toUpperCase()] ?? null,
       tipo: tipoDe.get(t.okr) ?? null,
+      frente,
       responsaveis: [...new Set(resp)],
       inicio: inicio && fim && fim < inicio ? fim : inicio,
       fim: inicio && fim && fim < inicio ? inicio : fim,
@@ -295,9 +305,10 @@ try {
   let sid = rows[0]?.id;
   if (!sid) {
     ({ rows } = await db.query(
-      `insert into public.sprints (nome, secretaria_id, superintendencia_id, colunas, tipos, criada_por)
-       values ($1, $2, $3, $4, $5, $6) returning id`,
-      [NOME, dono.secretaria_id, dono.superintendencia_id, JSON.stringify(colunas), JSON.stringify(tipos), dono.id],
+      `insert into public.sprints (nome, secretaria_id, superintendencia_id, colunas, tipos, frentes, criada_por)
+       values ($1, $2, $3, $4, $5, $6, $7) returning id`,
+      [NOME, dono.secretaria_id, dono.superintendencia_id, JSON.stringify(colunas), JSON.stringify(tipos),
+        JSON.stringify(FRENTES.map((f) => ({ id: f.id, nome: f.nome, cor: f.cor }))), dono.id],
     ));
     sid = rows[0].id;
     console.log(`\nSprint criada (${sid}).`);
@@ -332,7 +343,7 @@ try {
   let novas = 0, atualizadas = 0;
   const conflito = ATUALIZAR
     ? `do update set titulo = excluded.titulo, coluna = excluded.coluna, no_historico = excluded.no_historico,
-         prioridade = excluded.prioridade, tipo = excluded.tipo, responsaveis = excluded.responsaveis,
+         prioridade = excluded.prioridade, tipo = excluded.tipo, frente = excluded.frente, responsaveis = excluded.responsaveis,
          inicio = excluded.inicio, fim = excluded.fim, concluido_em = excluded.concluido_em,
          obs = excluded.obs, conteudo = excluded.conteudo, atualizada_em = excluded.atualizada_em`
     : "do nothing";
@@ -343,13 +354,13 @@ try {
     try {
       r = await db.query(
       `insert into public.sprint_tarefas
-         (sprint_id, id_antigo, titulo, coluna, no_historico, prioridade, tipo, responsaveis,
+         (sprint_id, id_antigo, titulo, coluna, no_historico, prioridade, tipo, frente, responsaveis,
           inicio, fim, concluido_em, obs, conteudo, criada_em, atualizada_em)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
-               coalesce($14::timestamptz, now()), coalesce($15::timestamptz, now()))
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,
+               coalesce($15::timestamptz, now()), coalesce($16::timestamptz, now()))
        on conflict (sprint_id, id_antigo) where id_antigo is not null ${conflito}
        returning (xmax = 0) as nova`,
-      [sid, t.id_antigo, t.titulo, t.coluna, t.no_historico, t.prioridade, t.tipo, t.responsaveis,
+      [sid, t.id_antigo, t.titulo, t.coluna, t.no_historico, t.prioridade, t.tipo, t.frente, t.responsaveis,
         t.inicio, t.fim, t.concluido_em, t.obs, t.conteudo, t.criada_em, t.atualizada_em],
       );
       await db.query("release savepoint tarefa");

@@ -7,7 +7,7 @@ import { NOME_PRIORIDADE, PRIORIDADES, normalizar, textoSimples, type Prioridade
 import { AvatarPessoa, classeCampoSprint } from "./comum";
 import { useSprint } from "./casca";
 
-export type Filtros = { pessoa: string | null; busca: string; prioridade: Prioridade | ""; tipo: string };
+export type Filtros = { pessoa: string | null; busca: string; prioridade: Prioridade | ""; tipo: string; frente: string };
 
 const chave = (sprintId: string) => `sprint-filtro-pessoa:${sprintId}`;
 
@@ -19,6 +19,7 @@ export function useFiltros() {
     busca: "",
     prioridade: "",
     tipo: "",
+    frente: "",
   }));
   const mudar = (patch: Partial<Filtros>) =>
     setF((x) => {
@@ -37,13 +38,14 @@ export function useFiltros() {
     if (f.pessoa && !t.responsaveis.includes(f.pessoa)) return false;
     if (f.prioridade && t.prioridade !== f.prioridade) return false;
     if (f.tipo && (f.tipo === "__sem" ? !!t.tipo : t.tipo !== f.tipo)) return false;
+    if (f.frente && (f.frente === "__sem" ? !!t.frente : t.frente !== f.frente)) return false;
     if (f.busca.trim()) {
       const b = normalizar(f.busca);
       if (!normalizar(`${t.titulo} ${t.obs ?? ""} ${textoSimples(t.conteudo)}`).includes(b)) return false;
     }
     return true;
   };
-  const algum = !!(f.pessoa || f.busca.trim() || f.prioridade || f.tipo);
+  const algum = !!(f.pessoa || f.busca.trim() || f.prioridade || f.tipo || f.frente);
   return { f, mudar, passa, algum };
 }
 
@@ -108,10 +110,26 @@ export function BarraFiltros({ filtros }: { filtros: ReturnType<typeof useFiltro
             <option value="__sem">Sem tipo</option>
           </select>
         )}
+        {sprint.frentes.length > 1 && (
+          <select
+            aria-label="Frente"
+            value={f.frente}
+            onChange={(e) => mudar({ frente: e.target.value })}
+            className={cn(classeCampoSprint, "h-10 w-auto max-w-56 text-[0.9375rem]")}
+          >
+            <option value="">Toda frente</option>
+            {sprint.frentes.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.nome}
+              </option>
+            ))}
+            <option value="__sem">Sem frente</option>
+          </select>
+        )}
         {algum && (
           <button
             type="button"
-            onClick={() => mudar({ pessoa: null, busca: "", prioridade: "", tipo: "" })}
+            onClick={() => mudar({ pessoa: null, busca: "", prioridade: "", tipo: "", frente: "" })}
             className="inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
           >
             <X aria-hidden className="size-4" />

@@ -140,6 +140,7 @@ const normalizarSprint = (s: Sprint): Sprint => ({
   ...s,
   colunas: (s.colunas ?? []).map((c) => ({ ...c, cor: corValida(c.cor) })),
   tipos: (s.tipos ?? []).map((t) => ({ ...t, cor: corValida(t.cor) })),
+  frentes: (s.frentes ?? []).map((f) => ({ ...f, cor: corValida(f.cor) })),
 });
 
 /** Tudo de uma sprint numa leva (null = não existe ou a pessoa não vê). */
@@ -168,7 +169,7 @@ export async function carregarSprint(id: string): Promise<DadosSprint | null> {
 
 export type CamposTarefa = Pick<
   Tarefa,
-  "titulo" | "coluna" | "prioridade" | "tipo" | "responsaveis" | "inicio" | "fim" | "obs" | "conteudo"
+  "titulo" | "coluna" | "prioridade" | "tipo" | "frente" | "responsaveis" | "inicio" | "fim" | "obs" | "conteudo"
 >;
 
 export async function criarTarefa(sprintId: string, campos: CamposTarefa): Promise<Tarefa> {
@@ -214,7 +215,7 @@ export async function arquivarConcluidas(sprintId: string): Promise<number> {
 // ---------------------------------------------------------------------
 export async function salvarSprint(
   id: string,
-  patch: Partial<Pick<Sprint, "nome" | "colunas" | "tipos" | "arquivada_em">>,
+  patch: Partial<Pick<Sprint, "nome" | "colunas" | "tipos" | "frentes" | "arquivada_em">>,
 ): Promise<void> {
   const { error, count } = await sb().from("sprints").update(patch, { count: "exact" }).eq("id", id);
   falha(error);

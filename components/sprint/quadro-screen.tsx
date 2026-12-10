@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, Archive, Clock, Plus } from "lucide-react";
+import { AlertTriangle, Archive, ChevronLeft, ChevronRight, Clock, Plus } from "lucide-react";
 import { useConfirmacao } from "@/components/confirmacao-provider";
 import { cn } from "@/lib/utils";
-import { arquivarConcluidas, salvarTarefa } from "@/lib/data/sprint";
+import { arquivarConcluidas, salvarSprint, salvarTarefa } from "@/lib/data/sprint";
 import {
   dataCurtaTarefa,
   hoje,
@@ -19,7 +19,11 @@ import { BarraFiltros, useFiltros } from "./filtros";
 
 /** Quadro: colunas lado a lado (no celular, uma por vez, em abas). */
 export function QuadroScreen() {
-  const { sprint, tarefas, papel, trocarTarefa, avisar, recarregar } = useSprint();
+  const { sprint: sprintBanco, tarefas, papel, trocarTarefa, avisar, recarregar } = useSprint();
+  // Ordem das colunas mudada aqui aparece na hora; vale até o banco devolver outra.
+  const [ordemLocal, setOrdemLocal] = useState<{ base: string; colunas: Coluna[] } | null>(null);
+  const baseColunas = JSON.stringify(sprintBanco.colunas);
+  const sprint = ordemLocal && ordemLocal.base === baseColunas ? { ...sprintBanco, colunas: ordemLocal.colunas } : sprintBanco;
   const { confirmar } = useConfirmacao();
   const filtros = useFiltros();
   const [arrastando, setArrastando] = useState<string | null>(null);
@@ -45,6 +49,20 @@ export function QuadroScreen() {
     } catch (e) {
       trocarTarefa(t);
       avisar(`Não deu para mover: ${(e as Error).message}`, true);
+    }
+  }
+
+  async function moverColuna(de: number, para: number) {
+    const colunas = [...sprint.colunas];
+    const [c] = colunas.splice(de, 1);
+    colunas.splice(para, 0, c);
+    setOrdemLocal({ base: baseColunas, colunas });
+    try {
+      await salvarSprint(sprint.id, { colunas });
+      await recarregar();
+    } catch (e) {
+      setOrdemLocal(null);
+      avisar(`Não deu para mudar a ordem: ${(e as Error).message}`, true);
     }
   }
 
@@ -94,12 +112,38 @@ export function QuadroScreen() {
           alvo && "bg-primary/10 ring-2 ring-primary/40",
         )}
       >
-        <header className="flex min-h-12 items-center gap-2 px-3.5 pt-2">
+        <header className="group/col flex min-h-12 items-center gap-2 px-3.5 pt-2">
           <PontoCor cor={c.cor} />
           <h2 className="truncate text-[0.9375rem] font-bold">{c.nome}</h2>
           <span className="text-sm font-semibold text-muted-foreground tabular-nums">
             {lista.length !== total ? `${lista.length} de ${total}` : total}
           </span>
+          {!celular && papel.gestor && podeMexer && (
+            <span className="ml-auto flex opacity-0 transition-opacity group-hover/col:opacity-100 focus-within:opacity-100">
+              {(() => {
+                const i = sprint.colunas.findIndex((x) => x.id === c.id);
+                const n = sprint.colunas.length;
+                const botao = (para: number, rotulo: string, Icone: typeof ChevronLeft) => (
+                  <button
+                    type="button"
+                    aria-label={rotulo}
+                    title={rotulo}
+                    disabled={para < 0 || para >= n}
+                    onClick={() => void moverColuna(i, para)}
+                    className="inline-flex size-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-background hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-30"
+                  >
+                    <Icone aria-hidden className="size-4" />
+                  </button>
+                );
+                return (
+                  <>
+                    {botao(i - 1, `Passar "${c.nome}" para a esquerda`, ChevronLeft)}
+                    {botao(i + 1, `Passar "${c.nome}" para a direita`, ChevronRight)}
+                  </>
+                );
+              })()}
+            </span>
+          )}
         </header>
         {c.papel === "entregue" && papel.gestor && total > 0 && podeMexer && (
           <button
@@ -207,6 +251,8 @@ function Cartao({
   const { sprint, pessoa, abrir } = useSprint();
   const situacao = situacaoPrazo(t, sprint.colunas, h);
   const tipo = t.tipo ? sprint.tipos.find((x) => x.id === t.tipo) : undefined;
+  // A primeira frente é a padrão: só mostra a etiqueta das outras.
+  const frente = t.frente && t.frente !== sprint.frentes[0]?.id ? sprint.frentes.find((x) => x.id === t.frente) : undefined;
   const resp = t.responsaveis.map((id) => pessoa(id) ?? { nome: "?", foto_url: null });
   const data = dataCurtaTarefa(t);
   return (
@@ -229,7 +275,7 @@ function Cartao({
       )}
     >
       <span className="text-[0.9375rem] leading-snug font-medium text-pretty">{t.titulo}</span>
-      {(tipo || t.prioridade) && (
+      {(tipo || frente || (t.prioridade && t.prioridade !== "media")) && (
         <span className="flex flex-wrap gap-1">
           {t.prioridade && t.prioridade !== "media" && <EtiquetaPrioridade p={t.prioridade} />}
           {tipo && (
@@ -237,6 +283,7 @@ function Cartao({
               {tipo.nome}
             </Etiqueta>
           )}
+          {frente && <Etiqueta cor={frente.cor}>{frente.nome}</Etiqueta>}
         </span>
       )}
       {(data || resp.length > 0) && (

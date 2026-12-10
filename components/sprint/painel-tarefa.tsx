@@ -52,6 +52,7 @@ function camposDe(t: Tarefa): CamposTarefa {
     coluna: t.coluna,
     prioridade: t.prioridade,
     tipo: t.tipo,
+    frente: t.frente,
     responsaveis: t.responsaveis,
     inicio: t.inicio,
     fim: t.fim,
@@ -82,6 +83,7 @@ function Formulario({
           coluna: colunaInicial(sprint.colunas),
           prioridade: "media",
           tipo: null,
+          frente: sprint.frentes[0]?.id ?? null,
           responsaveis: participantes.some((p) => p.id === eu) ? [eu] : [],
           inicio: h,
           fim: proximaSegunda(h),
@@ -307,6 +309,20 @@ function Formulario({
                 <Chip key={t.id} ativo={f.tipo === t.id} disabled={somenteVer} title={t.secao} onClick={() => set("tipo", f.tipo === t.id ? null : t.id)}>
                   <PontoCor cor={t.cor} />
                   {t.nome}
+                </Chip>
+              ))}
+            </div>
+          </fieldset>
+        )}
+
+        {sprint.frentes.length > 0 && (
+          <fieldset className="space-y-2">
+            <legend className="mb-2 text-[0.9375rem] font-semibold">Frente</legend>
+            <div className="flex flex-wrap gap-2">
+              {sprint.frentes.map((x) => (
+                <Chip key={x.id} ativo={f.frente === x.id} disabled={somenteVer} onClick={() => set("frente", f.frente === x.id ? null : x.id)}>
+                  <PontoCor cor={x.cor} />
+                  {x.nome}
                 </Chip>
               ))}
             </div>
