@@ -154,3 +154,22 @@ unidade dele.
 - Para pôr no ar: os três endereços em Vercel › frota-pml › Settings › Domains (e o DNS
   de `lvrs.com.br`), e `https://cga.lvrs.com.br/**` e `https://*.cga.lvrs.com.br/**` em
   Supabase › Authentication › URL Configuration › Redirect URLs (para o "Esqueci minha senha").
+
+## 13. Meu ponto com dados e jornada por pessoa (10/12/2026)
+
+- **Banco:** `supabase/migrations/0038_ponto_jornada.sql`. Tabela `ponto_jornadas` (carga diária
+  em minutos, de 1h a 12h; sem linha = **padrão de 8h**). Ajuste só por
+  `ponto_definir_jornada(pessoa, carga_min)` (responsável pela unidade, `ponto.aprovar`,
+  `ponto.configurar` ou Master; `null` volta ao padrão). `ponto_meu_periodo(de, ate)` devolve a
+  jornada, o primeiro dia com batida e as batidas da pessoa (até 62 dias).
+- **Meu ponto:** hoje numa linha do tempo (trabalhado, intervalo, agora, saída prevista
+  tracejada) com Trabalhado, Falta e "Pode sair às"; um botão principal com o próximo passo;
+  semana de segunda a sexta contra a meta, com total e saldo; espelho do mês (mais recente em
+  cima) com entrada, intervalo, saída, total e saldo, falta e "não fechou" marcados e as batidas
+  ao clicar no dia; aviso quando o último dia útil ficou aberto.
+- **Regras das contas:** saldo do dia = trabalhado − jornada, só para dias fechados (hoje entra
+  depois de fechar). Dia útil sem batida = falta, a partir do primeiro dia em que a pessoa bateu
+  ponto. Dia que ficou aberto conta só até a última batida. Fim de semana com batida conta tudo
+  como saldo. Feriados ainda não existem (entram como falta até a P2).
+- **Jornadas** (`/ponto/jornadas`, menu do Ponto): lista as pessoas das unidades que a pessoa
+  cuida, com a carga de 4h a 10h (meia em meia hora).

@@ -122,6 +122,13 @@ type PacotePermissaoRow = { pacote_id: string; chave: string };
 
 // Migration 0033 — módulo Ponto.
 export type TipoBatidaRow = "entrada" | "intervalo_inicio" | "intervalo_fim" | "saida";
+type PontoJornadaRow = {
+  profile_id: string;
+  carga_min: number;
+  atualizada_em: string;
+  atualizada_por: string | null;
+};
+
 type PontoBatidaRow = {
   id: number;
   profile_id: string;
@@ -409,6 +416,7 @@ export type Database = {
       pacotes: TableShape<PacoteRow>;
       pacote_permissoes: TableShape<PacotePermissaoRow>;
       ponto_batidas: TableShape<PontoBatidaRow>;
+      ponto_jornadas: TableShape<PontoJornadaRow>;
       sprints: TableShape<SprintRow>;
       sprint_participantes: TableShape<SprintParticipanteRow>;
       sprint_semanas: TableShape<SprintSemanaRow>;
@@ -431,6 +439,12 @@ export type Database = {
       };
       desfazer_batida: { Args: Record<string, never>; Returns: PontoBatidaRow };
       ponto_meu_dia: { Args: Record<string, never>; Returns: unknown };
+      // Migration 0038 — jornada por pessoa e leitura do período.
+      ponto_meu_periodo: { Args: { de: string; ate: string }; Returns: unknown };
+      ponto_definir_jornada: {
+        Args: { pessoa: string; carga_min: number | null };
+        Returns: undefined;
+      };
       // Migration 0034 — Consultas da Sala Mineira.
       consultas_tabelas: { Args: Record<string, never>; Returns: unknown };
       consultas_cadastros: { Args: { p_numeros: number[] }; Returns: unknown };

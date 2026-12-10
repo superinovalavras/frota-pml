@@ -1,25 +1,28 @@
 "use client";
 
-import { Clock, Coffee, LogIn, LogOut, Monitor, Play, Smartphone, Undo2 } from "lucide-react";
+import { useMemo, useState } from "react";
+import { TriangleAlert } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/page-header";
-import { cn } from "@/lib/utils";
 import {
+  ehDiaUtil,
   formatarDuracao,
-  formatarHoraBatida,
-  ROTULO_BATIDA,
-  type TipoBatida,
+  inicioDaSemana,
+  JORNADA_PADRAO_MIN,
+  limitesDoMes,
+  porDia,
+  resumirDia,
+  somarDias,
+  somarMeses,
+  type Batida,
+  type PeriodoPonto,
+  type ResumoDia,
 } from "@/lib/data/ponto";
-import { bater, desfazer } from "@/lib/store/ponto";
 import { useMeuPonto } from "@/components/ponto/use-meu-ponto";
-
-const ICONE: Record<TipoBatida, typeof LogIn> = {
-  entrada: LogIn,
-  intervalo_inicio: Coffee,
-  intervalo_fim: Play,
-  saida: LogOut,
-};
+import { usePeriodoPonto } from "@/components/ponto/use-periodo-ponto";
+import { HojePonto } from "@/components/ponto/hoje-ponto";
+import { SemanaPonto } from "@/components/ponto/semana-ponto";
+import { MesPonto } from "@/components/ponto/mes-ponto";
 
 function dataPorExtenso(dia: string): string {
   return new Date(`${dia}T12:00:00Z`).toLocaleDateString("pt-BR", {
@@ -30,14 +33,77 @@ function dataPorExtenso(dia: string): string {
   });
 }
 
-/** Meu ponto (P1): o dia de hoje — estado, tempos, ações e batidas. */
+/** Resumos de `de` a `ate`; o dia de hoje vem do estado ao vivo. */
+function resumos(
+  de: string,
+  ate: string,
+  periodo: PeriodoPonto | null,
+  hoje: string,
+  batidasDeHoje: Batida[],
+  jornadaMin: number,
+  agora: number,
+): ResumoDia[] {
+  const mapa = porDia(periodo?.batidas ?? []);
+  const lista: ResumoDia[] = [];
+  for (let d = de; d <= ate; d = somarDias(d, 1)) {
+    const bs = d === hoje ? batidasDeHoje : (mapa.get(d) ?? []);
+    lista.push(resumirDia(d, bs, jornadaMin, hoje, agora, periodo?.primeiroDia ?? hoje));
+  }
+  return lista;
+}
+
+/** Meu ponto: hoje numa linha do tempo, a semana e o espelho do mês. */
 export function MeuPontoScreen() {
   const p = useMeuPonto();
+  const hoje = p.dia;
+  const [mesEscolhido, setMesEscolhido] = useState<string | null>(null);
+  const mes = mesEscolhido ?? hoje?.slice(0, 7) ?? null;
+  // Muda a cada batida ou desfazer, para reler a semana e o mês.
+  const versao = `${hoje}:${p.batidas.length}:${p.batidas.filter((b) => b.desfeitaEm).length}`;
+  const leitura = usePeriodoPonto(p.ligado ? hoje : null, p.ligado ? mes : null, versao);
+
+  const periodoSemana = leitura.semana.periodo;
+  const jornada = periodoSemana?.jornada ?? { cargaMin: JORNADA_PADRAO_MIN, padrao: true };
+  const agora = p.agora;
+  // Primeiro dia com ponto: o da leitura mais antiga que souber dizer.
+  const primeiroDia = periodoSemana?.primeiroDia ?? leitura.mes.periodo?.primeiroDia ?? null;
+
+  const semana = useMemo(() => {
+    if (!hoje) return null;
+    const seg = inicioDaSemana(hoje);
+    const base = periodoSemana && { ...periodoSemana, primeiroDia };
+    const todos = resumos(
+      somarDias(seg, -3),
+      somarDias(seg, 6),
+      base ?? null,
+      hoje,
+      p.batidas,
+      jornada.cargaMin,
+      agora,
+    );
+    const daSemana = todos.slice(3);
+    return {
+      uteis: daSemana.filter((d) => ehDiaUtil(d.dia)),
+      fimDeSemana: daSemana.filter((d) => !ehDiaUtil(d.dia) && d.batidas.length > 0),
+      // Último dia útil antes de hoje (sexta, se hoje for segunda).
+      anterior: todos.filter((d) => d.dia < hoje && ehDiaUtil(d.dia)).at(-1) ?? null,
+    };
+  }, [hoje, periodoSemana, primeiroDia, p.batidas, jornada.cargaMin, agora]);
+
+  const diasDoMes = useMemo(() => {
+    if (!hoje || !mes) return [];
+    const { de, ate } = limitesDoMes(mes);
+    const periodo = leitura.mes.periodo;
+    const base = periodo && { ...periodo, primeiroDia };
+    // Do mais recente para o mais antigo: o que importa está em cima.
+    return resumos(de, ate < hoje ? ate : hoje, base ?? null, hoje, p.batidas, jornada.cargaMin, agora)
+      .reverse();
+  }, [hoje, mes, leitura.mes.periodo, primeiroDia, p.batidas, jornada.cargaMin, agora]);
 
   if (!p.carregado) {
     return <div className="p-4 md:p-6 text-sm text-muted-foreground">Carregando o ponto…</div>;
   }
-  if (!p.ligado) {
+  if (!p.ligado || !hoje) {
     return (
       <div className="p-4 md:p-6 space-y-6 max-w-3xl">
         <PageHeader titulo="Meu ponto" />
@@ -48,148 +114,89 @@ export function MeuPontoScreen() {
     );
   }
 
-  const { estado, totais } = p;
-  const titulo =
-    estado === "aberto"
-      ? "Ponto aberto"
-      : estado === "intervalo"
-        ? "Em intervalo"
-        : p.batidas.some((b) => !b.desfeitaEm)
-          ? "Ponto fechado"
-          : "Você ainda não abriu o ponto hoje";
+  const textoJornada = jornada.padrao
+    ? "jornada padrão de 8h"
+    : `jornada de ${formatarDuracao(jornada.cargaMin).replace("h00", "h")}`;
+  const anterior = semana?.anterior;
+  const ontemAberto = anterior?.situacao === "aberto";
+  const nomeAnterior =
+    anterior && anterior.dia === somarDias(hoje, -1)
+      ? "Ontem"
+      : anterior
+        ? `Na ${dataPorExtenso(anterior.dia).split(",")[0]}`
+        : "";
 
   return (
-    <div className="p-4 md:p-6 space-y-6 max-w-3xl">
+    <div className="p-4 md:p-6 space-y-6 max-w-5xl">
       <PageHeader
         titulo="Meu ponto"
-        descricao={p.dia ? `Hoje, ${dataPorExtenso(p.dia)}` : undefined}
+        descricao={
+          <>
+            Hoje, {dataPorExtenso(hoje)} · {textoJornada}
+          </>
+        }
       />
 
-      <Card className="p-5 space-y-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1">
-            <p className="flex items-center gap-2 text-lg font-semibold">
-              <span
-                aria-hidden
-                className={cn(
-                  "size-2.5 rounded-full",
-                  estado === "aberto" && "bg-emerald-600",
-                  estado === "intervalo" && "bg-amber-500",
-                  estado === "fechado" && "bg-muted-foreground/50",
-                )}
-              />
-              {titulo}
+      {ontemAberto && (
+        <div
+          role="status"
+          className="flex items-start gap-3 rounded-xl bg-amber-100 p-4 text-sm text-amber-950 dark:bg-amber-500/15 dark:text-amber-100"
+        >
+          <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+          <div>
+            <p className="font-semibold">{nomeAnterior} você não fechou o ponto.</p>
+            <p>
+              As horas daquele dia contam só até a última batida. Avise quem cuida do ponto da
+              sua equipe para pôr o horário de saída.
             </p>
-            {estado === "intervalo" && (
-              <p className="text-sm text-muted-foreground">
-                Há {formatarDuracao(totais.desdeUltima)}
-              </p>
-            )}
           </div>
-          <dl className="flex gap-6 text-right">
-            <div>
-              <dt className="text-xs text-muted-foreground">Trabalhado hoje</dt>
-              <dd className="text-2xl font-bold tabular-nums">
-                {formatarDuracao(totais.trabalhado)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">Intervalo</dt>
-              <dd className="text-2xl font-bold tabular-nums">
-                {formatarDuracao(totais.intervalo)}
-              </dd>
-            </div>
-          </dl>
         </div>
+      )}
 
-        <div className="flex flex-wrap gap-2">
-          {estado === "fechado" && (
-            <Button size="lg" disabled={p.ocupado} onClick={() => void bater("entrada")}>
-              <LogIn /> Abrir ponto
-            </Button>
-          )}
-          {estado === "aberto" && (
-            <>
-              <Button
-                size="lg"
-                variant="outline"
-                disabled={p.ocupado}
-                onClick={() => void bater("intervalo_inicio")}
-              >
-                <Coffee /> Sair para o intervalo
-              </Button>
-              <Button size="lg" disabled={p.ocupado} onClick={() => void bater("saida")}>
-                <LogOut /> Fechar o ponto
-              </Button>
-            </>
-          )}
-          {estado === "intervalo" && (
-            <Button size="lg" disabled={p.ocupado} onClick={() => void bater("intervalo_fim")}>
-              <Play /> Voltar do intervalo
-            </Button>
-          )}
-          {p.restaDesfazer > 0 && (
-            <Button
-              size="lg"
-              variant="ghost"
-              disabled={p.ocupado}
-              onClick={() => void desfazer()}
-            >
-              <Undo2 /> Desfazer ({p.restaDesfazer}s)
-            </Button>
-          )}
-        </div>
-        <p className="text-xs text-muted-foreground">
-          A hora registrada é a do sistema, não a do aparelho. Errou? Use
-          “Desfazer” em até 1 minuto; depois disso, só o gestor corrige.
+      <Card className="p-5 md:p-6">
+        <HojePonto
+          batidas={p.batidas}
+          estado={p.estado}
+          trabalhado={p.totais.trabalhado}
+          intervalo={p.totais.intervalo}
+          agora={agora}
+          jornadaMin={jornada.cargaMin}
+          ocupado={p.ocupado}
+          restaDesfazer={p.restaDesfazer}
+        />
+        <p className="mt-5 text-xs text-muted-foreground">
+          A hora registrada é a do sistema, não a do aparelho. Errou? Use “Desfazer” em até 1
+          minuto; depois disso, só o gestor corrige.
         </p>
       </Card>
 
       <section className="space-y-3">
-        <h2 className="flex items-center gap-2 text-base font-semibold">
-          <Clock className="size-4 text-primary" /> Batidas de hoje
-        </h2>
-        {p.batidas.length === 0 ? (
-          <Card className="p-4 text-sm text-muted-foreground">Nenhuma batida hoje.</Card>
-        ) : (
-          <Card className="divide-y p-0">
-            {p.batidas.map((b) => {
-              const Icone = ICONE[b.tipo];
-              const desfeita = !!b.desfeitaEm;
-              return (
-                <div
-                  key={b.id}
-                  className={cn(
-                    "flex items-center gap-3 px-4 py-3",
-                    desfeita && "text-muted-foreground",
-                  )}
-                >
-                  <span className="w-14 text-base font-semibold tabular-nums">
-                    {formatarHoraBatida(b.hora)}
-                  </span>
-                  <Icone className="size-4 shrink-0" />
-                  <span className={cn("flex-1 text-sm", desfeita && "line-through")}>
-                    {ROTULO_BATIDA[b.tipo]}
-                  </span>
-                  {desfeita ? (
-                    <span className="text-xs">desfeita</span>
-                  ) : (
-                    <span
-                      className="text-muted-foreground"
-                      title={b.origem === "celular" ? "Pelo celular" : "Pelo computador"}
-                    >
-                      {b.origem === "celular" ? (
-                        <Smartphone className="size-4" />
-                      ) : (
-                        <Monitor className="size-4" />
-                      )}
-                    </span>
-                  )}
-                </div>
-              );
-            })}
-          </Card>
-        )}
+        <h2 className="text-base font-semibold">Esta semana</h2>
+        <Card className="p-5 md:p-6">
+          {semana && (
+            <SemanaPonto
+              dias={semana.uteis}
+              fimDeSemana={semana.fimDeSemana}
+              jornadaMin={jornada.cargaMin}
+            />
+          )}
+        </Card>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-base font-semibold">Espelho do mês</h2>
+        <Card className="p-5 md:p-6">
+          {mes && (
+            <MesPonto
+              mes={mes}
+              dias={diasDoMes}
+              lendo={leitura.mes.lendo}
+              erro={leitura.mes.erro}
+              podeAvancar={mes < hoje.slice(0, 7)}
+              onMes={(passo) => setMesEscolhido(somarMeses(mes, passo))}
+            />
+          )}
+        </Card>
       </section>
     </div>
   );
