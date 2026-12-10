@@ -1,5 +1,6 @@
 "use client";
 
+import { supabaseBrowser } from "@/lib/supabase/client";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -57,8 +58,9 @@ const ABAS = [
 ];
 
 /**
- * Casca de uma sprint: carrega tudo, recarrega a cada 30 s e ao voltar para
- * a aba, mostra o cabeçalho com as abas e guarda o painel da tarefa.
+ * Casca de uma sprint: carrega tudo e recarrega quando alguém muda algo nela
+ * (tempo real do Supabase), ao voltar para a aba e, por garantia, a cada
+ * 2 minutos. Mostra o cabeçalho com as abas e guarda o painel da tarefa.
  */
 export function SprintCasca({ id, children }: { id: string; children: React.ReactNode }) {
   const { usuario } = usePerfil();
@@ -87,13 +89,30 @@ export function SprintCasca({ id, children }: { id: string; children: React.Reac
       .catch((e: Error) => vivo && setErro(e.message));
     const t = setInterval(() => {
       if (document.visibilityState === "visible") void recarregar();
-    }, 30_000);
+    }, 120_000);
     const aoVoltar = () => document.visibilityState === "visible" && void recarregar();
     document.addEventListener("visibilitychange", aoVoltar);
+
+    // Tempo real: várias mudanças seguidas (arrastar, abrir semana) viram uma recarga só.
+    let espera: ReturnType<typeof setTimeout> | undefined;
+    const mudouAlgo = () => {
+      clearTimeout(espera);
+      espera = setTimeout(() => vivo && void recarregar(), 400);
+    };
+    const canal = supabaseBrowser()
+      .channel(`sprint:${id}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "sprint_tarefas", filter: `sprint_id=eq.${id}` }, mudouAlgo)
+      .on("postgres_changes", { event: "*", schema: "public", table: "sprint_semanas", filter: `sprint_id=eq.${id}` }, mudouAlgo)
+      .on("postgres_changes", { event: "*", schema: "public", table: "sprint_participantes", filter: `sprint_id=eq.${id}` }, mudouAlgo)
+      .on("postgres_changes", { event: "*", schema: "public", table: "sprints", filter: `id=eq.${id}` }, mudouAlgo)
+      .subscribe();
+
     return () => {
       vivo = false;
       clearInterval(t);
+      clearTimeout(espera);
       document.removeEventListener("visibilitychange", aoVoltar);
+      void supabaseBrowser().removeChannel(canal);
     };
   }, [id, recarregar]);
 

@@ -1,5 +1,5 @@
 -- =====================================================================
--- CGA — migration 0037: frentes na Sprint
+-- CGA — migration 0037: frentes e tempo real na Sprint
 -- =====================================================================
 -- Ver docs/modulos/sprint.md. Não muda nada para quem usa a frota.
 --
@@ -75,3 +75,18 @@ end $$;
 drop trigger if exists sprint_tarefas_guarda on public.sprint_tarefas;
 create trigger sprint_tarefas_guarda before insert or update on public.sprint_tarefas
   for each row execute function public.trg_sprint_tarefas_guarda();
+
+-- Tempo real: o quadro escuta as mudanças da própria sprint (a RLS vale
+-- também aqui: cada um só recebe o que pode ver).
+do $$
+declare t text;
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    foreach t in array array['sprints', 'sprint_participantes', 'sprint_semanas', 'sprint_tarefas'] loop
+      if not exists (select 1 from pg_publication_tables
+                     where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
+        execute format('alter publication supabase_realtime add table public.%I', t);
+      end if;
+    end loop;
+  end if;
+end $$;
