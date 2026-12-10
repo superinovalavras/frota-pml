@@ -207,6 +207,8 @@ function Cartao({
   const { sprint, pessoa, abrir } = useSprint();
   const situacao = situacaoPrazo(t, sprint.colunas, h);
   const tipo = t.tipo ? sprint.tipos.find((x) => x.id === t.tipo) : undefined;
+  // A primeira frente é a padrão: só mostra a etiqueta das outras.
+  const frente = t.frente && t.frente !== sprint.frentes[0]?.id ? sprint.frentes.find((x) => x.id === t.frente) : undefined;
   const resp = t.responsaveis.map((id) => pessoa(id) ?? { nome: "?", foto_url: null });
   const data = dataCurtaTarefa(t);
   return (
@@ -229,7 +231,7 @@ function Cartao({
       )}
     >
       <span className="text-[0.9375rem] leading-snug font-medium text-pretty">{t.titulo}</span>
-      {(tipo || t.prioridade) && (
+      {(tipo || frente || (t.prioridade && t.prioridade !== "media")) && (
         <span className="flex flex-wrap gap-1">
           {t.prioridade && t.prioridade !== "media" && <EtiquetaPrioridade p={t.prioridade} />}
           {tipo && (
@@ -237,6 +239,7 @@ function Cartao({
               {tipo.nome}
             </Etiqueta>
           )}
+          {frente && <Etiqueta cor={frente.cor}>{frente.nome}</Etiqueta>}
         </span>
       )}
       {(data || resp.length > 0) && (

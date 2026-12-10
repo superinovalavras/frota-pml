@@ -77,6 +77,7 @@ export function RelatorioScreen() {
   const [datas, setDatas] = useState<[string, string]>(() => intervalo("quad")!);
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [tipo, setTipo] = useState("");
+  const [frente, setFrente] = useState("");
   const [de, ate] = intervalo(periodo) ?? datas;
   const h = hoje();
 
@@ -85,13 +86,16 @@ export function RelatorioScreen() {
   const eixos = [...new Set(sprint.tipos.map((t) => t.secao?.trim() || t.nome))];
   const eixoDe = (t: Tarefa) => (t.tipo && eixoDoTipo.get(t.tipo)) || "Sem eixo definido";
   const nomeTipo = (id: string | null) => (id ? (sprint.tipos.find((t) => t.id === id)?.nome ?? "") : "");
+  const nomeFrente = (id: string | null) => (id ? (sprint.frentes.find((f) => f.id === id)?.nome ?? "") : "");
+  const comFrente = sprint.frentes.length > 0;
   const nomeColuna = (t: Tarefa) => (t.no_historico ? "Histórico" : (sprint.colunas.find((c) => c.id === t.coluna)?.nome ?? ""));
 
   const x = useMemo(() => {
     const filtradas = tarefas.filter(
       (t) =>
         (!sel.size || t.responsaveis.some((p) => sel.has(p))) &&
-        (!tipo || (tipo === "__sem" ? !t.tipo : t.tipo === tipo)),
+        (!tipo || (tipo === "__sem" ? !t.tipo : t.tipo === tipo)) &&
+        (!frente || (frente === "__sem" ? !t.frente : t.frente === frente)),
     );
     const noPeriodo = (d?: string | null) => !!d && d >= de && d <= ate;
     const feitas = filtradas
@@ -108,12 +112,12 @@ export function RelatorioScreen() {
       }))
       .filter((r) => r.feitas || r.pend);
     return { feitas, pend, porPessoa };
-  }, [tarefas, sel, tipo, de, ate, sprint.colunas, participantes, pessoa]);
+  }, [tarefas, sel, tipo, frente, de, ate, sprint.colunas, participantes, pessoa]);
 
   if (!papel.acompanha) return <SoGestor />;
 
   const nomes = (t: Tarefa) => t.responsaveis.map((id) => pessoa(id)?.nome).filter(Boolean).join(", ");
-  const COLS = ["Situação", "Entregue em", "Início", "Prazo", "Tarefa", "Tipo de atividade", "Eixo do relatório", "Prioridade", "Coluna", "Responsáveis", "Observações", "Detalhes"];
+  const COLS = ["Situação", "Entregue em", "Início", "Prazo", "Tarefa", "Tipo de atividade", ...(comFrente ? ["Frente"] : []), "Eixo do relatório", "Prioridade", "Coluna", "Responsáveis", "Observações", "Detalhes"];
   const linha = (t: Tarefa, situacao: string): string[] => [
     situacao,
     dataBR(t.concluido_em),
@@ -121,6 +125,7 @@ export function RelatorioScreen() {
     dataBR(t.fim),
     t.titulo,
     nomeTipo(t.tipo),
+    ...(comFrente ? [nomeFrente(t.frente)] : []),
     eixoDe(t),
     t.prioridade ? NOME_PRIORIDADE[t.prioridade] : "",
     nomeColuna(t),
@@ -129,7 +134,7 @@ export function RelatorioScreen() {
     textoSimples(t.conteudo).slice(0, 3000),
   ];
   const linhas = [...x.feitas.map((t) => linha(t, "Entregue")), ...x.pend.map((t) => linha(t, t.fim! < h ? "Atrasada" : "Pendente"))];
-  const filtrosTexto = `Pessoas: ${sel.size ? [...sel].map((id) => pessoa(id)?.nome).join(", ") : "todos da sprint"} · Tipo de atividade: ${tipo === "__sem" ? "sem tipo" : nomeTipo(tipo) || "todos"}`;
+  const filtrosTexto = `Pessoas: ${sel.size ? [...sel].map((id) => pessoa(id)?.nome).join(", ") : "todos da sprint"} · Tipo de atividade: ${tipo === "__sem" ? "sem tipo" : nomeTipo(tipo) || "todos"}${comFrente ? ` · Frente: ${frente === "__sem" ? "sem frente" : nomeFrente(frente) || "todas"}` : ""}`;
   const titulo = `Relatório de atividades · ${sprint.nome}${unidadeDona ? ` · ${unidadeDona}` : ""}`;
 
   function baixar() {
@@ -160,7 +165,7 @@ export function RelatorioScreen() {
         {
           nome: "Atividades",
           linhas: [COLS, ...(linhas.length ? linhas : [["Nenhuma tarefa no período"]])],
-          larguras: [12, 13, 11, 11, 60, 26, 40, 12, 14, 30, 40, 80],
+          larguras: [12, 13, 11, 11, 60, 26, ...(comFrente ? [18] : []), 40, 12, 14, 30, 40, 80],
         },
         { nome: "Resumo", linhas: resumo, larguras: [58, 22, 16, 12], negritoEm: [iEixo, iPessoa] },
       ]);
@@ -231,6 +236,18 @@ export function RelatorioScreen() {
               <option value="__sem">Sem tipo</option>
             </select>
           </div>
+          {sprint.frentes.length > 1 && (
+            <div className="space-y-1.5">
+              <Rotulo htmlFor="rel-frente">Frente</Rotulo>
+              <select id="rel-frente" value={frente} onChange={(e) => setFrente(e.target.value)} className={classeCampoSprint}>
+                <option value="">Todas</option>
+                {sprint.frentes.map((f) => (
+                  <option key={f.id} value={f.id}>{f.nome}</option>
+                ))}
+                <option value="__sem">Sem frente</option>
+              </select>
+            </div>
+          )}
         </div>
         <div role="group" aria-label="Pessoas no relatório" className="flex flex-wrap gap-2">
           <Chip ativo={!sel.size} onClick={() => setSel(new Set())}>Todos da sprint</Chip>

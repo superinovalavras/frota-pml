@@ -21,6 +21,7 @@ import {
   novoIdDe,
   type Coluna,
   type CorSprint,
+  type Frente,
   type PapelColuna,
   type TipoAtividade,
 } from "@/lib/sprint/dominio";
@@ -29,7 +30,7 @@ import { useSprint } from "./casca";
 import { EscolherPessoas } from "./criar-sprint-screen";
 import { SoGestor } from "./acompanhar-screen";
 
-/** Configurar a sprint (gestor): nome, participantes, colunas, tipos, arquivar. */
+/** Configurar a sprint (gestor): nome, participantes, colunas, tipos, frentes, arquivar. */
 export function ConfigurarScreen() {
   const { papel } = useSprint();
   if (!papel.gestor) return <SoGestor />;
@@ -39,6 +40,7 @@ export function ConfigurarScreen() {
       <Participantes />
       <Colunas />
       <Tipos />
+      <Frentes />
       <Arquivar />
     </div>
   );
@@ -373,6 +375,70 @@ function Tipos() {
         >
           <Check aria-hidden />
           Salvar tipos
+        </Button>
+      </div>
+    </Secao>
+  );
+}
+
+function Frentes() {
+  const { sprint } = useSprint();
+  const [frentes, setFrentes] = useState<Frente[]>(sprint.frentes);
+  const { salvando, rodar } = useSalvar();
+  const mudou = JSON.stringify(frentes) !== JSON.stringify(sprint.frentes);
+  const vazio = frentes.some((f) => !f.nome.trim());
+  const mudar = (i: number, patch: Partial<Frente>) => setFrentes((c) => c.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  const mover = (de: number, para: number) =>
+    setFrentes((c) => {
+      const n = [...c];
+      const [x] = n.splice(de, 1);
+      n.splice(para, 0, x);
+      return n;
+    });
+  return (
+    <Secao
+      titulo="Frentes"
+      descricao="Opcional. Para separar as tarefas por frente de trabalho. A primeira é a padrão: a tarefa nova já vem com ela e o cartão só mostra a etiqueta das outras."
+    >
+      {frentes.length > 0 && (
+        <ul className="space-y-2">
+          {frentes.map((f, i) => (
+            <li key={f.id} className="grid gap-2 rounded-xl border p-2 sm:grid-cols-[auto_1fr_auto_auto] sm:items-center">
+              <BotoesOrdem i={i} n={frentes.length} mover={mover} nome={f.nome} />
+              <div className="flex items-center gap-2">
+                <input aria-label="Nome da frente" value={f.nome} maxLength={60} onChange={(e) => mudar(i, { nome: e.target.value })} className={classeCampoSprint} />
+                {i === 0 && <span className="shrink-0 text-sm text-muted-foreground">padrão</span>}
+              </div>
+              <SeletorCor valor={f.cor} onChange={(cor) => mudar(i, { cor })} rotulo={`Cor de ${f.nome}`} />
+              <Button variant="ghost" size="icon-sm" aria-label={`Apagar ${f.nome}`} onClick={() => setFrentes((x) => x.filter((_, j) => j !== i))}>
+                <Trash2 aria-hidden />
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          variant="outline"
+          disabled={frentes.length >= 20}
+          onClick={() => setFrentes((x) => [...x, { id: novoIdDe("frente", x.map((y) => y.id)), nome: "", cor: "cinza" }])}
+        >
+          <Plus aria-hidden />
+          Pôr frente
+        </Button>
+        <span className="flex-1" />
+        {vazio && <span className="text-sm text-destructive">Toda frente precisa de nome.</span>}
+        {mudou && (
+          <Button variant="ghost" onClick={() => setFrentes(sprint.frentes)} disabled={salvando}>
+            Desfazer
+          </Button>
+        )}
+        <Button
+          disabled={!mudou || vazio || salvando}
+          onClick={() => rodar(() => salvarSprint(sprint.id, { frentes: frentes.map((f) => ({ ...f, nome: f.nome.trim() })) }), "Frentes salvas")}
+        >
+          <Check aria-hidden />
+          Salvar frentes
         </Button>
       </div>
     </Secao>

@@ -145,6 +145,7 @@ type SprintRow = {
   superintendencia_id: string | null;
   colunas: unknown;
   tipos: unknown;
+  frentes: unknown;
   arquivada_em: string | null;
   criada_por: string | null;
   criada_em: string;
@@ -172,6 +173,7 @@ type SprintTarefaRow = {
   coluna: string;
   prioridade: string | null;
   tipo: string | null;
+  frente: string | null;
   responsaveis: string[];
   inicio: string | null;
   fim: string | null;

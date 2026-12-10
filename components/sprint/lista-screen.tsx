@@ -55,8 +55,10 @@ export function ListaScreen() {
   const nomes = (t: Tarefa) => t.responsaveis.map((id) => pessoa(id)?.nome ?? "?").join(", ");
   const nomeColuna = (id: string) => sprint.colunas.find((c) => c.id === id)?.nome ?? id;
   const nomeTipo = (id: string | null) => (id ? (sprint.tipos.find((t) => t.id === id)?.nome ?? "") : "");
+  const nomeFrente = (id: string | null) => (id ? (sprint.frentes.find((x) => x.id === id)?.nome ?? "") : "");
+  const comFrente = sprint.frentes.length > 0;
   const tabela = () => [
-    ["Tarefa", "Coluna", "Responsáveis", "Início", "Prazo", "Prioridade", "Tipo de atividade", "Entregue em", "Observações"],
+    ["Tarefa", "Coluna", "Responsáveis", "Início", "Prazo", "Prioridade", "Tipo de atividade", ...(comFrente ? ["Frente"] : []), "Entregue em", "Observações"],
     ...linhas.map((t) => [
       t.titulo,
       nomeColuna(t.coluna),
@@ -65,6 +67,7 @@ export function ListaScreen() {
       dataBR(t.fim),
       t.prioridade ? NOME_PRIORIDADE[t.prioridade] : "",
       nomeTipo(t.tipo),
+      ...(comFrente ? [nomeFrente(t.frente)] : []),
       dataBR(t.concluido_em),
       t.obs ?? "",
     ]),
@@ -112,7 +115,7 @@ export function ListaScreen() {
             onClick={() =>
               baixarBlob(
                 `${aba === "historico" ? "Historico" : "Tarefas"}_${sprint.nome.replace(/[^\p{L}\p{N}]+/gu, "_")}_${h}.xlsx`,
-                gerarXlsx([{ nome: aba === "historico" ? "Histórico" : "Tarefas", linhas: tabela(), larguras: [60, 16, 34, 11, 11, 12, 24, 12, 40] }]),
+                gerarXlsx([{ nome: aba === "historico" ? "Histórico" : "Tarefas", linhas: tabela(), larguras: [60, 16, 34, 11, 11, 12, 24, ...(comFrente ? [18] : []), 12, 40] }]),
               )
             }
           >
@@ -156,6 +159,7 @@ export function ListaScreen() {
               const c = sprint.colunas.find((x) => x.id === t.coluna);
               const s = situacaoPrazo(t, sprint.colunas, h);
               const tipo = t.tipo ? sprint.tipos.find((x) => x.id === t.tipo) : undefined;
+              const frente = t.frente && t.frente !== sprint.frentes[0]?.id ? sprint.frentes.find((x) => x.id === t.frente) : undefined;
               return (
                 <tr key={t.id} className="cursor-pointer hover:bg-muted/40" onClick={() => abrir({ id: t.id })}>
                   <td className="px-3 py-2.5">
@@ -172,6 +176,11 @@ export function ListaScreen() {
                     {tipo && (
                       <span className="ml-2 align-middle">
                         <Etiqueta cor={tipo.cor}>{tipo.nome}</Etiqueta>
+                      </span>
+                    )}
+                    {frente && (
+                      <span className="ml-2 align-middle">
+                        <Etiqueta cor={frente.cor}>{frente.nome}</Etiqueta>
                       </span>
                     )}
                   </td>
