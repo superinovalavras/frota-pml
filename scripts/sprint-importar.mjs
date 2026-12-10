@@ -101,7 +101,16 @@ const TIPOS = [
   { antigo: "EXTRA", id: "extra", nome: "Extra", cor: "cinza", secao: "6. FORTALECIMENTO DO ECOSSISTEMA E RELACIONAMENTO INSTITUCIONAL" },
 ];
 const PRIORIDADE = { URGENTE: "urgente", ALTA: "alta", "MÉDIA": "media", MEDIA: "media", BAIXA: "baixa", IRRELEVANTE: "irrelevante" };
-const dataOk = (d) => (typeof d === "string" && /^\d{4}-\d{2}-\d{2}/.test(d) ? d.slice(0, 10) : null);
+// Data AAAA-MM-DD que existe de verdade (descarta 2026-02-30, ano 0202 etc.).
+const dataOk = (d) => {
+  if (typeof d !== "string" || !/^\d{4}-\d{2}-\d{2}/.test(d)) return null;
+  const x = d.slice(0, 10);
+  const ano = Number(x.slice(0, 4));
+  if (ano < 2000 || ano > 2100) return null;
+  const dt = new Date(x + "T12:00:00Z");
+  return !isNaN(dt) && dt.toISOString().slice(0, 10) === x ? x : null;
+};
+const momentoOk = (d) => (d && !isNaN(new Date(d)) && dataOk(new Date(d).toISOString()) ? d : null);
 
 // ---------------------------------------------------------------------
 // Fonte
@@ -237,8 +246,8 @@ try {
       concluido_em: dataOk(t.concluido_em),
       obs: obs?.slice(0, 4000) ?? null,
       conteudo: t.conteudo ? String(t.conteudo).slice(0, 20000) : null,
-      criada_em: t.criado_em ?? null,
-      atualizada_em: t.atualizado_em ?? t.criado_em ?? null,
+      criada_em: momentoOk(t.criado_em),
+      atualizada_em: momentoOk(t.atualizado_em) ?? momentoOk(t.criado_em),
     });
   }
 
@@ -327,8 +336,12 @@ try {
          inicio = excluded.inicio, fim = excluded.fim, concluido_em = excluded.concluido_em,
          obs = excluded.obs, conteudo = excluded.conteudo, atualizada_em = excluded.atualizada_em`
     : "do nothing";
+  const puladas = [];
   for (const t of tarefas) {
-    const r = await db.query(
+    await db.query("savepoint tarefa");
+    let r;
+    try {
+      r = await db.query(
       `insert into public.sprint_tarefas
          (sprint_id, id_antigo, titulo, coluna, no_historico, prioridade, tipo, responsaveis,
           inicio, fim, concluido_em, obs, conteudo, criada_em, atualizada_em)
@@ -338,15 +351,23 @@ try {
        returning (xmax = 0) as nova`,
       [sid, t.id_antigo, t.titulo, t.coluna, t.no_historico, t.prioridade, t.tipo, t.responsaveis,
         t.inicio, t.fim, t.concluido_em, t.obs, t.conteudo, t.criada_em, t.atualizada_em],
-    );
+      );
+      await db.query("release savepoint tarefa");
+    } catch (e) {
+      await db.query("rollback to savepoint tarefa");
+      puladas.push(`  - "${t.titulo.slice(0, 60)}" (id antigo ${t.id_antigo}): ${e.message}`);
+      continue;
+    }
     if (r.rows[0]?.nova) novas++;
     else if (r.rowCount) atualizadas++;
   }
   await db.query("commit");
-  console.log(`Gravado: ${novas} tarefas novas, ${atualizadas} atualizadas, ${tarefas.length - novas - atualizadas} já estavam lá; ${semanasNovas} semanas novas.`);
+  const jaLa = tarefas.length - novas - atualizadas - puladas.length;
+  console.log(`Gravado: ${novas} tarefas novas, ${atualizadas} atualizadas, ${jaLa} já estavam lá; ${semanasNovas} semanas novas.`);
+  if (puladas.length) console.log(`\nTarefas que deram erro e ficaram de fora (${puladas.length}):\n${puladas.join("\n")}`);
 } catch (e) {
   await db.query("rollback").catch(() => {});
-  console.error(`ERRO: ${e.message}`);
+  console.error(`ERRO (nada foi gravado): ${e.message}`);
   process.exitCode = 1;
 } finally {
   await db.end();
