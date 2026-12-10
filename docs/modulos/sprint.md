@@ -251,13 +251,14 @@ Início da CGA: cartão "Minhas tarefas da semana" (o §6 do `CGA.md` já prevê
    WSL; commit sem push.
 
 ## 7. Fora deste trabalho
-- Publicar, rodar a 0036 e a importação em produção, ligar o módulo na Superintendência.
+- ~~Publicar, rodar a 0036 e a importação em produção, ligar o módulo na Superintendência.~~
+  Feito em 10/12/2026 (PRs #1 e #2; ver §8).
 - Tempo real, PDF do relatório, relatório quadrimestral redigido no modelo oficial.
 - Desligar a superinova-plataforma.
 - Os grupos de trabalho do núcleo (§5 do `CGA.md`): a Sprint resolve os participantes dela
   sozinha; se o núcleo ganhar grupos, a Sprint passa a poder usar um grupo pronto.
 
-## 8. Notas da implementação (09/12/2026, branch `feat/sprint`, sem publicar)
+## 8. Notas da implementação (09–10/12/2026)
 
 **Etapa 1 — banco (feita, commit d2956a5; rodada na produção pelo Ramon em 09/12, módulo ainda desligado).** `0036_sprint.sql`: tabelas `sprints`,
 `sprint_participantes`, `sprint_semanas`, `sprint_tarefas`; funções `sprint_posso_criar()`,
@@ -293,3 +294,10 @@ vê só Quadro e Lista e não vê "Criar sprint". No celular o quadro vira abas 
 
 **Próximo (fora deste trabalho, §7):** push e PR, rodar a importação na produção com os e-mails dos
 gestores e ligar o módulo na Superintendência.
+
+**No ar (10/12/2026).** PR #1 (telas) e PR #2 (ajustes do script) na `master`. Importação feita na
+produção: 633 tarefas (585 no Histórico), 5 participantes, 2 gestores; a fonte não tinha semanas,
+então a sprint começou com a de 07 a 14/12. Quem saiu da Prefeitura ficou fora; as tarefas dessas
+pessoas estão sem responsável, com o nome nas observações. O módulo está ligado só na
+Superintendência de Inovação. Na mesma ocasião os logins passaram para o e-mail institucional;
+estagiário entra sem MASP (CPF e e-mail da universidade).
