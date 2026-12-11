@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import {
+  CalendarClock,
   CalendarDays,
   Car,
   IdCard,
@@ -105,6 +106,17 @@ export const navItems: NavItem[] = [
     bloco: "uso",
     app: "ponto",
     pode: naoPortaria,
+  },
+  // Jornada de cada pessoa (migration 0038): quem cuida do ponto da unidade.
+  {
+    href: "/ponto/jornadas",
+    label: "Jornadas",
+    icon: CalendarClock,
+    bloco: "gestao",
+    app: "ponto",
+    dependeDoAcesso: true,
+    pode: (a) =>
+      a.ehMaster || a.temAlguma("ponto.aprovar") || a.temAlguma("ponto.configurar"),
   },
   // Ferramenta de equipe principal: Sprint (docs/modulos/sprint.md). Vale
   // para quem tem o módulo ligado (cria) e para quem participa de alguma.

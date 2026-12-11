@@ -39,6 +39,8 @@ export function useMeuPonto() {
     batidas,
     estado,
     totais,
+    /** Hora do servidor (estimada), em ms, atualizada a cada 5 s. */
+    agora,
     ultima,
     /** Segundos que faltam para o "Desfazer" sumir (0 = já passou). */
     restaDesfazer: Math.ceil(restaDesfazer / 1000),

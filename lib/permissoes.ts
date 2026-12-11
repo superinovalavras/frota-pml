@@ -32,7 +32,10 @@ export type Permissao =
   | "sprint.gerir"
   | "sprint.ver_secretaria"
   | "diario.consultar"
-  | "consultas.atualizar";
+  | "consultas.atualizar"
+  | "ponto.configurar"
+  | "ponto.aprovar"
+  | "ponto.relatorios";
 
 export const FROTA_GERAL = "frota.geral";
 
