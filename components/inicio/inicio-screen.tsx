@@ -3,7 +3,7 @@
 import { SimboloMarca } from "@/components/simbolo-marca";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowRight, CalendarDays, Megaphone } from "lucide-react";
+import { ArrowRight, CalendarDays, Megaphone, MonitorPlay } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/page-header";
 import { useFerramentas } from "@/components/barra-ferramentas";
@@ -195,6 +195,24 @@ export function InicioScreen() {
                 <span className="block font-semibold">Avisos</span>
                 <span className="block text-sm text-muted-foreground">
                   Comunicados da sua secretaria e da Prefeitura.
+                </span>
+              </span>
+              <ArrowRight className="mt-1 size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+            </Link>
+          </li>
+          {/* Painel da TV da sala (docs/modulos/tv.md). */}
+          <li>
+            <Link
+              href={url("cga", "/tv")}
+              className="group flex h-full items-start gap-3 rounded-xl border bg-card p-4 transition-colors hover:border-primary/40 hover:bg-accent"
+            >
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
+                <MonitorPlay className="size-5" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">TV da equipe</span>
+                <span className="block text-sm text-muted-foreground">
+                  Sprints e carros em rodízio, para a TV da sala.
                 </span>
               </span>
               <ArrowRight className="mt-1 size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
