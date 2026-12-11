@@ -5,6 +5,8 @@ import { cn } from "@/lib/utils";
 import {
   CLASSE_COR,
   COR_PRIORIDADE,
+  difDias,
+  somaDias,
   NOME_PRIORIDADE,
   iniciais,
   type CorSprint,
@@ -166,6 +168,67 @@ export function AvisoFlutuante({ texto, erro }: { texto: string; erro?: boolean 
           {texto}
         </p>
       )}
+    </div>
+  );
+}
+
+/** Duração do período: atalhos de 1 a 4 semanas ou datas livres. */
+export function EscolherDuracao({
+  inicio,
+  fim,
+  setInicio,
+  setFim,
+}: {
+  inicio: string;
+  fim: string;
+  setInicio: (v: string) => void;
+  setFim: (v: string) => void;
+}) {
+  const dias = difDias(inicio, fim) + 1;
+  const semanas = dias % 7 === 0 && dias >= 7 && dias <= 28 ? dias / 7 : 0;
+  const opcoes = [1, 2, 3, 4];
+  return (
+    <div className="space-y-4">
+      <fieldset className="space-y-2">
+        <legend className="text-[0.9375rem] font-semibold">Quanto tempo dura cada período</legend>
+        <div className="flex flex-wrap gap-2">
+          {opcoes.map((n) => (
+            <button
+              key={n}
+              type="button"
+              aria-pressed={semanas === n}
+              onClick={() => setFim(somaDias(inicio, 7 * n - 1))}
+              className={cn(
+                "h-11 rounded-full border px-4 text-[0.9375rem] font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:h-10",
+                semanas === n ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:bg-muted",
+              )}
+            >
+              {n === 1 ? "1 semana" : `${n} semanas`}
+            </button>
+          ))}
+        </div>
+        <p className="text-sm text-muted-foreground">Ou escolha as datas abaixo.</p>
+      </fieldset>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-2">
+          <Rotulo htmlFor="periodo-inicio">Começa em</Rotulo>
+          <input
+            id="periodo-inicio"
+            type="date"
+            value={inicio}
+            onChange={(e) => {
+              const n = difDias(inicio, fim);
+              setInicio(e.target.value);
+              if (e.target.value && n >= 0) setFim(somaDias(e.target.value, n));
+            }}
+            className={classeCampoSprint}
+          />
+        </div>
+        <div className="space-y-2">
+          <Rotulo htmlFor="periodo-fim">Termina em</Rotulo>
+          <input id="periodo-fim" type="date" value={fim} min={inicio} onChange={(e) => setFim(e.target.value)} className={classeCampoSprint} />
+        </div>
+      </div>
     </div>
   );
 }

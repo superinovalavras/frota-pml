@@ -215,12 +215,12 @@ export function SprintCasca({ id, children }: { id: string; children: React.Reac
               <p className="mt-1 text-[0.9375rem] text-muted-foreground">
                 {semana ? (
                   <>
-                    Semana de <span className="font-semibold text-foreground">{intervaloTexto(semana.inicio, semana.fim)}</span>
+                    Período de <span className="font-semibold text-foreground">{intervaloTexto(semana.inicio, semana.fim)}</span>
                     {" · "}
                     {andamentoSemana(semana)}
                   </>
                 ) : (
-                  "Nenhuma semana aberta ainda."
+                  "Nenhum período aberto ainda."
                 )}
                 {papel.soLeitura && " · você acompanha, só vendo"}
               </p>
@@ -229,7 +229,7 @@ export function SprintCasca({ id, children }: { id: string; children: React.Reac
               {papel.abreSemana && !sprint.arquivada_em && (
                 <Button variant="outline" onClick={() => setSemanaAberta(true)}>
                   <CalendarPlus aria-hidden />
-                  Abrir semana
+                  Abrir período
                 </Button>
               )}
               {!papel.soLeitura && !sprint.arquivada_em && (

@@ -124,7 +124,7 @@ function Participantes() {
   return (
     <Secao
       titulo="Participantes"
-      descricao="Quem participa vê a sprint e cria, edita e move tarefas. O gestor também configura e acompanha. “Pode abrir a semana” deixa a pessoa abrir a próxima semana."
+      descricao="Quem participa vê a sprint e cria, edita e move tarefas. O gestor também configura e acompanha. “Pode abrir o período” deixa a pessoa abrir a próxima semana."
     >
       <ul className="divide-y rounded-xl border">
         {participantes.map((p) => (
@@ -151,7 +151,7 @@ function Participantes() {
                 disabled={salvando || p.gestor}
                 onCheckedChange={(v) => rodar(() => mudarParticipante(sprint.id, p.id, { abre_semana: v }), "Salvo")}
               />
-              Pode abrir a semana
+              Pode abrir o período
             </label>
             <Button
               variant="ghost"

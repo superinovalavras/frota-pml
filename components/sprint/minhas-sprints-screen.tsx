@@ -167,7 +167,7 @@ function CartaoDaSprint({ c }: { c: CartaoSprint }) {
         {c.semana_inicio && c.semana_fim ? (
           <>
             <p className="text-sm">
-              <span className="font-semibold">Semana de {intervaloTexto(c.semana_inicio, c.semana_fim)}</span>
+              <span className="font-semibold">Período de {intervaloTexto(c.semana_inicio, c.semana_fim)}</span>
               <span className="text-muted-foreground"> · {andamentoSemana({ inicio: c.semana_inicio, fim: c.semana_fim })}</span>
             </p>
             <div className="flex items-center gap-3">

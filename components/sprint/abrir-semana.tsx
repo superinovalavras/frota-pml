@@ -6,17 +6,19 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Button } from "@/components/ui/button";
 import { abrirSemana } from "@/lib/data/sprint";
 import { difDias, hoje, intervaloTexto, nomeDia, papelDe, segundaDe, somaDias } from "@/lib/sprint/dominio";
-import { Rotulo, classeCampoSprint } from "./comum";
+import { EscolherDuracao } from "./comum";
 import { useSprint } from "./casca";
 
 /** Abrir a próxima semana; se houver entregues, pergunta se vão para o Histórico. */
 export function AbrirSemanaDialog({ fechar }: { fechar: () => void }) {
   const { sprint, semana, tarefas, recarregar, avisar } = useSprint();
   const h = hoje();
-  // Começa onde a semana atual termina (se ainda não passou); senão nesta segunda.
-  const padrao = semana && semana.fim >= segundaDe(h) ? semana.fim : segundaDe(h);
+  // Começa no dia seguinte ao fim do período atual (se ainda não passou);
+  // senão nesta segunda. Repete a duração do período anterior.
+  const padrao = semana && semana.fim >= segundaDe(h) ? somaDias(semana.fim, 1) : segundaDe(h);
+  const duracao = semana ? Math.min(62, Math.max(0, difDias(semana.inicio, semana.fim))) : 6;
   const [inicio, setInicio] = useState(padrao);
-  const [fim, setFim] = useState(somaDias(padrao, 7));
+  const [fim, setFim] = useState(somaDias(padrao, duracao));
   const entregues = tarefas.filter((t) => !t.no_historico && papelDe(sprint.colunas, t.coluna) === "entregue").length;
   const [arquivar, setArquivar] = useState(entregues > 0);
   const [salvando, setSalvando] = useState(false);
@@ -30,7 +32,7 @@ export function AbrirSemanaDialog({ fechar }: { fechar: () => void }) {
     try {
       await abrirSemana(sprint.id, inicio, fim, arquivar && entregues > 0);
       await recarregar();
-      avisar("Semana aberta");
+      avisar("Período aberto");
       fechar();
     } catch (e) {
       setErro((e as Error).message);
@@ -42,28 +44,19 @@ export function AbrirSemanaDialog({ fechar }: { fechar: () => void }) {
     <Dialog open onOpenChange={(v) => !v && fechar()}>
       <DialogContent className="gap-5 p-6 sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-xl font-bold">Abrir semana</DialogTitle>
+          <DialogTitle className="text-xl font-bold">Abrir novo período</DialogTitle>
           <DialogDescription className="text-[0.9375rem]">
             O período de trabalho que começa agora. As tarefas continuam onde estão.
           </DialogDescription>
         </DialogHeader>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Rotulo htmlFor="semana-inicio">Começa em</Rotulo>
-            <input id="semana-inicio" type="date" value={inicio} onChange={(e) => setInicio(e.target.value)} className={classeCampoSprint} />
-          </div>
-          <div className="space-y-2">
-            <Rotulo htmlFor="semana-fim">Termina em</Rotulo>
-            <input id="semana-fim" type="date" value={fim} min={inicio} onChange={(e) => setFim(e.target.value)} className={classeCampoSprint} />
-          </div>
-        </div>
+        <EscolherDuracao inicio={inicio} fim={fim} setInicio={setInicio} setFim={setFim} />
         {ok ? (
           <p className="rounded-xl bg-primary/5 p-3.5 text-[0.9375rem]">
-            Semana de <b>{intervaloTexto(inicio, fim)}</b> ({nomeDia(inicio)} a {nomeDia(fim)}, {dias + 1} dias).
+            Período de <b>{intervaloTexto(inicio, fim)}</b> ({nomeDia(inicio)} a {nomeDia(fim)}, {dias + 1} dias).
           </p>
         ) : (
           <p className="text-[0.9375rem] text-destructive">
-            {dias < 0 ? "O fim precisa ser depois do começo." : "A semana pode ter no máximo 63 dias."}
+            {dias < 0 ? "O fim precisa ser depois do começo." : "O período pode ter no máximo 63 dias."}
           </p>
         )}
         {entregues > 0 && (
@@ -87,7 +80,7 @@ export function AbrirSemanaDialog({ fechar }: { fechar: () => void }) {
           </Button>
           <Button onClick={abrir} disabled={!ok || salvando}>
             {salvando && <Loader2 aria-hidden className="animate-spin" />}
-            Abrir semana
+            Abrir período
           </Button>
         </DialogFooter>
       </DialogContent>

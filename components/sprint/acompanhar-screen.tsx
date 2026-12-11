@@ -156,7 +156,7 @@ export function AcompanharScreen() {
             </ul>
           </>
         ) : (
-          <p className="text-[0.9375rem] text-muted-foreground">Nenhuma semana aberta. Abra a primeira no botão “Abrir semana”.</p>
+          <p className="text-[0.9375rem] text-muted-foreground">Nenhum período aberto. Abra o primeiro no botão “Abrir período”.</p>
         )}
       </Card>
 
@@ -189,7 +189,7 @@ export function AcompanharScreen() {
                 <th scope="col" className="px-4 py-2.5 text-left font-semibold">Pessoa</th>
                 <th scope="col" className="px-4 py-2.5 text-right font-semibold">Abertas</th>
                 <th scope="col" className="px-4 py-2.5 text-right font-semibold">Atrasadas</th>
-                <th scope="col" className="px-4 py-2.5 text-right font-semibold">Entregues na semana</th>
+                <th scope="col" className="px-4 py-2.5 text-right font-semibold">Entregues no período</th>
                 <th className="w-10"><span className="sr-only">Ver quadro</span></th>
               </tr>
             </thead>
