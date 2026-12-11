@@ -83,6 +83,55 @@ function validarNovo(x: unknown): NovoAgendamento | null {
   };
 }
 
+const TEXTO_MAX = 500;
+
+/**
+ * Confere a lista de passageiros e devolve só os campos conhecidos
+ * (usuário cadastrado ou convidado com nome). null = lista inválida.
+ */
+function limparPassageiros(lista: unknown[]): Passageiro[] | null {
+  const saida: Passageiro[] = [];
+  for (const item of lista) {
+    if (!item || typeof item !== "object") return null;
+    const p = item as Record<string, unknown>;
+    if (p.tipo === "usuario" && typeof p.usuarioId === "string" && p.usuarioId) {
+      saida.push({ tipo: "usuario", usuarioId: p.usuarioId });
+    } else if (
+      p.tipo === "convidado" &&
+      typeof p.nome === "string" &&
+      p.nome.trim() &&
+      p.nome.length <= 120
+    ) {
+      const motivo =
+        typeof p.motivo === "string" && p.motivo.trim()
+          ? p.motivo.slice(0, 300)
+          : undefined;
+      saida.push({ tipo: "convidado", nome: p.nome.trim(), ...(motivo ? { motivo } : {}) });
+    } else {
+      return null;
+    }
+  }
+  return saida;
+}
+
+/** Categorias de CNH que conduzem um veículo da exigência informada. */
+const CNH_COMPATIVEL: Record<string, string[]> = {
+  A: ["A", "AB", "AC", "AD", "AE"],
+  B: ["B", "AB", "C", "D", "E", "AC", "AD", "AE"],
+  C: ["C", "AC", "D", "E", "AD", "AE"],
+  D: ["D", "AD", "E", "AE"],
+  E: ["E", "AE"],
+  AB: ["AB", "AC", "AD", "AE"],
+  AC: ["AC", "AD", "AE"],
+  AD: ["AD", "AE"],
+  AE: ["AE"],
+};
+
+/** Hoje em Lavras, "AAAA-MM-DD" (o servidor roda em UTC). */
+function hojeLavras(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+}
+
 /**
  * Veículos equivalentes (mesma secretaria + CNH exigida, status "disponivel")
  * que NÃO têm reserva ativa sobrepondo a janela informada. Reflete o "status
@@ -134,26 +183,48 @@ export async function POST(req: Request) {
   if (typeof corpo.existenteId !== "string" || !corpo.existenteId) {
     return NextResponse.json({ erro: "existenteId obrigatório." }, { status: 400 });
   }
-  const novo = validarNovo(corpo.novo);
-  if (!novo) {
-    return NextResponse.json({ erro: "Parâmetros do novo agendamento inválidos." }, { status: 400 });
-  }
-
+  // Quem pede vem antes de qualquer leitura com o cliente admin.
   const aut = await obterAtor();
   if (!aut.ok) {
     return NextResponse.json({ erro: aut.mensagem }, { status: aut.status });
   }
   const ator = aut.ator;
+
+  const novo = validarNovo(corpo.novo);
+  if (!novo) {
+    return NextResponse.json({ erro: "Parâmetros do novo agendamento inválidos." }, { status: 400 });
+  }
+  if (
+    [novo.localPartida, novo.localDevolucao, novo.destino, novo.finalidade, novo.observacoes ?? ""].some(
+      (t) => t.length > TEXTO_MAX,
+    )
+  ) {
+    return NextResponse.json({ erro: "Algum campo de texto está grande demais." }, { status: 400 });
+  }
+  const passageirosLimpos = limparPassageiros(novo.passageiros);
+  if (!passageirosLimpos) {
+    return NextResponse.json({ erro: "Lista de passageiros inválida." }, { status: 400 });
+  }
+  novo.passageiros = passageirosLimpos;
+
   const admin = criarSupabaseAdmin();
 
-  // Reserva existente
+  // Reserva existente. Se o carro dela não é visível para quem pede, a
+  // resposta é a mesma de "não existe".
   const { data: existente, error: errExist } = await admin
     .from("agendamentos")
     .select("*")
     .eq("id", corpo.existenteId)
     .maybeSingle();
-  if (errExist || !existente) {
-    return NextResponse.json({ erro: "Reserva existente não encontrada." }, { status: 404 });
+  const naoEncontrada = () =>
+    NextResponse.json({ erro: "Reserva existente não encontrada." }, { status: 404 });
+  if (errExist || !existente) return naoEncontrada();
+  if (ator.perfil !== "master") {
+    const { data: atorVe, error: errAtorVe } = await admin.rpc("veiculo_visivel_de", {
+      pid: ator.profileId,
+      vid: existente.veiculo_id,
+    });
+    if (errAtorVe || atorVe !== true) return naoEncontrada();
   }
 
   if (
@@ -170,11 +241,26 @@ export async function POST(req: Request) {
   // Veículo
   const { data: veiculo } = await admin
     .from("veiculos")
-    .select("id, placa, modelo, marca, secretaria_id, cnh_exigida")
+    .select("id, placa, modelo, marca, secretaria_id, cnh_exigida, status, lugares")
     .eq("id", novo.veiculoId)
     .maybeSingle();
   if (!veiculo) {
     return NextResponse.json({ erro: "Veículo não encontrado." }, { status: 404 });
+  }
+  if (veiculo.status !== "disponivel" && veiculo.status !== "em_uso") {
+    return NextResponse.json(
+      { erro: "Este veículo está em manutenção ou indisponível e não pode receber reserva." },
+      { status: 409 },
+    );
+  }
+  {
+    const lugares = veiculo.lugares && veiculo.lugares > 0 ? veiculo.lugares : 5;
+    if (novo.passageiros.length + 1 > lugares) {
+      return NextResponse.json(
+        { erro: `Este veículo tem ${lugares} lugares; há passageiros demais.` },
+        { status: 400 },
+      );
+    }
   }
   if (veiculo.id !== existente.veiculo_id) {
     return NextResponse.json(
@@ -198,6 +284,70 @@ export async function POST(req: Request) {
       { erro: "Solicitante da reserva existente não encontrado." },
       { status: 404 },
     );
+  }
+
+  // Passageiros cadastrados: precisam existir e estar ativos.
+  {
+    const idsPass = Array.from(
+      new Set(
+        novo.passageiros.flatMap((p) => (p.tipo === "usuario" ? [p.usuarioId] : [])),
+      ),
+    );
+    if (idsPass.length > 0) {
+      const { data: achados } = await admin
+        .from("profiles")
+        .select("id")
+        .in("id", idsPass)
+        .eq("ativo", true);
+      if ((achados?.length ?? 0) !== idsPass.length) {
+        return NextResponse.json(
+          { erro: "Algum passageiro não foi encontrado ou está desativado." },
+          { status: 400 },
+        );
+      }
+    }
+  }
+
+  // Motorista: ativo, da secretaria do solicitante ou da dona do carro
+  // (mesma regra do banco, 0026/0030), com CNH compatível e dentro da validade.
+  if (novo.motoristaId) {
+    const { data: mot } = await admin
+      .from("profiles")
+      .select("id, ativo, secretaria_id, cnh_categoria, cnh_validade")
+      .eq("id", novo.motoristaId)
+      .maybeSingle();
+    if (!mot || mot.ativo === false) {
+      return NextResponse.json(
+        { erro: "Motorista não encontrado ou desativado." },
+        { status: 400 },
+      );
+    }
+    const mesmaSecretaria =
+      mot.id === novoSolic.id ||
+      (!!mot.secretaria_id &&
+        (mot.secretaria_id === novoSolic.secretaria_id ||
+          mot.secretaria_id === veiculo.secretaria_id));
+    if (!mesmaSecretaria && ator.perfil !== "master") {
+      return NextResponse.json(
+        {
+          erro: "O motorista tem de ser da secretaria do solicitante ou da secretaria dona do veículo.",
+        },
+        { status: 403 },
+      );
+    }
+    const compativeis = CNH_COMPATIVEL[veiculo.cnh_exigida] ?? [];
+    if (!mot.cnh_categoria || !compativeis.includes(mot.cnh_categoria)) {
+      return NextResponse.json(
+        { erro: `O motorista não tem CNH compatível com este veículo (exige ${veiculo.cnh_exigida}).` },
+        { status: 400 },
+      );
+    }
+    if (!mot.cnh_validade || mot.cnh_validade < hojeLavras()) {
+      return NextResponse.json(
+        { erro: "A CNH do motorista está vencida ou sem validade cadastrada." },
+        { status: 400 },
+      );
+    }
   }
 
   // Viagem na rua não se substitui: o carro já saiu.
