@@ -31,6 +31,7 @@ export function ReservasScreen() {
   const pathname = usePathname();
   const modo: Modo = params.get("modo") === "lista" ? "lista" : "calendario";
   const filtro = params.get("filtro") ?? undefined;
+  const abrir = params.get("abrir") ?? undefined;
   const pendentes = useReservasParaAprovar().length;
   const { pronto, temAlguma, frotaGeral, ehMaster } = useAcesso();
   const [criando, setCriando] = useState(false);
@@ -114,6 +115,7 @@ export function ReservasScreen() {
           key={`${filtro ?? "padrao"}-${chaveVisao}`}
           embutido
           escopoInicial={filtro ?? (soMinhas ? "minhas" : undefined)}
+          abrirId={abrir}
         />
       )}
 

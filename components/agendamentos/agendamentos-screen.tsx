@@ -46,9 +46,11 @@ interface Props {
   /** Dentro da tela de Reservas: sem o título próprio. */
   embutido?: boolean;
   escopoInicial?: string;
+  /** Reserva a abrir assim que carregar (link vindo do Início: ?abrir=id). */
+  abrirId?: string;
 }
 
-export function AgendamentosScreen({ embutido, escopoInicial }: Props = {}) {
+export function AgendamentosScreen({ embutido, escopoInicial, abrirId }: Props = {}) {
   const { agendamentos } = useAgendamentos();
   const { veiculos } = useVeiculos();
   const { usuario } = usePerfil();
@@ -61,6 +63,16 @@ export function AgendamentosScreen({ embutido, escopoInicial }: Props = {}) {
   const [criando, setCriando] = useState(false);
   const [editando, setEditando] = useState<Agendamento | null>(null);
   const [detalhe, setDetalhe] = useState<Agendamento | null>(null);
+  // Abre a reserva do link quando ela chegar do banco (ajuste de estado
+  // durante a renderização, sem efeito).
+  const [abrirPendente, setAbrirPendente] = useState(abrirId ?? null);
+  if (abrirPendente) {
+    const alvo = agendamentos.find((a) => a.id === abrirPendente);
+    if (alvo) {
+      setAbrirPendente(null);
+      setDetalhe(alvo);
+    }
+  }
   const [filtroStatus, setFiltroStatus] = useState<string>("todos");
   const [filtroEscopo, setFiltroEscopo] = useState<string>(
     escopoInicial ?? "todos",

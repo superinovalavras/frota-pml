@@ -99,7 +99,7 @@ export function InicioScreen() {
               return (
                 <li key={a.id}>
                   <Link
-                    href={url("frota", "/reservas?modo=lista")}
+                    href={url("frota", `/reservas?modo=lista&abrir=${encodeURIComponent(a.id)}`)}
                     className="block h-full rounded-xl border bg-card p-3 transition-colors hover:border-primary/40 hover:bg-accent"
                   >
                     <p className="text-sm font-semibold capitalize">
