@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check, Loader2, Search, UserPlus, Users, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Loader2, Search, UserPlus, X } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -21,7 +21,7 @@ import {
   somaDias,
   type Coluna,
 } from "@/lib/sprint/dominio";
-import { AvatarPessoa, PontoCor, Rotulo, classeCampoSprint } from "./comum";
+import { AvatarPessoa, EscolherDuracao, PontoCor, Rotulo, classeCampoSprint } from "./comum";
 
 type Modelo = "simples" | "completo";
 const MODELOS: { id: Modelo; nome: string; descricao: string; colunas: Coluna[] }[] = [
@@ -45,7 +45,7 @@ export function CriarSprintScreen() {
   const [escolhidas, setEscolhidas] = useState<PessoaBusca[]>([]);
   const segunda = segundaDe(hoje());
   const [inicio, setInicio] = useState(segunda);
-  const [fim, setFim] = useState(somaDias(segunda, 7));
+  const [fim, setFim] = useState(somaDias(segunda, 13));
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState("");
   const nomeRef = useRef<HTMLInputElement>(null);
@@ -103,7 +103,7 @@ export function CriarSprintScreen() {
       </div>
 
       <ol className="grid grid-cols-3 gap-2" aria-label="Passos">
-        {["Nome e colunas", "Quem participa", "A primeira semana"].map((t, i) => (
+        {["Nome e colunas", "Quem participa", "O primeiro período"].map((t, i) => (
           <li key={t} className="space-y-1.5" aria-current={passo === i + 1 ? "step" : undefined}>
             <div className={cn("h-1.5 rounded-full", passo > i ? "bg-primary" : "bg-muted")} />
             <p className={cn("text-xs font-semibold sm:text-sm", passo === i + 1 ? "text-foreground" : "text-muted-foreground")}>
@@ -183,22 +183,13 @@ export function CriarSprintScreen() {
         {passo === 3 && (
           <div className="space-y-5">
             <p className="text-[0.9375rem] text-muted-foreground">
-              A semana é o período de trabalho combinado. Já vem de segunda a segunda; mude se precisar.
-              As próximas semanas você abre no próprio quadro.
+              O período é o tempo de trabalho combinado: 1 semana, 2 semanas ou o que a equipe usar.
+              Os próximos você abre no próprio quadro, e eles já vêm com a mesma duração.
             </p>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Rotulo htmlFor="inicio">Começa em</Rotulo>
-                <input id="inicio" type="date" value={inicio} onChange={(e) => setInicio(e.target.value)} className={classeCampoSprint} />
-              </div>
-              <div className="space-y-2">
-                <Rotulo htmlFor="fim">Termina em</Rotulo>
-                <input id="fim" type="date" value={fim} min={inicio} onChange={(e) => setFim(e.target.value)} className={classeCampoSprint} />
-              </div>
-            </div>
+            <EscolherDuracao inicio={inicio} fim={fim} setInicio={setInicio} setFim={setFim} />
             {datasOk ? (
               <p className="rounded-xl bg-primary/5 p-4 text-[0.9375rem]">
-                A sprint <b>{nome.trim()}</b> começa com a semana de{" "}
+                A sprint <b>{nome.trim()}</b> começa com o período de{" "}
                 <b>{intervaloTexto(inicio, fim)}</b> ({nomeDia(inicio)} a {nomeDia(fim)}, {dias + 1} dias), com{" "}
                 <b>
                   {escolhidas.length + 1} {escolhidas.length ? "pessoas" : "pessoa (você)"}
@@ -207,7 +198,7 @@ export function CriarSprintScreen() {
               </p>
             ) : (
               <p className="text-[0.9375rem] text-destructive">
-                {dias < 0 ? "O fim precisa ser depois do começo." : "A semana pode ter no máximo 63 dias."}
+                {dias < 0 ? "O fim precisa ser depois do começo." : "O período pode ter no máximo 63 dias."}
               </p>
             )}
             {erro && <p className="text-[0.9375rem] text-destructive">Não deu para criar: {erro}</p>}
@@ -244,7 +235,7 @@ export function CriarSprintScreen() {
   );
 }
 
-/** Busca por nome ou MASP e o atalho "Pôr toda a minha equipe". */
+/** Busca por nome, MASP ou e-mail, em toda a Prefeitura. */
 export function EscolherPessoas({
   eu,
   escolhidas,
@@ -261,7 +252,6 @@ export function EscolherPessoas({
 }) {
   const [termo, setTermo] = useState("");
   const [resultado, setResultado] = useState<{ termo: string; lista: PessoaBusca[] } | null>(null);
-  const [equipeMsg, setEquipeMsg] = useState("");
   const t = termo.trim();
   const achadas = t.length >= 2 && resultado?.termo === t ? resultado.lista : null;
   const buscando = t.length >= 2 && resultado?.termo !== t;
@@ -283,28 +273,10 @@ export function EscolherPessoas({
   const fora = new Set([eu, ...jaEstao, ...escolhidas.map((p) => p.id)]);
   const por = (p: PessoaBusca) => setEscolhidas((v) => (v.some((x) => x.id === p.id) ? v : [...v, p]));
 
-  async function porEquipe() {
-    setEquipeMsg("");
-    try {
-      const daUnidade = await buscarPessoas("", true);
-      const todos = daUnidade.filter((p) => !fora.has(p.id));
-      setEscolhidas((v) => [...v, ...todos.filter((p) => !v.some((x) => x.id === p.id))]);
-      setEquipeMsg(
-        todos.length
-          ? `${todos.length} ${todos.length === 1 ? "pessoa entrou" : "pessoas entraram"}.`
-          : daUnidade.some((p) => p.id !== eu)
-            ? "Todos da sua unidade já estão na lista."
-            : "Não há mais ninguém cadastrado na sua unidade. Busque as pessoas pelo nome, acima.",
-      );
-    } catch (e) {
-      setEquipeMsg(`Não deu: ${(e as Error).message}`);
-    }
-  }
-
   return (
     <div className="space-y-4">
       <div className="space-y-2">
-        <Rotulo htmlFor="busca-pessoa" dica="nome ou MASP, de qualquer secretaria">
+        <Rotulo htmlFor="busca-pessoa" dica="nome, MASP ou e-mail, de qualquer secretaria">
           {rotuloBusca}
         </Rotulo>
         <div className="relative">
@@ -325,7 +297,7 @@ export function EscolherPessoas({
       {achadas && (
         <ul className="divide-y rounded-xl border" aria-label="Resultado da busca">
           {achadas.length === 0 && (
-            <li className="p-4 text-[0.9375rem] text-muted-foreground">Ninguém com esse nome ou MASP.</li>
+            <li className="p-4 text-[0.9375rem] text-muted-foreground">Ninguém encontrado. Confira o nome, ou digite o MASP ou o e-mail completo.</li>
           )}
           {achadas.map((p) => {
             const ja = fora.has(p.id);
@@ -351,16 +323,6 @@ export function EscolherPessoas({
         </ul>
       )}
 
-      <div className="flex flex-wrap items-center gap-3">
-        <Button variant="secondary" onClick={porEquipe}>
-          <Users aria-hidden />
-          Pôr toda a minha equipe
-        </Button>
-        <span className="text-sm text-muted-foreground" aria-live="polite">
-          {equipeMsg}
-        </span>
-      </div>
-
       <div className="space-y-2">
         <p className="text-[0.9375rem] font-semibold">
           {escolhidas.length
@@ -377,7 +339,7 @@ export function EscolherPessoas({
                   type="button"
                   onClick={() => setEscolhidas((v) => v.filter((x) => x.id !== p.id))}
                   aria-label={`Tirar ${p.nome}`}
-                  className="grid size-7 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
+                  className="grid size-9 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
                 >
                   <X aria-hidden className="size-4" />
                 </button>
