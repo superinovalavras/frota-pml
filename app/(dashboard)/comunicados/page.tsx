@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/page-header";
 import { ComunicadosTab } from "@/components/admin/comunicados-tab";
 
 /**
@@ -7,14 +8,11 @@ import { ComunicadosTab } from "@/components/admin/comunicados-tab";
  */
 export default function ComunicadosPage() {
   return (
-    <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-semibold">Comunicados</h1>
-        <p className="text-sm text-muted-foreground">
-          Avisos para a sua secretaria. Você pode incluir outras secretarias,
-          como as que dividem veículos com a sua.
-        </p>
-      </div>
+    <div className="p-4 md:p-6 space-y-6">
+      <PageHeader
+        titulo="Comunicados"
+        descricao="Avisos para a sua secretaria. Você pode incluir outras secretarias, como as que dividem veículos com a sua."
+      />
       <ComunicadosTab />
     </div>
   );

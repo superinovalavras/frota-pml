@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeader } from "@/components/page-header";
 import { useEffect, useMemo, useState } from "react";
 import { Car, IdCard, Phone, Mail, Building2, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -17,7 +18,17 @@ import { temCnhValida } from "@/lib/agendamento-utils";
 import { UsuarioForm } from "@/components/admin/usuario-form";
 import { FUNCAO_MOTORISTA_ID } from "@/lib/mock/funcoes";
 
+/** Dias até o fim da validade da CNH ("YYYY-MM-DD"), no dia local. */
+function diasAteVencer(validade: string, agora: number): number | null {
+  const [y, m, d] = validade.split("-").map(Number);
+  if (!y || !m || !d) return null;
+  const fim = new Date(y, m - 1, d, 23, 59, 59).getTime();
+  return Math.floor((fim - agora) / 86_400_000);
+}
+
 export function MotoristasScreen() {
+  // Hora de abertura da tela (ler o relógio durante o render não é permitido).
+  const [agora] = useState(() => Date.now());
   const { motoristasDisponiveis } = useUsuarios();
   const { buscarPorId: buscarOrgao } = useOrgaos();
   const acesso = useAcesso();
@@ -61,21 +72,18 @@ export function MotoristasScreen() {
 
   return (
     <div className="p-4 md:p-6 space-y-6">
-      <div className="flex items-end justify-between gap-3 flex-wrap">
-        <div>
-          <h1 className="text-2xl font-semibold">Motoristas</h1>
-          <p className="text-sm text-muted-foreground">
-            Quem pode dirigir: usuários com a função Motorista ou qualquer
-            servidor com CNH válida cadastrada.
-          </p>
-        </div>
-        {podeCadastrar && (
-          <Button onClick={() => setCriando(true)}>
-            <Plus className="size-4" />
-            Novo motorista
-          </Button>
-        )}
-      </div>
+      <PageHeader
+        titulo="Motoristas"
+        descricao="Quem pode dirigir: quem tem a função Motorista ou qualquer servidor com CNH válida cadastrada."
+        acao={
+          podeCadastrar && (
+            <Button size="lg" onClick={() => setCriando(true)}>
+              <Plus className="size-5" />
+              Novo motorista
+            </Button>
+          )
+        }
+      />
 
       {ordenados.length === 0 ? (
         <Card>
@@ -102,6 +110,8 @@ export function MotoristasScreen() {
               .join("")
               .toUpperCase();
             const cnhVencida = !!m.cnhCategoria && !temCnhValida(m);
+            const dias = m.cnhValidade ? diasAteVencer(m.cnhValidade, agora) : null;
+            const venceLogo = !cnhVencida && dias !== null && dias <= 30;
             return (
               <Card key={m.id} className="p-0 overflow-hidden">
                 <div className="bg-gradient-to-br from-primary/10 via-accent/40 to-secondary/40 p-4 flex items-center gap-3">
@@ -133,17 +143,23 @@ export function MotoristasScreen() {
                         <span
                           className={
                             cnhVencida
-                              ? "text-xs text-destructive font-medium"
-                              : "text-xs text-muted-foreground"
+                              ? "text-sm text-destructive font-medium"
+                              : venceLogo
+                                ? "rounded-md bg-st-aguardando-bg px-1.5 text-sm font-medium text-st-aguardando"
+                                : "text-sm text-muted-foreground"
                           }
                         >
                           {cnhVencida ? "vencida " : "vence "}
                           {formatDataIsoBr(m.cnhValidade)}
+                          {venceLogo &&
+                            (dias === 0
+                              ? " (hoje)"
+                              : ` (em ${dias} dia${dias === 1 ? "" : "s"})`)}
                         </span>
                       )}
                     </div>
                   ) : (
-                    <p className="text-xs text-destructive">Sem CNH cadastrada</p>
+                    <p className="text-sm text-destructive">Sem CNH cadastrada</p>
                   )}
                   {orgao && (
                     <p className="text-xs text-muted-foreground flex items-center gap-2">

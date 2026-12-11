@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeader } from "@/components/page-header";
 import { useMemo, useState } from "react";
 import {
   IdCard,
@@ -77,15 +78,12 @@ export function PerfilScreen() {
 
   return (
     <div className="p-4 md:p-6 space-y-6 max-w-4xl mx-auto">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Meu perfil</h1>
-          <p className="text-sm text-muted-foreground">
-            Suas informações de cadastro e habilitação na frota.
-          </p>
-        </div>
-        {logado && (
-          <div className="flex items-center gap-2">
+      <PageHeader
+        titulo="Meu perfil"
+        descricao="Seus dados de cadastro e a sua habilitação (CNH)."
+        acao={
+          logado && (
+          <>
             <Button
               variant="outline"
               size="sm"
@@ -100,11 +98,12 @@ export function PerfilScreen() {
               onClick={() => setEditando(true)}
             >
               <Pencil className="size-4" />
-              Editar
+              Editar meus dados
             </Button>
-          </div>
-        )}
-      </div>
+          </>
+          )
+        }
+      />
 
       <Card className="p-0 overflow-hidden">
         <div className="bg-gradient-to-br from-primary/15 via-secondary/40 to-accent/40 p-6 flex flex-col sm:flex-row items-start sm:items-center gap-4">

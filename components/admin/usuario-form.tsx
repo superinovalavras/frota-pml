@@ -329,12 +329,12 @@ export function UsuarioForm({ aberto, usuario, onClose, funcaoInicialId }: Props
       <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
-            {editando ? "Editar usuário" : "Novo usuário"}
+            {editando ? "Editar pessoa" : "Nova pessoa"}
           </DialogTitle>
           <DialogDescription>
-            Cadastro completo do colaborador. Dados de CNH são opcionais — sem
-            CNH, o usuário pode ter conta mas precisa designar um motorista
-            para reservar veículos.
+            Os campos com * são obrigatórios. A CNH é opcional: sem ela, a
+            pessoa entra no sistema, mas para reservar um carro precisa
+            escolher um motorista.
           </DialogDescription>
         </DialogHeader>
 
@@ -389,7 +389,7 @@ export function UsuarioForm({ aberto, usuario, onClose, funcaoInicialId }: Props
           </div>
 
           <div className="md:col-span-2 space-y-2">
-            <Label htmlFor="uf-nome">Nome completo</Label>
+            <Label htmlFor="uf-nome">Nome completo <span className="text-destructive">*</span></Label>
             <Input
               id="uf-nome"
               value={nome}
@@ -457,7 +457,7 @@ export function UsuarioForm({ aberto, usuario, onClose, funcaoInicialId }: Props
           <Separator className="md:col-span-2" />
 
           <div className="space-y-2 min-w-0">
-            <Label>Órgão da prefeitura</Label>
+            <Label>Secretaria</Label>
             <Select
               value={secretariaId}
               onValueChange={setSecretariaId}
@@ -477,7 +477,7 @@ export function UsuarioForm({ aberto, usuario, onClose, funcaoInicialId }: Props
           </div>
 
           <div className="space-y-2 min-w-0">
-            <Label>Superintendência (opcional)</Label>
+            <Label>Unidade (opcional)</Label>
             <Select
               value={superintendenciaId || SEM_VALOR}
               onValueChange={(v) =>

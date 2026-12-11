@@ -1,20 +1,21 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Megaphone, Info, AlertTriangle, Siren, type LucideIcon } from "lucide-react";
+import { Megaphone, Info, AlertTriangle, Siren, CircleCheck, CircleSlash, type LucideIcon } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
+import { PageHeader } from "@/components/page-header";
+import { StatusChip } from "@/components/status-chip";
+import type { TomStatus } from "@/lib/status-visual";
 import { usePerfil } from "@/lib/perfil-context";
 import { useComunicados } from "@/lib/store/comunicados-context";
 import { useOrgaos } from "@/lib/store/orgaos-context";
 import { TextoComunicado } from "./texto-comunicado";
 import type { Comunicado, NivelComunicado } from "@/lib/mock/types";
 
-const NIVEL: Record<NivelComunicado, { rotulo: string; icon: LucideIcon; cls: string }> = {
-  informativo: { rotulo: "Informativo", icon: Info, cls: "text-sky-600" },
-  importante: { rotulo: "Importante", icon: AlertTriangle, cls: "text-amber-600" },
-  urgente: { rotulo: "Urgente", icon: Siren, cls: "text-rose-600" },
+const NIVEL: Record<NivelComunicado, { rotulo: string; icon: LucideIcon; tom: TomStatus }> = {
+  informativo: { rotulo: "Informativo", icon: Info, tom: "emuso" },
+  importante: { rotulo: "Importante", icon: AlertTriangle, tom: "aguardando" },
+  urgente: { rotulo: "Urgente", icon: Siren, tom: "indisponivel" },
 };
 
 function fmt(iso: string): string {
@@ -60,47 +61,39 @@ export function AvisosScreen() {
 
   return (
     <div className="p-4 md:p-6 space-y-6 max-w-3xl">
-      <div>
-        <h1 className="text-2xl font-semibold flex items-center gap-2">
-          <Megaphone className="size-6" />
-          Avisos
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Comunicados enviados a você — inclusive os que você já fechou.
-        </p>
-      </div>
+      <PageHeader
+        titulo="Avisos"
+        descricao="Comunicados enviados a você, inclusive os que você já fechou."
+      />
 
       {carregando ? (
         <p className="text-sm text-muted-foreground">Carregando…</p>
       ) : meus.length === 0 ? (
-        <Card className="p-10 text-center text-sm text-muted-foreground">
-          Nenhum aviso por aqui.
+        <Card className="flex flex-col items-center gap-2 p-10 text-center">
+          <Megaphone className="size-10 text-muted-foreground" aria-hidden />
+          <p className="font-medium">Nenhum aviso por aqui</p>
+          <p className="text-sm text-muted-foreground">
+            Quando a sua secretaria mandar um comunicado, ele aparece nesta
+            tela e numa janela ao abrir o sistema.
+          </p>
         </Card>
       ) : (
-        <ul className="space-y-3">
+        <div className="space-y-3">
           {meus.map(({ c, ativoAgora }: { c: Comunicado; ativoAgora: boolean }) => {
             const n = NIVEL[c.nivel] ?? NIVEL.informativo;
-            const Icone = n.icon;
             return (
               <Card key={c.id} className="p-4 space-y-2">
+                <h2 className="text-lg font-bold leading-snug">{c.titulo}</h2>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <Icone className={cn("size-4", n.cls)} />
-                  <span className="font-medium">{c.titulo}</span>
-                  <span className="text-[11px] text-muted-foreground">
-                    {n.rotulo}
-                  </span>
+                  <StatusChip tamanho="sm" tom={n.tom} icone={n.icon} rotulo={n.rotulo} />
                   {ativoAgora ? (
-                    <Badge variant="secondary" className="text-[11px] bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
-                      Ativo
-                    </Badge>
+                    <StatusChip tamanho="sm" tom="livre" icone={CircleCheck} rotulo="Em vigor" />
                   ) : (
-                    <Badge variant="secondary" className="text-[11px]">
-                      Encerrado
-                    </Badge>
+                    <StatusChip tamanho="sm" tom="encerrada" icone={CircleSlash} rotulo="Encerrado" />
                   )}
                 </div>
-                <TextoComunicado texto={c.mensagem} className="text-sm" />
-                <p className="text-[11px] text-muted-foreground">
+                <TextoComunicado texto={c.mensagem} className="text-[0.9375rem]" />
+                <p className="text-sm text-muted-foreground">
                   {fmt(c.inicioEm)} — {fmt(c.fimEm)}
                   {c.secretariaId && (
                     <>
@@ -113,7 +106,7 @@ export function AvisosScreen() {
               </Card>
             );
           })}
-        </ul>
+        </div>
       )}
     </div>
   );

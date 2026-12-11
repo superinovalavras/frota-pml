@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeader } from "@/components/page-header";
 import { useState } from "react";
 import {
   Layers,
@@ -50,14 +51,10 @@ export function ConfiguracoesScreen() {
 
   return (
     <div className="p-4 md:p-6 space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Configurações</h1>
-        <p className="text-sm text-muted-foreground">
-          Funções, módulos por secretaria, acessos especiais e comunicados. A
-          logo da Frota fica nas configurações da Frota; o armazenamento, em
-          Relatórios.
-        </p>
-      </div>
+      <PageHeader
+        titulo="Configurações"
+        descricao="Funções, módulos por secretaria, acessos especiais e comunicados. A logo da Frota fica nas configurações da Frota; o armazenamento, em Relatórios."
+      />
 
       <Tabs value={aba} onValueChange={setAba} className="space-y-6">
         <TabsList className="h-auto p-1 flex-wrap">
