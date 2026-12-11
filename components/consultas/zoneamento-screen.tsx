@@ -116,7 +116,8 @@ function Consulta({ t, cepInicial, ativa }: { t: Tabelas; cepInicial: string; at
 
   return (
     <>
-      <Card className="grid gap-x-6 gap-y-2 p-5 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] md:p-6">
+      {/* overflow-visible: a lista de sugestões passa da borda do cartão. */}
+      <Card className="grid gap-x-6 gap-y-2 overflow-visible p-5 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] md:p-6">
         {/* 1. CEP */}
         <div className="space-y-2">
           <label htmlFor="cep" className="text-[0.9375rem] font-semibold">

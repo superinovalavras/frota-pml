@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Building2, ListChecks, MapPin, Upload } from "lucide-react";
+import { Building2, ListChecks, MapPin, TriangleAlert, Upload } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader } from "@/components/page-header";
@@ -59,6 +59,8 @@ export function ConsultasScreen() {
         }
       />
 
+      <AvisoResponsabilidade />
+
       {tabelasVazias(tabelas) || erro ? (
         <EstadoTabelas tabelas={tabelas} erro={erro} />
       ) : (
@@ -87,6 +89,27 @@ export function ConsultasScreen() {
           </TabsContent>
         </Tabs>
       )}
+    </div>
+  );
+}
+
+/** Aviso fixo, em todas as abas: quem sugere o CNAE responde por ele. */
+function AvisoResponsabilidade() {
+  return (
+    <div
+      role="note"
+      className="flex gap-3.5 rounded-2xl border-2 border-red-600 bg-red-50 p-4 text-red-950 md:p-5 dark:border-red-500 dark:bg-red-500/15 dark:text-red-50"
+    >
+      <TriangleAlert aria-hidden className="mt-0.5 size-7 shrink-0 text-red-600 dark:text-red-400" strokeWidth={2.25} />
+      <div className="space-y-1">
+        <p className="text-lg leading-snug font-extrabold text-red-700 dark:text-red-300">
+          Cuidado ao sugerir CNAEs para o empresário
+        </p>
+        <p className="max-w-[65ch] text-[0.9375rem] leading-relaxed">
+          Quem sugere um CNAE se torna responsável por ele poder funcionar no endereço. Sugira só o
+          que a consulta confirmar e, na dúvida, peça orientação antes.
+        </p>
+      </div>
     </div>
   );
 }

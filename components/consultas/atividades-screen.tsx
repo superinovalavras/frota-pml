@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, CircleAlert, Search, X } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -58,27 +58,13 @@ export function AbaAtividades({ t }: { t: Tabelas }) {
         Dados de {t.versao || "—"} · {numero(zonas.length)} zonas
       </TituloAba>
 
-      <Card className="grid gap-x-6 gap-y-4 p-5 md:grid-cols-2 md:p-6">
+      {/* overflow-visible: a lista de zonas passa da borda do cartão. */}
+      <Card className="grid gap-x-6 gap-y-4 overflow-visible p-5 md:grid-cols-2 md:p-6">
         <div className="space-y-2">
           <label htmlFor="zona" className="text-[0.9375rem] font-semibold">
             Zona
           </label>
-          <div className="relative">
-            <select
-              id="zona"
-              value={zona}
-              onChange={(e) => setZona(e.target.value)}
-              className={cn(classeCampo, "cursor-pointer appearance-none pl-4 text-base")}
-            >
-              <option value="">Escolha a zona…</option>
-              {zonas.map((z) => (
-                <option key={z} value={z}>
-                  {zonaLonga(t, z)} · {plural(porZona.get(z)!.length, "1 atividade", `${numero(porZona.get(z)!.length)} atividades`)}
-                </option>
-              ))}
-            </select>
-            <ChevronDown aria-hidden className="pointer-events-none absolute top-1/2 right-3.5 size-5 -translate-y-1/2 text-muted-foreground" />
-          </div>
+          <CampoZona t={t} zonas={zonas} porZona={porZona} zona={zona} aoEscolher={setZona} />
         </div>
 
         <div className="space-y-2">
@@ -167,6 +153,184 @@ export function AbaAtividades({ t }: { t: Tabelas }) {
           </Card>
         )}
       </section>
+    </div>
+  );
+}
+
+/**
+ * Zona: dá para escrever (o código, como "ZEP", ou parte do nome) ou abrir
+ * a lista e escolher. Enter ou clique escolhe; ao sair do campo, um código
+ * exato ou uma única zona encontrada também valem.
+ */
+function CampoZona({
+  t,
+  zonas,
+  porZona,
+  zona,
+  aoEscolher,
+}: {
+  t: Tabelas;
+  zonas: string[];
+  porZona: Map<string, Atividade[]>;
+  zona: string;
+  aoEscolher: (z: string) => void;
+}) {
+  const [texto, setTexto] = useState("");
+  const [aberta, setAberta] = useState(false);
+  const [ativo, setAtivo] = useState(0);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const listaRef = useRef<HTMLUListElement>(null);
+
+  const opcoes = useMemo(() => {
+    const q = dobrar(texto.trim());
+    if (!q) return zonas;
+    const exatas = zonas.filter((z) => dobrar(z) === q);
+    const resto = zonas.filter(
+      (z) => !exatas.includes(z) && dobrar(`${z} ${t.zonas[z] ?? ""}`).includes(q),
+    );
+    return [...exatas, ...resto];
+  }, [texto, zonas, t]);
+
+  // Seleciona depois que o texto da zona escolhida já está no campo.
+  const selecionar = useRef(false);
+  useEffect(() => {
+    if (!selecionar.current) return;
+    selecionar.current = false;
+    if (document.activeElement === inputRef.current) inputRef.current?.select();
+  }, [texto]);
+
+  useEffect(() => {
+    listaRef.current?.querySelector(`[data-i="${ativo}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [ativo, aberta]);
+
+  function escolher(z: string) {
+    aoEscolher(z);
+    setTexto(zonaLonga(t, z));
+    setAberta(false);
+    // Fica tudo selecionado: escrever de novo troca a zona, não emenda.
+    selecionar.current = true;
+  }
+  function aoSair() {
+    setAberta(false);
+    const q = dobrar(texto.trim());
+    if (!q) {
+      aoEscolher("");
+      return;
+    }
+    const exata = zonas.find((z) => dobrar(z) === q);
+    if (exata) return escolher(exata);
+    if (opcoes.length === 1) return escolher(opcoes[0]);
+    // Não deu para saber qual: volta para a zona que estava.
+    setTexto(zona ? zonaLonga(t, zona) : "");
+  }
+  const contagem = (z: string) => {
+    const n = porZona.get(z)?.length ?? 0;
+    return plural(n, "1 atividade", `${numero(n)} atividades`);
+  };
+
+  return (
+    <div className="relative">
+      <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted-foreground" />
+      <input
+        id="zona"
+        ref={inputRef}
+        type="text"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded={aberta}
+        aria-controls="zona-lista"
+        aria-activedescendant={aberta && opcoes.length ? `zona-op-${ativo}` : undefined}
+        placeholder="Escreva ou escolha a zona"
+        autoComplete="off"
+        spellCheck={false}
+        className={cn(classeCampo, "text-base")}
+        value={texto}
+        onFocus={(e) => {
+          e.currentTarget.select();
+          setAtivo(0);
+          setAberta(true);
+        }}
+        onClick={(e) => {
+          if (!aberta) e.currentTarget.select();
+          setAberta(true);
+        }}
+        onChange={(e) => {
+          setTexto(e.target.value);
+          setAtivo(0);
+          setAberta(true);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown") {
+            e.preventDefault();
+            if (!aberta) return setAberta(true);
+            if (opcoes.length) setAtivo((i) => (i + 1) % opcoes.length);
+          } else if (e.key === "ArrowUp") {
+            e.preventDefault();
+            if (opcoes.length) setAtivo((i) => (i - 1 + opcoes.length) % opcoes.length);
+          } else if (e.key === "Enter") {
+            e.preventDefault();
+            if (aberta && opcoes[ativo]) escolher(opcoes[ativo]);
+          } else if (e.key === "Escape") {
+            setAberta(false);
+          }
+        }}
+        onBlur={aoSair}
+      />
+      {texto ? (
+        <button
+          type="button"
+          aria-label="Apagar a zona"
+          title="Apagar a zona"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => {
+            setTexto("");
+            aoEscolher("");
+            setAberta(true);
+            inputRef.current?.focus();
+          }}
+          className="absolute top-1/2 right-2 grid size-8 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
+        >
+          <X aria-hidden className="size-4" />
+        </button>
+      ) : (
+        <ChevronDown aria-hidden className="pointer-events-none absolute top-1/2 right-3.5 size-5 -translate-y-1/2 text-muted-foreground" />
+      )}
+
+      {aberta && (
+        <ul
+          id="zona-lista"
+          ref={listaRef}
+          role="listbox"
+          aria-label="Zonas"
+          className="absolute inset-x-0 top-full z-30 mt-1.5 max-h-[min(22rem,60vh)] overflow-y-auto overscroll-contain rounded-xl border bg-popover p-1 text-popover-foreground shadow-lg shadow-black/10"
+          onMouseDown={(e) => e.preventDefault() /* não tira o foco do campo */}
+        >
+          {opcoes.map((z, i) => (
+            <li
+              key={z}
+              id={`zona-op-${i}`}
+              data-i={i}
+              role="option"
+              aria-selected={i === ativo}
+              onMouseMove={() => i !== ativo && setAtivo(i)}
+              onClick={() => escolher(z)}
+              className={cn(
+                "flex cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2",
+                i === ativo && "bg-primary/10",
+              )}
+            >
+              <EtiquetaZona zona={z} nome={t.zonas[z] ?? ""} />
+              <span className="min-w-0 flex-1 text-[0.9375rem] leading-snug">{t.zonas[z] || z}</span>
+              <span className="shrink-0 text-sm text-muted-foreground tabular-nums">{contagem(z)}</span>
+            </li>
+          ))}
+          {!opcoes.length && (
+            <li role="presentation" className="px-3 py-2 text-sm text-muted-foreground">
+              Nenhuma zona com “{texto.trim()}”. Confira o que foi escrito.
+            </li>
+          )}
+        </ul>
+      )}
     </div>
   );
 }
