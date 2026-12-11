@@ -332,7 +332,7 @@ function ItemReserva({
             </span>
           ) : (
             <>
-              <span className="block text-2xl leading-tight font-extrabold tabular-nums">
+              <span className="block text-2xl leading-tight font-bold tabular-nums">
                 {formatHora(a.inicio)}
               </span>
               <span className="block text-xs font-semibold text-foreground/70 tabular-nums">

@@ -21,20 +21,20 @@ const NIVEL: Record<
   informativo: {
     rotulo: "Informativo",
     icon: Info,
-    faixa: "bg-sky-500",
-    badge: "bg-sky-100 text-sky-800 dark:bg-sky-500/15 dark:text-sky-300",
+    faixa: "bg-st-emuso-borda",
+    badge: "bg-st-emuso-bg text-st-emuso",
   },
   importante: {
     rotulo: "Importante",
     icon: AlertTriangle,
-    faixa: "bg-amber-500",
-    badge: "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300",
+    faixa: "bg-st-aguardando-borda",
+    badge: "bg-st-aguardando-bg text-st-aguardando",
   },
   urgente: {
     rotulo: "Urgente",
     icon: Siren,
-    faixa: "bg-rose-500",
-    badge: "bg-rose-100 text-rose-800 dark:bg-rose-500/15 dark:text-rose-300",
+    faixa: "bg-st-indisponivel-borda",
+    badge: "bg-st-indisponivel-bg text-st-indisponivel",
   },
 };
 
@@ -71,7 +71,7 @@ export function ComunicadoModal() {
         <DialogHeader className="px-6 pt-5 pb-0 text-left">
           <span
             className={cn(
-              "inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide",
+              "inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-0.5 text-sm font-semibold",
               cfg.badge,
             )}
           >

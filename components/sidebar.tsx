@@ -156,7 +156,7 @@ function ConteudoSidebar({ items }: { items: NavItem[] }) {
             <span className="font-heading text-lg font-semibold tracking-tight">
               {marca.nome}
             </span>
-            <span className="text-sm text-muted-foreground truncate">
+            <span className="text-sm leading-snug text-muted-foreground">
               {marca.subtitulo}
             </span>
           </div>

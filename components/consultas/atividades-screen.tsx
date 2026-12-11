@@ -129,8 +129,8 @@ export function AbaAtividades({ t }: { t: Tabelas }) {
               )}
             </div>
             {t.manuais.has(zona) && (
-              <p className="flex items-start gap-2 border-b bg-amber-50 px-5 py-3 text-[0.9375rem] text-amber-950 dark:bg-amber-500/10 dark:text-amber-50">
-                <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-400" />
+              <p className="flex items-start gap-2 border-b bg-st-aguardando-bg px-5 py-3 text-[0.9375rem] text-foreground">
+                <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-st-aguardando" />
                 Zona de análise manual: peça orientação antes de decidir.
               </p>
             )}

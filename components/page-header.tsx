@@ -25,7 +25,7 @@ export function PageHeader({
       )}
     >
       <div className="min-w-0">
-        <h1 className="flex items-center gap-2 text-[1.75rem] leading-tight font-extrabold tracking-tight">
+        <h1 className="flex items-center gap-2 text-[1.75rem] leading-tight font-semibold tracking-tight">
           {icone}
           {titulo}
         </h1>

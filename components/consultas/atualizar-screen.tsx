@@ -121,7 +121,7 @@ export function AtualizarScreen() {
       {fase.tipo === "pronto" ? (
         <Card className="space-y-3 p-5 md:p-6">
           <p className="flex items-center gap-2 text-lg font-bold">
-            <CircleCheck aria-hidden className="size-6 text-emerald-600" />
+            <CircleCheck aria-hidden className="size-6 text-st-livre" />
             Dados trocados
           </p>
           <p className="text-[0.9375rem]">
@@ -230,9 +230,9 @@ function Msg({ tipo, children }: { tipo: "sim" | "nao" | "talvez"; children: Rea
         aria-hidden
         className={cn(
           "mt-0.5 size-4 shrink-0",
-          tipo === "sim" && "text-emerald-600",
+          tipo === "sim" && "text-st-livre",
           tipo === "nao" && "text-destructive",
-          tipo === "talvez" && "text-amber-600",
+          tipo === "talvez" && "text-st-aguardando",
         )}
       />
       <span>{children}</span>

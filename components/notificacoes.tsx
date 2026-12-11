@@ -42,13 +42,13 @@ export function Notificacoes() {
               : Info;
         const corBorda =
           n.tipo === "ok"
-            ? "border-emerald-500/50"
+            ? "border-st-livre-borda/50"
             : n.tipo === "erro"
               ? "border-destructive/60"
               : "border-border";
         const corIcone =
           n.tipo === "ok"
-            ? "text-emerald-500"
+            ? "text-st-livre-borda"
             : n.tipo === "erro"
               ? "text-destructive"
               : "text-muted-foreground";

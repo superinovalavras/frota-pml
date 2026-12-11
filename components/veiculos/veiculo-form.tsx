@@ -471,7 +471,7 @@ export function VeiculoForm({ veiculo, modo, onClose }: Props) {
                 </div>
               )}
               {status === "indisponivel" && (
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Veículos indisponíveis não aparecem para novas reservas.
                 </p>
               )}
@@ -549,7 +549,7 @@ export function VeiculoForm({ veiculo, modo, onClose }: Props) {
                           {o.nome}
                         </span>
                         {o.sigla && (
-                          <span className="block text-[11px] text-muted-foreground truncate">
+                          <span className="block text-xs text-muted-foreground truncate">
                             {o.sigla}
                           </span>
                         )}
@@ -659,7 +659,7 @@ export function VeiculoForm({ veiculo, modo, onClose }: Props) {
                               {o.nome}
                             </span>
                             {o.sigla && (
-                              <span className="block text-[11px] text-muted-foreground truncate">
+                              <span className="block text-xs text-muted-foreground truncate">
                                 {o.sigla}
                               </span>
                             )}
@@ -670,7 +670,7 @@ export function VeiculoForm({ veiculo, modo, onClose }: Props) {
                   )}
                 </div>
                 {secretariasVisiveis.length > 0 && (
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     {secretariasVisiveis.length} secretaria
                     {secretariasVisiveis.length === 1 ? "" : "s"} selecionada
                     {secretariasVisiveis.length === 1 ? "" : "s"}.

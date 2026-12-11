@@ -63,7 +63,7 @@ export function SinoNotificacoes() {
         >
           <Bell className="size-5" />
           {naoLidas > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-destructive text-destructive-foreground text-[10px] font-bold flex items-center justify-center">
+            <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-destructive text-destructive-foreground text-xs font-bold flex items-center justify-center">
               {naoLidas > 99 ? "99+" : naoLidas}
             </span>
           )}
@@ -130,7 +130,7 @@ export function SinoNotificacoes() {
                           {n.mensagem}
                         </span>
                       )}
-                      <span className="block text-[10px] text-muted-foreground/70 mt-1">
+                      <span className="block text-xs text-muted-foreground/70 mt-1">
                         {tempoRelativo(n.criadoEm)}
                       </span>
                     </span>

@@ -1103,7 +1103,7 @@ export function RelatoriosScreen() {
             <div className="-mx-2 hidden overflow-x-auto sm:block">
               <table className="w-full text-sm min-w-[560px]">
                 <thead>
-                  <tr className="bg-muted text-left text-xs font-semibold text-foreground/80 uppercase tracking-wide">
+                  <tr className="bg-muted text-left text-sm font-semibold text-foreground/80">
                     <th className="px-2 py-2 font-medium">Secretaria</th>
                     <th className="px-2 py-2 font-medium text-right">
                       Veículos

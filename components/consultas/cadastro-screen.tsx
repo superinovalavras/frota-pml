@@ -211,7 +211,7 @@ function Busca({ t, ativa }: { t: Tabelas; ativa: boolean }) {
               (cepAtual &&
                 (cepAtual.cads.length ? (
                   <>
-                    <CircleCheck aria-hidden className="size-4 shrink-0 text-emerald-600" />
+                    <CircleCheck aria-hidden className="size-4 shrink-0 text-st-livre" />
                     {plural(cepAtual.cads.length, "1 cadastro", `${numero(cepAtual.cads.length)} cadastros`)}
                   </>
                 ) : (
@@ -256,7 +256,7 @@ function InfoCadastro({ erro, itens }: { erro: string; itens: PorCadastro | null
   if (itens.length === 1) {
     return achados.length ? (
       <>
-        <CircleCheck aria-hidden className="size-4 shrink-0 text-emerald-600" />
+        <CircleCheck aria-hidden className="size-4 shrink-0 text-st-livre" />
         CEP {fmtCep(achados[0].cep!)}
       </>
     ) : (
@@ -265,7 +265,7 @@ function InfoCadastro({ erro, itens }: { erro: string; itens: PorCadastro | null
   }
   return (
     <>
-      {achados.length > 0 && <CircleCheck aria-hidden className="size-4 shrink-0 text-emerald-600" />}
+      {achados.length > 0 && <CircleCheck aria-hidden className="size-4 shrink-0 text-st-livre" />}
       {achados.length > 0 && plural(achados.length, "1 encontrado", `${numero(achados.length)} encontrados`)}
       {faltam > 0 && ` ${achados.length ? "· " : ""}${plural(faltam, "1 fora da lista", `${numero(faltam)} fora da lista`)}`}
     </>

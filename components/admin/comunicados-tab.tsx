@@ -205,15 +205,15 @@ export function ComunicadosTab() {
                     <Megaphone className="size-4 text-muted-foreground" />
                     <span className="font-medium">{c.titulo}</span>
                     {nivel && (
-                      <span className={cn("rounded border px-1.5 py-0.5 text-[11px] font-medium", nivel.cls)}>
+                      <span className={cn("rounded border px-1.5 py-0.5 text-xs font-medium", nivel.cls)}>
                         {nivel.rotulo}
                       </span>
                     )}
-                    <Badge variant="secondary" className={cn("text-[11px]", s.cls)}>
+                    <Badge variant="secondary" className={cn("text-xs", s.cls)}>
                       {s.rotulo}
                     </Badge>
                     {c.exigeCiencia && (
-                      <span className="text-[11px] text-muted-foreground">exige ciência</span>
+                      <span className="text-xs text-muted-foreground">exige ciência</span>
                     )}
                   </div>
                   <div className="flex items-center gap-1">
@@ -229,7 +229,7 @@ export function ComunicadosTab() {
                   </div>
                 </div>
                 <TextoComunicado texto={c.mensagem} className="text-sm text-muted-foreground line-clamp-3" />
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                   <span>Público: <strong className="text-foreground">{alvo}</strong></span>
                   {c.criadoPor && (
                     <span>
@@ -247,7 +247,7 @@ export function ComunicadosTab() {
                   )}
                 </div>
                 {cs && (
-                  <div className="rounded-md bg-muted/40 p-2 text-[11px]">
+                  <div className="rounded-md bg-muted/40 p-2 text-xs">
                     {cs.length === 0 ? (
                       <span className="text-muted-foreground">Ninguém confirmou ainda.</span>
                     ) : (
@@ -472,11 +472,11 @@ function ComunicadoForm({
                     <button key={o.id} type="button" onClick={() => toggleSecretaria(o.id)}
                       className={cn("w-full flex items-center gap-2.5 px-3 py-2 text-left transition-colors", sel ? "bg-primary/5" : "hover:bg-muted/60")}>
                       <span className={cn("size-4 rounded border flex items-center justify-center shrink-0", sel ? "bg-primary border-primary" : "border-input")}>
-                        {sel && <span className="text-primary-foreground text-[10px]">✓</span>}
+                        {sel && <span className="text-primary-foreground text-xs">✓</span>}
                       </span>
                       <span className={cn("text-sm truncate", sel && "font-medium")}>{o.nome}</span>
                       {o.id === secretariaFixa && (
-                        <span className="ml-auto text-[11px] text-muted-foreground">sua secretaria</span>
+                        <span className="ml-auto text-xs text-muted-foreground">sua secretaria</span>
                       )}
                     </button>
                   );
