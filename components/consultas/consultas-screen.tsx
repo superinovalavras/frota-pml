@@ -30,7 +30,7 @@ export function ConsultasScreen() {
   const pathname = usePathname();
   const { tabelas, erro } = useTabelas();
   const { nav } = useAcessoNav();
-  const podeAtualizar = nav.ehMaster || nav.temAlguma("consultas.atualizar");
+  const podeAtualizar = nav.ehMaster || nav.temAvulsa("consultas.atualizar");
 
   const pedida = params.get("aba");
   const aba: Aba = ABAS.some((a) => a.id === pedida) ? (pedida as Aba) : "zoneamento";

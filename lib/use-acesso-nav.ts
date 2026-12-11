@@ -6,6 +6,7 @@ import { useAcesso } from "@/lib/store/acesso-context";
 import { moduloLigado, useNucleo } from "@/lib/store/nucleo";
 import type { AcessoNav } from "@/lib/navigation";
 import { participoDeAlgumaSprint } from "@/lib/data/sprint";
+import { useSuperintendencias } from "@/lib/store/superintendencias-context";
 
 /**
  * Acesso da pessoa para o menu e a guarda de rota. `modulosProntos` fica
@@ -36,6 +37,22 @@ export function useAcessoNav(): { nav: AcessoNav; pronto: boolean; modulosPronto
     };
   }, [usuario.id]);
   const participaDeSprint = sprintDe?.id === usuario.id ? sprintDe.sim : null;
+  // Acompanha as sprints de alguma unidade com o módulo ligado, mesmo sem
+  // ele valer na própria unidade (decisão P4 de 12/12/2026: o secretário
+  // vê as sprints da secretaria inteira). Mesma regra de sprint_acompanho.
+  const { superintendencias } = useSuperintendencias();
+  const acompanhaSprints =
+    !!nucleo &&
+    ([...nucleo.ligados.keys()].some(
+      (sec) =>
+        moduloLigado(nucleo, sec, "sprint") &&
+        acesso.pode("sprint.ver_secretaria", sec, null),
+    ) ||
+      superintendencias.some(
+        (s) =>
+          moduloLigado(nucleo, s.secretariaId, "sprint", s.id) &&
+          acesso.pode("sprint.ver_secretaria", s.secretariaId, s.id),
+      ));
   return {
     nav: {
       perfil: usuario.perfil,
@@ -47,6 +64,8 @@ export function useAcessoNav(): { nav: AcessoNav; pronto: boolean; modulosPronto
       comunicados: acesso.comunicados,
       moduloLigado: ligado,
       participaDeSprint,
+      acompanhaSprints,
+      temRelatorios: acesso.temRelatorios,
     },
     pronto: acesso.pronto,
     modulosProntos: !!nucleo,

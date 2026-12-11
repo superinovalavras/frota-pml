@@ -19,6 +19,7 @@ export type Permissao =
   | "nucleo.pessoas_cadastrar"
   | "nucleo.pessoas_editar"
   | "nucleo.pessoas_desativar"
+  | "nucleo.senha_resetar"
   | "frota.reservas_por_outro"
   | "frota.reservas_editar"
   | "frota.reservas_aprovar"
@@ -164,7 +165,7 @@ export const GRUPOS_PERMISSAO: GrupoPermissao[] = [
       {
         id: "frota.relatorios",
         rotulo: "Ver reservas da equipe",
-        descricao: "Vê as reservas da equipe da unidade (a página Relatórios é só do Master e do Transporte).",
+        descricao: "Vê as reservas da equipe da unidade. A página Relatórios é liberada à parte, pelo Master, por setores.",
       },
       {
         id: "nucleo.comunicados",
@@ -189,6 +190,8 @@ export const PERMISSOES: ItemPermissao[] = GRUPOS_PERMISSAO.flatMap((g) => g.ite
 
 export const ROTULO_PERMISSAO: Record<string, string> = {
   [FROTA_GERAL]: "Gestão da frota geral",
+  "nucleo.senha_resetar": "Pessoas: resetar senha",
+  "consultas.atualizar": "Consultas: atualizar as tabelas",
   ...Object.fromEntries(
     GRUPOS_PERMISSAO.flatMap((g) =>
       g.itens.map((i) => [i.id, `${g.rotulo}: ${i.rotulo.toLowerCase()}`]),

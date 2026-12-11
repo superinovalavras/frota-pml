@@ -383,6 +383,16 @@ type AgendamentoRow = {
   criado_em: string;
 };
 
+// Migration 0045 — setores de que a pessoa puxa relatório da frota.
+export type RelatorioSetorRow = {
+  id: string;
+  profile_id: string;
+  secretaria_id: string;
+  superintendencia_id: string | null;
+  concedida_por: string | null;
+  criado_em: string;
+};
+
 type TableShape<Row, Insert = Partial<Row>, Update = Partial<Row>> = {
   Row: Row;
   Insert: Insert;
@@ -421,6 +431,7 @@ export type Database = {
       sprint_participantes: TableShape<SprintParticipanteRow>;
       sprint_semanas: TableShape<SprintSemanaRow>;
       sprint_tarefas: TableShape<SprintTarefaRow>;
+      relatorios_setores: TableShape<RelatorioSetorRow>;
     };
     Views: {
       // View de leitura de usuários com CPF/MASP mascarados (migration 0010).
@@ -484,6 +495,8 @@ export type Database = {
         Returns: boolean;
       };
       tem_frota_geral_de: { Args: { pid: string }; Returns: boolean };
+      // Migration 0045 — resetar senha (só servidor).
+      pode_resetar_senha_de: { Args: { pid: string; alvo: string }; Returns: boolean };
       // Migration 0023 — permissões avulsas (só servidor).
       pode_de: {
         Args: { pid: string; perm: string; sec: string; sup: string | null };
@@ -533,6 +546,8 @@ export type Database = {
       login_bloqueado_ate: { Args: { p_chave: string }; Returns: string | null };
       login_registrar_erro: { Args: { p_chave: string }; Returns: string | null };
       login_zerar: { Args: { p_chave: string }; Returns: undefined };
+      // Migration 0045 — relatórios da frota por setores.
+      relatorio_dados: { Args: Record<string, never>; Returns: unknown };
       contatos_reservas: {
         Args: Record<string, never>;
         Returns: {

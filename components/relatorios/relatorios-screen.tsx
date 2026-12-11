@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   CalendarCheck,
   Clock,
@@ -59,6 +59,10 @@ import { cn } from "@/lib/utils";
 import { useAgendamentos } from "@/lib/store/agendamentos-context";
 import { useVeiculos } from "@/lib/store/veiculos-context";
 import { useUsuarios } from "@/lib/store/usuarios-context";
+import {
+  carregarDadosRelatorio,
+  type DadosRelatorioSetores,
+} from "@/lib/data/relatorios";
 import { useOrgaos } from "@/lib/store/orgaos-context";
 import { useSuperintendencias } from "@/lib/store/superintendencias-context";
 import { usePerfil } from "@/lib/perfil-context";
@@ -208,7 +212,37 @@ function intervaloDo(
 }
 
 /**
+ * Dados dos setores que o Master liberou para a pessoa (0045). Só busca
+ * quando `ligado`: Master e frota geral já têm tudo nas listas do app.
+ */
+function useDadosSetores(ligado: boolean): DadosRelatorioSetores | null {
+  const [dados, setDados] = useState<DadosRelatorioSetores | null>(null);
+  useEffect(() => {
+    if (!ligado) return;
+    let vivo = true;
+    carregarDadosRelatorio()
+      .then((d) => {
+        if (vivo) setDados(d);
+      })
+      .catch((e) => console.warn("Falha ao carregar os dados dos setores", e));
+    return () => {
+      vivo = false;
+    };
+  }, [ligado]);
+  return ligado ? dados : null;
+}
+
+/** Junta duas listas pelo id (a primeira manda). */
+function juntarPorId<T extends { id: string }>(a: T[], b: T[] | undefined): T[] {
+  if (!b || b.length === 0) return a;
+  const ids = new Set(a.map((x) => x.id));
+  return [...a, ...b.filter((x) => !ids.has(x.id))];
+}
+
+/**
  * Relatórios.
+ * - Setores liberados pelo Master (0045): a pessoa vê os carros e a equipe
+ *   das unidades que ele escolheu, mesmo sem ser responsável por elas.
  * - "Frota que você gere": reservas dos veículos que a pessoa GERE
  *   (responsável pela unidade do carro, frota geral ou Master). Frota geral
  *   e Master veem todas as secretarias, com a comparação entre elas.
@@ -216,13 +250,36 @@ function intervaloDo(
  *   qualquer carro, inclusive emprestado de outra unidade ou secretaria.
  */
 export function RelatoriosScreen() {
-  const { agendamentos } = useAgendamentos();
-  const { veiculos } = useVeiculos();
-  const { usuarios, buscarPorId: buscarUsuario } = useUsuarios();
+  const { agendamentos: agendamentosApp } = useAgendamentos();
+  const { veiculos: veiculosApp } = useVeiculos();
+  const { usuarios: usuariosApp } = useUsuarios();
   const { orgaos, buscarPorId: buscarOrgao } = useOrgaos();
   const { superintendencias, buscarPorId: buscarSub } = useSuperintendencias();
   const { usuario } = usePerfil();
   const acesso = useAcesso();
+  const setores = useDadosSetores(
+    acesso.temRelatorios && !acesso.ehMaster && !acesso.frotaGeral,
+  );
+  const agendamentos = useMemo(
+    () => juntarPorId(agendamentosApp, setores?.agendamentos),
+    [agendamentosApp, setores],
+  );
+  const veiculos = useMemo(
+    () => juntarPorId(veiculosApp, setores?.veiculos),
+    [veiculosApp, setores],
+  );
+  const usuarios = useMemo(
+    () => juntarPorId(usuariosApp, setores?.pessoas),
+    [usuariosApp, setores],
+  );
+  const usuarioPorId = useMemo(
+    () => new Map(usuarios.map((u) => [u.id, u])),
+    [usuarios],
+  );
+  const buscarUsuario = useCallback(
+    (id: string) => usuarioPorId.get(id),
+    [usuarioPorId],
+  );
   const { avisar } = useConfirmacao();
   const [baixando, setBaixando] = useState(false);
   const [escolhaAberta, setEscolhaAberta] = useState(false);
@@ -230,11 +287,15 @@ export function RelatoriosScreen() {
     () => new Set<SecaoId>(["resumo", "status", "veiculos", "lista"]),
   );
 
-  // Responsável por alguma unidade ou permissão avulsa "relatórios" (0023).
-  const temEquipe = acesso.temAlguma("frota.relatorios");
+  // Responsável por alguma unidade, permissão avulsa "relatórios" (0023)
+  // ou setores liberados pelo Master (0045).
+  const temEquipe = acesso.temAlguma("frota.relatorios") || acesso.temRelatorios;
   const podeFrota = acesso.frotaGeral || temEquipe;
-  const podeRel = (sec: string, sup: string | null) =>
-    acesso.pode("frota.relatorios", sec, sup);
+  const podeRel = useCallback(
+    (sec: string, sup: string | null) =>
+      acesso.pode("frota.relatorios", sec, sup) || acesso.relatorioVe(sec, sup),
+    [acesso],
+  );
 
   const [visao, setVisao] = useState<Visao>(podeFrota ? "frota" : "equipe");
   const [periodo, setPeriodo] = useState<Periodo>("mes");
@@ -276,19 +337,17 @@ export function RelatoriosScreen() {
     () =>
       veiculos.filter(
         (v) =>
-          acesso.frotaGeral ||
-          acesso.pode("frota.relatorios", v.secretariaId, v.superintendenciaId),
+          acesso.frotaGeral || podeRel(v.secretariaId, v.superintendenciaId),
       ),
-    [veiculos, acesso],
+    [veiculos, acesso.frotaGeral, podeRel],
   );
   const equipe = useMemo(
     () =>
       usuarios.filter(
         (u) =>
-          u.id === usuario.id ||
-          acesso.pode("frota.relatorios", u.secretariaId, u.superintendenciaId),
+          u.id === usuario.id || podeRel(u.secretariaId, u.superintendenciaId),
       ),
-    [usuarios, acesso, usuario.id],
+    [usuarios, podeRel, usuario.id],
   );
   const idsEquipe = useMemo(() => new Set(equipe.map((u) => u.id)), [equipe]);
 
@@ -322,10 +381,8 @@ export function RelatoriosScreen() {
         chaves.has(chaveUnidade(sec, sup)),
       );
     }
-    return opcoesDeUnidade(orgaos, superintendencias, (sec, sup) =>
-      acesso.pode("frota.relatorios", sec, sup),
-    );
-  }, [visao, geridos, fSecretaria, orgaos, superintendencias, acesso]);
+    return opcoesDeUnidade(orgaos, superintendencias, podeRel);
+  }, [visao, geridos, fSecretaria, orgaos, superintendencias, podeRel]);
 
   const opcoesVeiculo = useMemo(() => {
     const base: Veiculo[] =
@@ -800,7 +857,9 @@ export function RelatoriosScreen() {
           visao === "frota"
             ? acesso.frotaGeral
               ? "Reservas e movimentação dos veículos de todas as secretarias."
-              : "Reservas e movimentação dos veículos que você gere."
+              : acesso.temRelatorios
+                ? "Reservas e movimentação dos veículos dos setores liberados para você."
+                : "Reservas e movimentação dos veículos que você gere."
             : "Viagens das pessoas da sua equipe, em qualquer carro — inclusive os emprestados de outras unidades."
         }
         acao={
