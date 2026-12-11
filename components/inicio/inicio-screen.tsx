@@ -204,6 +204,9 @@ export function InicioScreen() {
           <li>
             <Link
               href={url("cga", "/tv")}
+              // Aba nova: a TV não tem menu e a CGA continua aberta na outra.
+              target="_blank"
+              rel="noopener"
               className="group flex h-full items-start gap-3 rounded-xl border bg-card p-4 transition-colors hover:border-primary/40 hover:bg-accent"
             >
               <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
