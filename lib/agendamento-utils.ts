@@ -50,10 +50,15 @@ const COMPATIBILIDADE_CNH: Record<CategoriaCNH, CategoriaCNH[]> = {
   AE: ["AE"],
 };
 
+/** A categoria de CNH conduz um veículo que exige `exigida`? */
+export function cnhConduz(categoria: string | null | undefined, exigida: string): boolean {
+  if (!categoria) return false;
+  const compativeis: string[] = COMPATIBILIDADE_CNH[exigida as CategoriaCNH] ?? [];
+  return compativeis.includes(categoria);
+}
+
 export function podeDirigirVeiculo(u: Usuario, v: Veiculo): boolean {
-  if (!u.cnhCategoria) return false;
-  const compativeis = COMPATIBILIDADE_CNH[v.cnhExigida] ?? [];
-  return compativeis.includes(u.cnhCategoria);
+  return cnhConduz(u.cnhCategoria, v.cnhExigida);
 }
 
 export function temCnhValida(u: Usuario): boolean {

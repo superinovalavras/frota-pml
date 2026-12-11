@@ -33,6 +33,7 @@ import { enfileirarEmailLote } from "@/lib/email/outbox";
 import { processarFila } from "@/lib/email/dispatcher";
 import { inserirNotificacoes, resumoReservaServer } from "@/lib/notificar-server";
 import { isoLocalParaTimestamptz, timestamptzParaIsoLocal } from "@/lib/data/mappers";
+import { cnhConduz } from "@/lib/agendamento-utils";
 import type { Passageiro } from "@/lib/mock/types";
 
 interface NovoAgendamento {
@@ -113,19 +114,6 @@ function limparPassageiros(lista: unknown[]): Passageiro[] | null {
   }
   return saida;
 }
-
-/** Categorias de CNH que conduzem um veículo da exigência informada. */
-const CNH_COMPATIVEL: Record<string, string[]> = {
-  A: ["A", "AB", "AC", "AD", "AE"],
-  B: ["B", "AB", "C", "D", "E", "AC", "AD", "AE"],
-  C: ["C", "AC", "D", "E", "AD", "AE"],
-  D: ["D", "AD", "E", "AE"],
-  E: ["E", "AE"],
-  AB: ["AB", "AC", "AD", "AE"],
-  AC: ["AC", "AD", "AE"],
-  AD: ["AD", "AE"],
-  AE: ["AE"],
-};
 
 /** Hoje em Lavras, "AAAA-MM-DD" (o servidor roda em UTC). */
 function hojeLavras(): string {
@@ -335,8 +323,7 @@ export async function POST(req: Request) {
         { status: 403 },
       );
     }
-    const compativeis = CNH_COMPATIVEL[veiculo.cnh_exigida] ?? [];
-    if (!mot.cnh_categoria || !compativeis.includes(mot.cnh_categoria)) {
+    if (!cnhConduz(mot.cnh_categoria, veiculo.cnh_exigida)) {
       return NextResponse.json(
         { erro: `O motorista não tem CNH compatível com este veículo (exige ${veiculo.cnh_exigida}).` },
         { status: 400 },
