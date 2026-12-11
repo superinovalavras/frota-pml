@@ -222,6 +222,13 @@ export async function salvarSprint(
   if (!count) throw new Error("Só o gestor da sprint pode mudar isso.");
 }
 
+/** Apaga a sprint de vez, com ciclos e tarefas (só o Master ou quem criou). */
+export async function excluirSprint(id: string): Promise<void> {
+  const { error, count } = await sb().from("sprints").delete({ count: "exact" }).eq("id", id);
+  falha(error);
+  if (!count) throw new Error("Só o Master ou quem criou a sprint pode excluir.");
+}
+
 export async function adicionarParticipantes(sprintId: string, ids: string[]): Promise<void> {
   if (!ids.length) return;
   const { error } = await sb()
