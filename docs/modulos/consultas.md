@@ -31,8 +31,8 @@ que é uma **ferramenta de equipe**: fica no **menu lateral da CGA**, no bloco
 
 | O quê | Onde |
 |---|---|
-| Menu | `lib/navigation.ts`: itens com `app: "cga"`, `bloco: "ferramentas"`, `modulo: "consultas"` — **Zoneamento**, **Cadastro × CEP** e, para quem pode, **Atualizar dados** |
-| Rotas | `/consultas`, `/consultas/cadastro`, `/consultas/atualizar` |
+| Menu | `lib/navigation.ts`: itens com `app: "cga"`, `bloco: "ferramentas"`, `modulo: "consultas"` — um item só, **Zoneamento**; `/consultas/atualizar` fica como item `oculto` (fora do menu, só para a guarda de rota) |
+| Rotas | `/consultas` com abas (`?aba=zoneamento`, `cadastro`, `atividades`; `?cep=` abre o Zoneamento com o CEP), `/consultas/atualizar`; `/consultas/cadastro` redireciona para `?aba=cadastro` |
 | Sem | marca, ferramenta na barra de cima e endereço próprio |
 
 Outras equipes vão ganhar ferramentas assim: módulo no banco, itens com `bloco: "ferramentas"`
@@ -100,7 +100,11 @@ e `modulo`, e o Master liga na unidade.
   As funções de leitura checam o acesso uma vez no começo; a RLS linha a linha, com
   subconsultas, estourava o tempo limite da API (8 s) para gestores.
   A troca dos 62 mil cadastros grava só a diferença (1,7 a 2,8 s no banco local).
-- **Telas:** `/consultas` (Zoneamento), `/consultas/cadastro` e `/consultas/atualizar`. A lógica
+- **Telas (12/2026):** `/consultas` junta tudo em abas (`components/consultas/consultas-screen.tsx`):
+  Zoneamento, Cadastro × CEP e Atividades por zona (zona → CNAEs permitidos, com filtro). As
+  três têm "Baixar PDF" (jsPDF sob demanda, `baixarPdf` de `lib/relatorio-arquivo.ts`). O botão
+  "Atualizar dados" fica no alto, só para Master ou quem tem `consultas.atualizar`, e abre
+  `/consultas/atualizar`. Antes eram três itens no menu. A lógica
   da página antiga está em `lib/consultas/regras.ts` (consulta) e `lib/consultas/planilhas.ts`
   (ler .xlsx/.csv e comparar).
 - **Menu:** `navItemDaRota` agora escolhe o prefixo mais longo (assim `/consultas/cadastro` não

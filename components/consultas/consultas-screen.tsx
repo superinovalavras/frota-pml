@@ -63,12 +63,12 @@ export function ConsultasScreen() {
         <EstadoTabelas tabelas={tabelas} erro={erro} />
       ) : (
         <Tabs value={aba} onValueChange={trocar} className="gap-6">
-          <TabsList className="h-auto w-full flex-wrap justify-start gap-1 border bg-card p-1 shadow-xs sm:w-fit">
+          <TabsList className="grid w-full grid-cols-3 gap-1 border bg-card p-1 shadow-xs group-data-horizontal/tabs:h-auto sm:flex sm:w-fit">
             {ABAS.map(({ id, rotulo, icone: Icone }) => (
               <TabsTrigger
                 key={id}
                 value={id}
-                className="h-10 flex-none gap-2 px-3 text-[0.9375rem] sm:px-4 data-active:bg-primary/10 data-active:font-semibold data-active:text-primary dark:data-active:bg-primary/15 dark:data-active:text-primary"
+                className="h-auto min-h-10 flex-col gap-1 px-2 py-2 text-center text-sm leading-tight whitespace-normal sm:flex-none sm:flex-row sm:gap-2 sm:px-4 sm:text-[0.9375rem] data-active:bg-primary/10 data-active:font-semibold data-active:text-primary dark:data-active:bg-primary/15 dark:data-active:text-primary"
               >
                 <Icone aria-hidden className="size-4" />
                 {rotulo}

@@ -58,7 +58,7 @@ export function AbaAtividades({ t }: { t: Tabelas }) {
         Dados de {t.versao || "—"} · {numero(zonas.length)} zonas
       </TituloAba>
 
-      <Card className="grid gap-x-6 gap-y-4 p-5 md:grid-cols-[minmax(0,18rem)_minmax(0,1fr)] md:p-6">
+      <Card className="grid gap-x-6 gap-y-4 p-5 md:grid-cols-2 md:p-6">
         <div className="space-y-2">
           <label htmlFor="zona" className="text-[0.9375rem] font-semibold">
             Zona
