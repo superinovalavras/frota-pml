@@ -2,13 +2,15 @@ import Image from "next/image";
 import { cn } from "@/lib/utils";
 
 /**
- * Símbolos que somem no fundo escuro (escudo azul sem preenchimento claro):
- * no tema escuro trocam pela versão "-branco". Ponto, Sprint e Zoneamento
- * têm o escudo branco e ficam iguais nos dois temas.
+ * Símbolos que no tema escuro trocam pela versão "-branco"
+ * (escudo com contorno branco, feito para fundo escuro).
  */
 const PEDE_BRANCO_NO_ESCURO = new Set([
   "/marca/cga-simbolo.svg",
   "/marca/frota-simbolo.svg",
+  "/marca/ponto-simbolo.svg",
+  "/marca/sprints-simbolo.svg",
+  "/marca/zoneamento-simbolo.svg",
 ]);
 
 export function SimboloMarca({
