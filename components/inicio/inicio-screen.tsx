@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { SimboloMarca } from "@/components/simbolo-marca";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ArrowRight, CalendarDays, Megaphone } from "lucide-react";
@@ -209,16 +209,9 @@ export function InicioScreen() {
 /** Telas da casa que são módulos com símbolo próprio (guia da CGA §03). */
 const SIMBOLO_ITEM: Record<string, string> = {
   "/sprint": "/marca/sprints-simbolo.svg",
+  "/consultas": "/marca/zoneamento-simbolo.svg",
 };
 
 function SimboloModulo({ src }: { src: string }) {
-  return (
-    <Image
-      src={src}
-      alt=""
-      width={48}
-      height={48}
-      className="size-12 shrink-0"
-    />
-  );
+  return <SimboloMarca src={src} tamanho={48} className="size-12 shrink-0" />;
 }

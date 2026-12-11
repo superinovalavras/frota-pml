@@ -352,6 +352,21 @@ export function EquipeScreen() {
     return u.hierarquia >= eu.hierarquia;
   }
 
+  /**
+   * Resetar senha (0045): Master, ou permissão "Resetar senha" valendo para
+   * a unidade da pessoa. Nunca a si mesmo, a Master, a frota geral, a
+   * responsável nem a função mais alta. Espelho de podeResetarSenha.
+   */
+  function podeResetar(u: Usuario): boolean {
+    if (acesso.ehMaster) return true;
+    if (protegido(u) || u.id === eu.id) return false;
+    if (acesso.dados.responsaveis.some((x) => x.profileId === u.id)) return false;
+    if (!acesso.avulsaNaUnidade("nucleo.senha_resetar", u.secretariaId, u.superintendenciaId)) {
+      return false;
+    }
+    return u.hierarquia >= eu.hierarquia;
+  }
+
   async function alternarAtivo(u: Usuario) {
     const desativar = u.ativo !== false;
     const ok = await confirmar({
@@ -624,6 +639,7 @@ export function EquipeScreen() {
           ficha
             ? {
                 podeEditar: podeNaPessoa(ficha, "nucleo.pessoas_editar"),
+                podeResetar: podeResetar(ficha),
                 podeAtivar:
                   podeNaPessoa(ficha, "nucleo.pessoas_desativar") &&
                   ficha.id !== eu.id,

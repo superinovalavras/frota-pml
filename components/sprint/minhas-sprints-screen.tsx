@@ -72,7 +72,7 @@ export function MinhasSprintsScreen() {
           <p className="text-lg font-semibold">Você ainda não está em nenhuma sprint.</p>
           <p className="max-w-prose text-[0.9375rem] text-muted-foreground">
             {criar
-              ? "Crie a primeira: dê um nome, escolha quem participa e a semana. Leva um minuto."
+              ? "Crie a primeira: dê um nome, escolha quem participa e o período. Leva um minuto."
               : "Quando um gestor puser você numa sprint, ela aparece aqui."}
           </p>
           {criar && (
@@ -174,7 +174,7 @@ function CartaoDaSprint({ c }: { c: CartaoSprint }) {
               <div
                 className="h-2 flex-1 overflow-hidden rounded-full bg-muted"
                 role="img"
-                aria-label={pct === null ? "Nada combinado para a semana" : `${pct}% do combinado entregue`}
+                aria-label={pct === null ? "Nada combinado para o período" : `${pct}% do combinado entregue`}
               >
                 <div className="h-full rounded-full bg-primary" style={{ width: `${pct ?? 0}%` }} />
               </div>
@@ -184,7 +184,7 @@ function CartaoDaSprint({ c }: { c: CartaoSprint }) {
             </div>
           </>
         ) : (
-          <p className="text-sm text-muted-foreground">Nenhuma semana aberta.</p>
+          <p className="text-sm text-muted-foreground">Nenhum período aberto.</p>
         )}
         <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
           <span>

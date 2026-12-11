@@ -6,6 +6,7 @@ import { Building2, ListChecks, MapPin, TriangleAlert, Upload } from "lucide-rea
 import { buttonVariants } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader } from "@/components/page-header";
+import { SimboloMarca } from "@/components/simbolo-marca";
 import { useAcessoNav } from "@/lib/use-acesso-nav";
 import { EstadoTabelas, tabelasVazias, useTabelas } from "@/components/consultas/comum";
 import { AbaZoneamento } from "@/components/consultas/zoneamento-screen";
@@ -30,7 +31,7 @@ export function ConsultasScreen() {
   const pathname = usePathname();
   const { tabelas, erro } = useTabelas();
   const { nav } = useAcessoNav();
-  const podeAtualizar = nav.ehMaster || nav.temAlguma("consultas.atualizar");
+  const podeAtualizar = nav.ehMaster || nav.temAvulsa("consultas.atualizar");
 
   const pedida = params.get("aba");
   const aba: Aba = ABAS.some((a) => a.id === pedida) ? (pedida as Aba) : "zoneamento";
@@ -48,6 +49,13 @@ export function ConsultasScreen() {
     <div className="mx-auto w-full max-w-4xl space-y-6 p-4 md:p-6">
       <PageHeader
         titulo="Zoneamento"
+        icone={
+          <SimboloMarca
+            src="/marca/zoneamento-simbolo.svg"
+            tamanho={36}
+            className="size-9 shrink-0"
+          />
+        }
         descricao="Consultas da Sala Mineira"
         acao={
           podeAtualizar && (

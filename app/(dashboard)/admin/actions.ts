@@ -205,13 +205,36 @@ async function acessoAPessoa(
   return "permissao";
 }
 
-/** Compat: reset de senha e edição usam a permissão de editar. */
-async function podeMexerEmPessoa(
+/**
+ * Resetar senha (decisão P12 de 12/12/2026, migration 0046): só o Master ou
+ * quem recebeu dele a permissão "Resetar senha", na unidade da pessoa e
+ * abaixo. Nunca a si mesmo, a um Master, a um responsável, a quem tem a
+ * frota geral nem a alguém de função mais alta. Ser responsável ou ter
+ * "Editar pessoas" não basta mais.
+ */
+async function podeResetarSenha(
   aut: Autorizado,
   alvo: AlvoPessoa,
 ): Promise<string | null> {
-  const r = await acessoAPessoa(aut, alvo, "nucleo.pessoas_editar");
-  return r === "gestor" || r === "permissao" ? null : r;
+  if (aut.master) return null;
+  if (alvo.id === aut.atorProfileId) {
+    return "Para trocar a sua senha, use o Perfil.";
+  }
+  const { data, error } = await aut.admin.rpc("pode_resetar_senha_de", {
+    pid: aut.atorProfileId,
+    alvo: alvo.id,
+  });
+  if (error) {
+    console.warn("pode_resetar_senha_de falhou", error.message);
+    return "Não foi possível conferir a permissão. Tente novamente.";
+  }
+  if (data !== true) {
+    return "Só o Master, ou quem recebeu dele a permissão \"Resetar senha\", reseta a senha de colegas da unidade. Responsáveis e quem tem a frota geral: só o Master.";
+  }
+  if ((alvo.hierarquia ?? 999) < aut.hierarquia) {
+    return "Você não pode resetar a senha de alguém de função mais alta que a sua.";
+  }
+  return null;
 }
 
 async function acharAuthPorEmail(
@@ -497,15 +520,14 @@ export async function resetarSenhaUsuario(
     .eq("id", usuarioId)
     .maybeSingle();
 
-  if (alvo) {
-    const motivo = await podeMexerEmPessoa(aut, alvo);
-    if (motivo) return { ok: false, erro: motivo };
-  }
+  if (!alvo) return { ok: false, erro: "Pessoa não encontrada." };
+  const motivo = await podeResetarSenha(aut, alvo);
+  if (motivo) return { ok: false, erro: motivo };
 
-  if (!alvo?.auth_user_id) {
+  if (!alvo.auth_user_id) {
     return {
       ok: false,
-      erro: alvo?.email
+      erro: alvo.email
         ? "Este usuário ainda não tem conta de login. Abra o cadastro e salve para criá-la."
         : "Este usuário não tem e-mail cadastrado, então não possui login.",
     };

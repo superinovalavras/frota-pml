@@ -29,7 +29,7 @@ export interface DadosAcesso {
 }
 
 /** A subdivisão e todas as de cima dela (até a raiz da secretaria). */
-function cadeiaAcima(todas: Superintendencia[], supId: string): Set<string> {
+export function cadeiaAcima(todas: Superintendencia[], supId: string): Set<string> {
   const cadeia = new Set<string>();
   let atual: string | null = supId;
   while (atual && !cadeia.has(atual)) {

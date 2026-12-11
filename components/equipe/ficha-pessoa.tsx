@@ -55,6 +55,8 @@ export type NivelDados = "completo" | "frota" | "basico";
 /** Ações da ficha já resolvidas pela tela (quem pode o quê). */
 export interface AcoesFicha {
   podeEditar: boolean;
+  /** Master ou permissão "Resetar senha" (0045); não vem de "Editar". */
+  podeResetar: boolean;
   podeAtivar: boolean;
   podeConceder: boolean;
   podeExcluir: boolean;
@@ -134,14 +136,14 @@ export function FichaPessoa({
             >
               <div className="min-w-0 space-y-4">
                 {/* Ações com nome. Excluir fica à parte, no fim. */}
-                {(acoes.podeEditar || acoes.podeAtivar) && (
+                {(acoes.podeEditar || acoes.podeResetar || acoes.podeAtivar) && (
                   <div className="flex flex-wrap gap-2 rounded-xl border bg-card p-3 shadow-xs">
                     {acoes.podeEditar && (
                       <Button size="sm" onClick={acoes.onEditar}>
                         <Pencil className="size-4" /> Editar
                       </Button>
                     )}
-                    {acoes.podeEditar && (
+                    {acoes.podeResetar && (
                       <Button
                         size="sm"
                         variant="outline"
@@ -181,6 +183,7 @@ export function FichaPessoa({
                   </div>
                 )}
                 {!acoes.podeEditar &&
+                  !acoes.podeResetar &&
                   !acoes.podeAtivar &&
                   !acoes.podeConceder && (
                     <p className="rounded-xl border bg-card px-3 py-2.5 text-sm text-muted-foreground shadow-xs">

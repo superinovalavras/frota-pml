@@ -40,6 +40,10 @@ export interface AcessoNav {
   moduloLigado: (modulo: string) => boolean;
   /** Participa de alguma sprint (null = ainda conferindo). */
   participaDeSprint: boolean | null;
+  /** Acompanha sprints de alguma unidade abaixo (responsável ou permissão). */
+  acompanhaSprints: boolean;
+  /** Recebeu do Master setores para a página Relatórios (0046). */
+  temRelatorios: boolean;
 }
 
 /**
@@ -128,7 +132,7 @@ export const navItems: NavItem[] = [
     bloco: "ferramentas",
     app: "cga",
     modulo: "sprint",
-    semModuloSe: (a) => a.participaDeSprint,
+    semModuloSe: (a) => a.participaDeSprint || a.acompanhaSprints,
     pode: naoPortaria,
   },
   // Ferramenta de equipe: Consultas da Sala Mineira (docs/modulos/consultas.md).
@@ -153,7 +157,8 @@ export const navItems: NavItem[] = [
     oculto: true,
     dependeDoAcesso: true,
     // Quem consulta e é responsável ou tem a permissão (o banco confere).
-    pode: (a) => a.ehMaster || a.temAlguma("consultas.atualizar"),
+    // Só o Master ou quem recebeu dele (0046): ser responsável não basta.
+    pode: (a) => a.ehMaster || a.temAvulsa("consultas.atualizar"),
   },
   {
     href: "/portaria",
@@ -232,8 +237,9 @@ export const navItems: NavItem[] = [
     bloco: "gestao",
     app: "frota",
     dependeDoAcesso: true,
-    // Só o Master e o Transporte (frota geral) — decisão de 08/12/2026.
-    pode: (a) => a.ehMaster || a.frotaGeral,
+    // Master, Transporte (frota geral) e quem recebeu setores do Master
+    // (decisão P1 de 12/12/2026, migration 0046).
+    pode: (a) => a.ehMaster || a.frotaGeral || a.temRelatorios,
   },
   {
     href: "/comunicados",
