@@ -5,13 +5,13 @@ import { precisaTrocarSenha } from "@/lib/auth/marca-senha";
 import { dominioDoCookie, entradaDoEndereco } from "@/lib/enderecos";
 
 /** Rotas que funcionam sem sessão (o resto vai para /login). */
-const ROTAS_PUBLICAS = ["/login", "/esqueci-senha"];
+const ROTAS_PUBLICAS = ["/login", "/esqueci-senha", "/criar-conta"];
 
 /**
  * Renova a sessão do Supabase a cada requisição e exige login: sem sessão,
  * qualquer rota protegida redireciona para /login.
  *
- * Públicas: /login, /esqueci-senha, /auth/* e /api/*.
+ * Públicas: /login, /esqueci-senha, /criar-conta, /auth/* e /api/*.
  *   - /auth/confirm recebe o link de recuperação e é quem CRIA a sessão —
  *     se exigisse sessão, o link nunca funcionaria;
  *   - /api/* faz a própria autorização e responde JSON, então não pode ser

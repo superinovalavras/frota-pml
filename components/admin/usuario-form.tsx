@@ -50,11 +50,21 @@ interface Props {
   /** Função pré-selecionada ao criar um usuário novo (ex.: Motorista,
    *  quando aberto a partir da aba Motoristas). */
   funcaoInicialId?: string;
+  /** Dados já preenchidos ao criar (ex.: um pedido de acesso, 0047). */
+  inicial?: {
+    nome: string;
+    email: string;
+    cpf?: string;
+    masp?: string;
+    cargo?: string;
+    telefone?: string | null;
+    secretariaId?: string | null;
+  };
 }
 
 const SEM_VALOR = "_none";
 
-export function UsuarioForm({ aberto, usuario, onClose, funcaoInicialId }: Props) {
+export function UsuarioForm({ aberto, usuario, onClose, funcaoInicialId, inicial }: Props) {
   const { funcoesOrdenadas, buscarPorId: buscarFuncao } = useFuncoes();
   const { recarregar, usuarios: todosUsuarios } = useUsuarios();
   const { orgaos } = useOrgaos();
@@ -113,7 +123,7 @@ export function UsuarioForm({ aberto, usuario, onClose, funcaoInicialId }: Props
   const [processando, setProcessando] = useState(false);
   const [senhaNova, setSenhaNova] = useState<string | null>(null);
 
-  useAoMudar([aberto, usuario, funcaoInicialId], () => {
+  useAoMudar([aberto, usuario, funcaoInicialId, inicial], () => {
     if (!aberto) return;
     if (usuario) {
       setNome(usuario.nome);
@@ -130,19 +140,20 @@ export function UsuarioForm({ aberto, usuario, onClose, funcaoInicialId }: Props
       setCnhValidade(usuario.cnhValidade ?? "");
       setFotoUrl(usuario.fotoUrl);
     } else {
-      setNome("");
-      setCpf("");
-      setMasp("");
-      setEmail("");
-      setTelefone("");
-      setCargo("");
+      setNome(inicial?.nome ?? "");
+      setCpf(inicial?.cpf ?? "");
+      setMasp(inicial?.masp ?? "");
+      setEmail(inicial?.email ?? "");
+      setTelefone(inicial?.telefone ?? "");
+      setCargo(inicial?.cargo ?? "");
       const padrao = funcoesPermitidas.find(
         (f) => !f.sistema && f.nivelAcesso === "servidor",
       );
       setFuncaoId(
         funcaoInicialId ?? padrao?.id ?? funcoesPermitidas[0]?.id ?? "",
       );
-      const sec = orgaosPermitidos[0]?.id ?? "";
+      const pedida = orgaosPermitidos.find((o) => o.id === inicial?.secretariaId);
+      const sec = pedida?.id ?? orgaosPermitidos[0]?.id ?? "";
       setSecretariaId(sec);
       // Responsável só por uma subdivisão: já começa nela.
       const primeira = restrito && sec && !pp(sec, null)

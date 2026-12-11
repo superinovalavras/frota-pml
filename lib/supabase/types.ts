@@ -383,6 +383,22 @@ type AgendamentoRow = {
   criado_em: string;
 };
 
+/** Migration 0047 — conta criada pela própria pessoa, esperando liberação. */
+type PedidoAcessoRow = {
+  id: string;
+  auth_user_id: string;
+  nome: string;
+  email: string;
+  cpf: string;
+  masp: string;
+  cargo: string;
+  telefone: string | null;
+  secretaria_id: string | null;
+  superintendencia_id: string | null;
+  mensagem: string | null;
+  criado_em: string;
+};
+
 type TableShape<Row, Insert = Partial<Row>, Update = Partial<Row>> = {
   Row: Row;
   Insert: Insert;
@@ -398,6 +414,7 @@ export type Database = {
       unidade_responsaveis: TableShape<UnidadeResponsavelRow>;
       funcoes: TableShape<FuncaoRow>;
       profiles: TableShape<ProfileRow>;
+      pedidos_acesso: TableShape<PedidoAcessoRow>;
       veiculos: TableShape<VeiculoRow>;
       agendamentos: TableShape<AgendamentoRow>;
       configuracoes: TableShape<ConfiguracaoRow>;
