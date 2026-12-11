@@ -1,12 +1,12 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Building2, ListChecks, MapPin, TriangleAlert, Upload } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader } from "@/components/page-header";
+import { SimboloMarca } from "@/components/simbolo-marca";
 import { useAcessoNav } from "@/lib/use-acesso-nav";
 import { EstadoTabelas, tabelasVazias, useTabelas } from "@/components/consultas/comum";
 import { AbaZoneamento } from "@/components/consultas/zoneamento-screen";
@@ -50,11 +50,9 @@ export function ConsultasScreen() {
       <PageHeader
         titulo="Zoneamento"
         icone={
-          <Image
+          <SimboloMarca
             src="/marca/zoneamento-simbolo.svg"
-            alt=""
-            width={36}
-            height={36}
+            tamanho={36}
             className="size-9 shrink-0"
           />
         }
