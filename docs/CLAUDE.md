@@ -68,17 +68,14 @@ Documento de escopo completo: `docs/Gestao_Veiculos_Lavras_v1.docx`
 - Veículos de outras secretarias são **invisíveis**
 
 ### Conflitos de agendamento
-1. Dois servidores tentam o mesmo veículo ao mesmo tempo → o de **maior hierarquia** ganha
-2. Servidor de hierarquia superior quer veículo já reservado:
-   - Recebe alerta com nome, cargo e contato de quem reservou
-   - Pode confirmar (substitui) ou desistir
-   - Se confirmar: quem perdeu recebe e-mail educado + status atual da frota
-3. **O sistema NUNCA realoca veículo automaticamente** — apenas informa
+- Quem chega primeiro fica com o horário. Não há substituição por cargo
+  (decisão de 12/12/2026): o formulário mostra quem reservou e o telefone, e
+  as pessoas combinam entre si.
+- **O sistema NUNCA realoca veículo automaticamente** — apenas informa.
 
-### Hierarquia por secretaria
-- Cada secretaria tem sua própria ordem de prioridade entre cargos
-- Configurada manualmente durante a implantação
-- Armazenada no banco e usada para resolver conflitos
+### Ordem das funções
+- A ordem das funções (Configurações › Funções e hierarquia) diz quem pode
+  cadastrar e editar quem: ninguém dá uma função acima da própria.
 
 ### Check-in / Check-out
 - Servidor fotografa o painel (odômetro)
@@ -180,10 +177,9 @@ Produção: **https://frota-pml.vercel.app** (Vercel) + Supabase
 - **Agenda** semanal (desktop) e **grade de 7 dias responsiva no celular**;
   foto do veículo como fundo do bloco; "dia todo" ocupa a coluna; filtro por
   veículo.
-- **Reservas**: criação, conflito de horário, **substituição por hierarquia**
-  (estritamente maior; empate não tira a vaga) com alternativas livres da frota.
-  Só o **Master** agenda em nome de outro; gestor/servidor só pra si.
-- **Hierarquia de funções com empate** (aba Admin › Hierarquia).
+- **Reservas**: criação e conflito de horário (sem substituição por cargo
+  desde 12/12/2026; sem estado "Pendente" desde a 0042). Só o **Master** agenda em nome de outro; gestor/servidor só pra si.
+- **Ordem das funções com empate** (Configurações › Funções e hierarquia).
 - **Check-in/out** simplificado (sem foto/km) — dormente atrás de flag.
 - **Manutenção**: tira o veículo da lista, cancela reservas afetadas e
   **notifica todos os usuários** (entra e sai).

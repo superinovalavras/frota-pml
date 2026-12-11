@@ -64,8 +64,8 @@ export function HierarquiaTab() {
         <div>
           <h2 className="text-lg font-semibold">Hierarquia de Funções</h2>
           <p className="text-sm text-muted-foreground">
-            Funções ordenadas por prioridade (1 = topo). Use as setas para
-            reordenar e{" "}
+            A ordem diz quem pode cadastrar e editar quem: ninguém dá uma
+            função acima da própria (1 = topo). Use as setas para reordenar e{" "}
             <Link2 className="inline size-3.5 align-text-bottom" /> para empatar
             dois cargos no mesmo nível.
           </p>

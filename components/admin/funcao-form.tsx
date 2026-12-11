@@ -102,7 +102,7 @@ export function FuncaoForm({ aberto, funcao, onClose }: Props) {
           <DialogDescription>
             {sistema
               ? "Esta é uma função de sistema. Apenas o nome pode ser editado."
-              : "Funções determinam a hierarquia (prioridade) e o nível de acesso técnico."}
+              : "A função define o nível de acesso e a posição na ordem das funções."}
           </DialogDescription>
         </DialogHeader>
 

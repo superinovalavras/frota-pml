@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useAoMudar } from "@/lib/use-ao-mudar";
-import { AlertTriangle, ArrowUpFromDot, Car, MapPin, Mail, Loader2 } from "lucide-react";
+import { AlertTriangle, Car, MapPin, Mail, Loader2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -70,7 +70,7 @@ export function AgendamentoForm({
     motoristasDisponiveis,
     buscarPorId: buscarUsuario,
   } = useUsuarios();
-  const { agendamentos, criar, salvar, recarregar: recarregarAgendamentos } = useAgendamentos();
+  const { agendamentos, criar, salvar } = useAgendamentos();
   const { usuario: usuarioAtual } = usePerfil();
 
   const acesso = useAcesso();
@@ -233,30 +233,6 @@ export function AgendamentoForm({
     () => (conflito ? buscarUsuario(conflito.solicitanteId) ?? null : null),
     [conflito, buscarUsuario],
   );
-
-  // Pode substituir o conflito? (Apenas criação — edição não substitui.)
-  // Regras (espelham o servidor):
-  //  - Master sempre pode.
-  //  - Caso contrário: a nova solicitante precisa ter hierarquia ESTRITAMENTE
-  //    menor (= maior prioridade) que o solicitante existente, e o usuário
-  //    atual precisa ser o próprio novo solicitante OU quem gere o veículo.
-  const podeSubstituir = useMemo(() => {
-    if (editando) return false;
-    if (!conflito || !conflitoSolicitante) return false;
-    if (usuarioAtual.perfil === "master") return true;
-    if (solicitante.hierarquia >= conflitoSolicitante.hierarquia) return false;
-    if (usuarioAtual.id === solicitante.id) return true;
-    if (veiculo && acesso.podeNoVeiculo("frota.reservas_editar", veiculo)) return true;
-    return false;
-  }, [
-    editando,
-    conflito,
-    conflitoSolicitante,
-    solicitante,
-    usuarioAtual,
-    veiculo,
-    acesso,
-  ]);
 
   const possoMeMesmoDirigir =
     !!veiculo && podeDirigirVeiculo(solicitante, veiculo);
@@ -487,63 +463,6 @@ export function AgendamentoForm({
     }
   }
 
-  async function aoSubstituir() {
-    setErro(null);
-    if (!conflito) return;
-    const v = validarECalcular();
-    if (!v.ok) {
-      setErro(v.erro);
-      return;
-    }
-    setProcessando(true);
-    try {
-      const resp = await fetch("/api/agendamento/substituir", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ existenteId: conflito.id, novo: v.dadosBase }),
-      });
-      const json = (await resp.json().catch(() => ({}))) as {
-        novoId?: string;
-        erro?: string;
-      };
-      if (!resp.ok) {
-        throw new Error(json.erro ?? `HTTP ${resp.status}`);
-      }
-      await recarregarAgendamentos();
-
-      // Passageiros do novo agendamento entram como "adicionados" no momento da criação.
-      if (json.novoId) {
-        const { adicionadosIds } = diffPassageirosUsuario([], passageiros);
-        dispararNotificacaoPassageiros(json.novoId, adicionadosIds, []);
-        // Motorista da nova reserva também é avisado.
-        if (
-          v.dadosBase.motoristaId &&
-          v.dadosBase.motoristaId !== v.dadosBase.solicitanteId
-        ) {
-          notificarMotoristaDesignado(
-            {
-              ...v.dadosBase,
-              id: json.novoId,
-              status: "confirmado",
-              criadoEm: new Date().toISOString(),
-            },
-            veiculo,
-            solicitante,
-            usuarioAtual.id,
-          );
-        }
-      }
-
-      onClose();
-    } catch (e) {
-      setErro(
-        e instanceof Error ? e.message : "Falha ao substituir a reserva.",
-      );
-    } finally {
-      setProcessando(false);
-    }
-  }
-
   return (
     <Dialog open={aberto} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-2xl max-h-[92vh] overflow-y-auto">
@@ -702,38 +621,17 @@ export function AgendamentoForm({
           )}
 
           {conflito && (
-            <div
-              className={
-                podeSubstituir
-                  ? "md:col-span-2 flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/30 p-3 text-sm"
-                  : "md:col-span-2 flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm"
-              }
-            >
-              <AlertTriangle
-                className={
-                  podeSubstituir
-                    ? "size-4 text-amber-700 dark:text-amber-300 shrink-0 mt-0.5"
-                    : "size-4 text-destructive shrink-0 mt-0.5"
-                }
-              />
+            <div className="md:col-span-2 flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
+              <AlertTriangle className="size-4 text-destructive shrink-0 mt-0.5" />
               <div className="flex-1 min-w-0">
-                <p
-                  className={
-                    podeSubstituir
-                      ? "font-medium text-amber-900 dark:text-amber-100"
-                      : "font-medium text-destructive"
-                  }
-                >
-                  {podeSubstituir
-                    ? "Reserva existente — pode ser substituída"
-                    : "Conflito de horário"}
-                </p>
-                <p className="text-muted-foreground text-xs mt-0.5">
-                  Reserva &quot;{conflito.destino}&quot; das{" "}
+                <p className="font-medium text-destructive">Conflito de horário</p>
+                <p className="text-muted-foreground text-sm mt-0.5">
+                  Este carro já tem a reserva &quot;{conflito.destino}&quot; das{" "}
                   {formatHora(conflito.inicio)} às {formatHora(conflito.fim)}.
+                  Escolha outro horário ou outro carro, ou ligue para quem reservou.
                 </p>
                 {conflitoSolicitante && (
-                  <div className="mt-2 text-xs space-y-0.5">
+                  <div className="mt-2 text-sm space-y-0.5">
                     <p>
                       <span className="text-muted-foreground">Solicitante: </span>
                       <span className="font-medium">{conflitoSolicitante.nome}</span>
@@ -755,13 +653,6 @@ export function AgendamentoForm({
                       </p>
                     )}
                   </div>
-                )}
-                {podeSubstituir && (
-                  <p className="mt-2 text-xs text-amber-900 dark:text-amber-100">
-                    {NOTIFICACOES_EMAIL_ATIVAS
-                      ? "Sua hierarquia é superior. Você pode substituir esta reserva — quem perdeu receberá um email automático explicando o motivo."
-                      : "Sua hierarquia é superior. Você pode substituir esta reserva — use o telefone acima para avisar quem fez a reserva original."}
-                  </p>
                 )}
               </div>
             </div>
@@ -948,37 +839,18 @@ export function AgendamentoForm({
           <Button variant="outline" onClick={onClose} disabled={processando}>
             Cancelar
           </Button>
-          {conflito && podeSubstituir ? (
-            <Button onClick={aoSubstituir} disabled={processando}>
-              {processando ? (
-                <>
-                  <Loader2 className="size-4 animate-spin" />
-                  Substituindo…
-                </>
-              ) : (
-                <>
-                  <ArrowUpFromDot className="size-4" />
-                  Substituir reserva
-                </>
-              )}
-            </Button>
-          ) : (
-            <Button
-              onClick={aoSalvar}
-              disabled={!!conflito || processando}
-            >
-              {processando ? (
-                <>
-                  <Loader2 className="size-4 animate-spin" />
-                  Salvando…
-                </>
-              ) : editando ? (
-                "Salvar alterações"
-              ) : (
-                "Criar reserva"
-              )}
-            </Button>
-          )}
+          <Button onClick={aoSalvar} disabled={!!conflito || processando}>
+            {processando ? (
+              <>
+                <Loader2 className="size-4 animate-spin" />
+                Salvando…
+              </>
+            ) : editando ? (
+              "Salvar alterações"
+            ) : (
+              "Criar reserva"
+            )}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
