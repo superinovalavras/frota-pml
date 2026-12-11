@@ -8,6 +8,7 @@
 "use client";
 
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { todasAsLinhas } from "@/lib/data/paginar";
 import type {
   Agendamento,
   Funcao,
@@ -94,9 +95,9 @@ export async function removerSuperintendencia(id: string): Promise<void> {
 // Responsáveis por unidade (migration 0019)
 // ---------------------------------------------------------------------
 export async function listarResponsaveis(): Promise<UnidadeResponsavel[]> {
-  const { data, error } = await supabaseBrowser()
-    .from("unidade_responsaveis")
-    .select("*");
+  const { data, error } = await todasAsLinhas((de, ate) =>
+    supabaseBrowser().from("unidade_responsaveis").select("*").order("id").range(de, ate),
+  );
   return check(data, error, "listarResponsaveis").map(unidadeResponsavelFromRow);
 }
 export async function adicionarResponsavel(
@@ -127,9 +128,9 @@ export async function removerResponsavel(id: string): Promise<void> {
 // Permissões por pessoa (migrations 0020 e 0023)
 // ---------------------------------------------------------------------
 export async function listarPermissoes(): Promise<PermissaoUsuario[]> {
-  const { data, error } = await supabaseBrowser()
-    .from("permissoes_usuario")
-    .select("*");
+  const { data, error } = await todasAsLinhas((de, ate) =>
+    supabaseBrowser().from("permissoes_usuario").select("*").order("id").range(de, ate),
+  );
   return check(data, error, "listarPermissoes").map((r) => ({
     id: r.id,
     profileId: r.profile_id,
@@ -216,10 +217,14 @@ export async function listarUsuarios(): Promise<Usuario[]> {
   // Lê pela view `usuarios_visiveis` (migration 0010): mesma visibilidade de
   // linhas da RLS de profiles, mas com CPF/MASP mascarados para quem não é
   // dono/master/gestor da secretaria. A escrita continua direto em `profiles`.
-  const { data, error } = await supabaseBrowser()
-    .from("usuarios_visiveis")
-    .select("*")
-    .order("nome");
+  const { data, error } = await todasAsLinhas((de, ate) =>
+    supabaseBrowser()
+      .from("usuarios_visiveis")
+      .select("*")
+      .order("nome")
+      .order("id")
+      .range(de, ate),
+  );
   return check(data, error, "listarUsuarios").map(usuarioFromRow);
 }
 
@@ -337,10 +342,14 @@ export async function removerVeiculo(id: string): Promise<void> {
 // Agendamentos
 // ---------------------------------------------------------------------
 export async function listarAgendamentos(): Promise<Agendamento[]> {
-  const { data, error } = await supabaseBrowser()
-    .from("agendamentos")
-    .select("*")
-    .order("inicio");
+  const { data, error } = await todasAsLinhas((de, ate) =>
+    supabaseBrowser()
+      .from("agendamentos")
+      .select("*")
+      .order("inicio")
+      .order("id")
+      .range(de, ate),
+  );
   return check(data, error, "listarAgendamentos").map(agendamentoFromRow);
 }
 export async function upsertAgendamento(a: Agendamento): Promise<void> {

@@ -1,4 +1,5 @@
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { todasAsLinhas } from "@/lib/data/paginar";
 import type { TipoBatidaRow } from "@/lib/supabase/types";
 
 /**
@@ -212,9 +213,13 @@ export async function carregarMeuPeriodo(de: string, ate: string): Promise<Perio
 
 /** Jornadas ajustadas (quem não aparece está no padrão). RLS filtra quem pode ver. */
 export async function listarJornadas(): Promise<Map<string, number>> {
-  const { data, error } = await supabaseBrowser()
-    .from("ponto_jornadas")
-    .select("profile_id, carga_min");
+  const { data, error } = await todasAsLinhas((de, ate) =>
+    supabaseBrowser()
+      .from("ponto_jornadas")
+      .select("profile_id, carga_min")
+      .order("profile_id")
+      .range(de, ate),
+  );
   falhou(error);
   return new Map((data ?? []).map((r) => [r.profile_id, r.carga_min]));
 }
