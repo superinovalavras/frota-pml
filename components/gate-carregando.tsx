@@ -1,13 +1,12 @@
 "use client";
 
-import Image from "next/image";
 import { Loader2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { usePerfil } from "@/lib/perfil-context";
 import { useUsuarios } from "@/lib/store/usuarios-context";
 import { useVeiculos } from "@/lib/store/veiculos-context";
 import { useBranding } from "@/lib/store/branding-context";
-import { MARCAS } from "@/lib/sistema";
+import { SimboloMarca } from "@/components/simbolo-marca";
 
 /**
  * Segura a renderização do painel até a sessão e os dados essenciais
@@ -34,14 +33,7 @@ export function GateCarregando({ children }: { children: ReactNode }) {
             className="size-20 rounded-full object-cover ring-1 ring-border shadow"
           />
         ) : (
-          <Image
-            src="/marca/frota-simbolo.png"
-            alt={MARCAS.frota.nome}
-            width={72}
-            height={72}
-            priority
-            className="opacity-90"
-          />
+          <SimboloMarca src="/marca/cga-simbolo.svg" tamanho={72} className="size-18" priority />
         )}
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Loader2 className="size-4 animate-spin" />
