@@ -48,7 +48,7 @@ export function MinhasSprintsScreen() {
     <div className="mx-auto w-full max-w-5xl space-y-8 p-4 md:p-6">
       <PageHeader
         titulo="Sprint"
-        descricao="Os quadros de trabalho de que você participa. Clique em um para ver as tarefas."
+        descricao="Os quadros de trabalho de que você participa. Abra um para ver as tarefas."
         acao={
           criar && (
             <Button size="lg" asChild>

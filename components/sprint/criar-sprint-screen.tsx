@@ -131,8 +131,8 @@ export function CriarSprintScreen() {
               />
             </div>
             <fieldset className="space-y-2">
-              <legend className="mb-2 text-[0.9375rem] font-semibold">Que colunas o quadro vai ter?</legend>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <legend id="sprint-modelo" className="mb-2 text-[0.9375rem] font-semibold">Que colunas o quadro vai ter?</legend>
+              <div role="radiogroup" aria-labelledby="sprint-modelo" className="grid gap-3 sm:grid-cols-2">
                 {MODELOS.map((m) => {
                   const ativo = modelo === m.id;
                   return (
@@ -286,12 +286,15 @@ export function EscolherPessoas({
   async function porEquipe() {
     setEquipeMsg("");
     try {
-      const todos = (await buscarPessoas("", true)).filter((p) => !fora.has(p.id));
+      const daUnidade = await buscarPessoas("", true);
+      const todos = daUnidade.filter((p) => !fora.has(p.id));
       setEscolhidas((v) => [...v, ...todos.filter((p) => !v.some((x) => x.id === p.id))]);
       setEquipeMsg(
         todos.length
           ? `${todos.length} ${todos.length === 1 ? "pessoa entrou" : "pessoas entraram"}.`
-          : "Todos da sua unidade já estão na lista.",
+          : daUnidade.some((p) => p.id !== eu)
+            ? "Todos da sua unidade já estão na lista."
+            : "Não há mais ninguém cadastrado na sua unidade. Busque as pessoas pelo nome, acima.",
       );
     } catch (e) {
       setEquipeMsg(`Não deu: ${(e as Error).message}`);
@@ -327,7 +330,12 @@ export function EscolherPessoas({
           {achadas.map((p) => {
             const ja = fora.has(p.id);
             return (
-              <li key={p.id} className="flex items-center gap-3 p-3">
+              <li
+                key={p.id}
+                // A linha toda põe a pessoa (o botão continua para o teclado).
+                onClick={() => !ja && por(p)}
+                className={cn("flex items-center gap-3 p-3", !ja && "cursor-pointer hover:bg-accent")}
+              >
                 <AvatarPessoa pessoa={p} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{p.nome}</p>

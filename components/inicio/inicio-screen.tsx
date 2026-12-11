@@ -12,11 +12,15 @@ import { useVeiculos } from "@/lib/store/veiculos-context";
 import { formatHora, rotuloStatusAgendamento } from "@/lib/formatters";
 import { SISTEMA } from "@/lib/sistema";
 import { useUrlDoApp } from "@/lib/use-url-do-app";
+import { useAcessoNav } from "@/lib/use-acesso-nav";
+import { navItemsPara } from "@/lib/navigation";
 
 /** O que cada ferramenta oferece, na linguagem do servidor. */
 const DESCRICAO: Record<string, string> = {
   frota: "Reservar carro, ver os veículos e acompanhar as viagens.",
   ponto: "Abrir e fechar o ponto e ver as horas do dia.",
+  "/sprint": "As tarefas da equipe e o que cada um está fazendo.",
+  "/consultas": "Zoneamento e atividades permitidas em cada endereço.",
 };
 
 const ATIVAS = new Set(["pendente", "confirmado", "em_andamento"]);
@@ -53,6 +57,9 @@ export function InicioScreen() {
   const { veiculos } = useVeiculos();
   const ferramentas = useFerramentas().filter((f) => f.id !== "inicio");
   const url = useUrlDoApp();
+  // Ferramentas da equipe (Sprint, Zoneamento…) com a mesma regra do menu.
+  const { nav } = useAcessoNav();
+  const daEquipe = navItemsPara(nav).filter((i) => i.bloco === "ferramentas");
 
   // Hora da abertura da tela (basta para "próximas").
   const [agora] = useState(() => Date.now());
@@ -138,6 +145,28 @@ export function InicioScreen() {
                     <span className="block font-semibold">{f.rotulo}</span>
                     <span className="block text-sm text-muted-foreground">
                       {DESCRICAO[f.id] ?? ""}
+                    </span>
+                  </span>
+                  <ArrowRight className="mt-1 size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+                </Link>
+              </li>
+            );
+          })}
+          {daEquipe.map((i) => {
+            const Icone = i.icon;
+            return (
+              <li key={i.href}>
+                <Link
+                  href={url(i.app, i.href)}
+                  className="group flex h-full items-start gap-3 rounded-xl border bg-card p-4 transition-colors hover:border-primary/40 hover:bg-accent"
+                >
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                    <Icone className="size-5" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold">{i.label}</span>
+                    <span className="block text-sm text-muted-foreground">
+                      {DESCRICAO[i.href] ?? ""}
                     </span>
                   </span>
                   <ArrowRight className="mt-1 size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
