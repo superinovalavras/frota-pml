@@ -115,13 +115,35 @@ export async function POST(req: Request) {
       idsAtuais.add(p.usuarioId);
     }
   }
-  const adicionados = adicionadosBrutos.filter((id) => idsAtuais.has(id));
-  const removidos = removidosBrutos.filter((id) => !idsAtuais.has(id));
+  const adicionadosNaLista = adicionadosBrutos.filter((id) => idsAtuais.has(id));
+  const removidosForaDaLista = removidosBrutos.filter((id) => !idsAtuais.has(id));
+
+  // O último aviso de passageiro que cada pessoa recebeu desta reserva diz
+  // em que pé ela está: só se avisa "retirado" quem foi avisado de que
+  // estava na viagem, e ninguém recebe o mesmo aviso duas vezes seguidas.
+  const ultimoAviso = new Map<string, string>();
+  const candidatos = [...adicionadosNaLista, ...removidosForaDaLista];
+  if (candidatos.length > 0) {
+    const { data: avisos } = await admin
+      .from("notificacoes")
+      .select("destinatario_id, tipo, criado_em")
+      .eq("agendamento_id", reserva.id)
+      .in("destinatario_id", candidatos)
+      .in("tipo", ["passageiro_adicionado", "passageiro_removido"])
+      .order("criado_em", { ascending: true });
+    for (const a of avisos ?? []) ultimoAviso.set(a.destinatario_id, a.tipo);
+  }
+  const adicionados = adicionadosNaLista.filter(
+    (id) => ultimoAviso.get(id) !== "passageiro_adicionado",
+  );
+  const removidos = removidosForaDaLista.filter(
+    (id) => ultimoAviso.get(id) === "passageiro_adicionado",
+  );
   if (adicionados.length === 0 && removidos.length === 0) {
     return NextResponse.json({
       ok: true,
       emailsEnfileirados: 0,
-      observacao: "Nada a notificar — diff não bate com a lista atual.",
+      observacao: "Nada a notificar — a lista não mudou para ninguém.",
     });
   }
 
