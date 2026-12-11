@@ -53,7 +53,7 @@ export function AvisoPonto() {
           </>
         ) : (
           <>
-            <Coffee className="size-4 shrink-0 text-amber-600" />
+            <Coffee className="size-4 shrink-0 text-st-aguardando" />
             Você está em intervalo.
           </>
         )}

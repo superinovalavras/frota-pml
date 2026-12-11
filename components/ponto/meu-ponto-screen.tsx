@@ -140,7 +140,7 @@ export function MeuPontoScreen() {
       {ontemAberto && (
         <div
           role="status"
-          className="flex items-start gap-3 rounded-xl bg-amber-100 p-4 text-sm text-amber-950 dark:bg-amber-500/15 dark:text-amber-100"
+          className="flex items-start gap-3 rounded-xl border border-st-aguardando-borda/40 bg-st-aguardando-bg p-4 text-sm text-st-aguardando"
         >
           <TriangleAlert className="mt-0.5 size-4 shrink-0" />
           <div>

@@ -141,8 +141,8 @@ export function HojePonto({
             aria-hidden
             className={cn(
               "size-2.5 rounded-full",
-              estado === "aberto" && "bg-emerald-600",
-              estado === "intervalo" && "bg-amber-500",
+              estado === "aberto" && "bg-st-livre-borda",
+              estado === "intervalo" && "bg-st-aguardando-borda",
               estado === "fechado" && "bg-muted-foreground/50",
             )}
           />
@@ -247,7 +247,7 @@ export function HojePonto({
           <dd
             className={cn(
               "text-2xl font-bold tabular-nums sm:text-3xl",
-              extra > 0 && "text-emerald-700 dark:text-emerald-400",
+              extra > 0 && "text-st-livre",
             )}
           >
             {extra > 0 ? `+${formatarDuracao(extra)}` : formatarDuracao(falta)}

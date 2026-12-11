@@ -49,7 +49,7 @@ export function SemanaPonto({
           <dd
             className={cn(
               "text-xl font-bold tabular-nums",
-              saldo > 0 && "text-emerald-700 dark:text-emerald-400",
+              saldo > 0 && "text-st-livre",
               saldo < 0 && "text-destructive",
             )}
           >
@@ -78,7 +78,7 @@ export function SemanaPonto({
                   className={cn(
                     "w-full rounded-t-sm",
                     d.situacao === "hoje" ? "bg-primary/70" : "bg-primary",
-                    d.situacao === "aberto" && "bg-amber-500",
+                    d.situacao === "aberto" && "bg-st-aguardando-borda",
                   )}
                   style={{ height: altura(d.trabalhado) }}
                 />

@@ -68,9 +68,9 @@ export function ChipPonto() {
             className={cn(
               "inline-flex h-9 items-center gap-2 rounded-full border px-3 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               estado === "aberto" &&
-                "border-emerald-600/30 bg-emerald-600/10 text-emerald-800 hover:bg-emerald-600/15 dark:text-emerald-300",
+                "border-st-livre-borda/40 bg-st-livre-bg text-st-livre hover:border-st-livre-borda",
               estado === "intervalo" &&
-                "border-amber-500/40 bg-amber-500/10 text-amber-900 hover:bg-amber-500/15 dark:text-amber-200",
+                "border-st-aguardando-borda/40 bg-st-aguardando-bg text-st-aguardando hover:border-st-aguardando-borda",
               estado === "fechado" &&
                 "border-border bg-background text-muted-foreground hover:bg-muted",
             )}
@@ -79,8 +79,8 @@ export function ChipPonto() {
               aria-hidden
               className={cn(
                 "size-2 rounded-full",
-                estado === "aberto" && "bg-emerald-600",
-                estado === "intervalo" && "bg-amber-500",
+                estado === "aberto" && "bg-st-livre-borda",
+                estado === "intervalo" && "bg-st-aguardando-borda",
                 estado === "fechado" && "bg-muted-foreground/50",
               )}
             />

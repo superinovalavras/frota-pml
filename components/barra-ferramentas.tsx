@@ -74,7 +74,7 @@ export function BarraFerramentas() {
           );
         })}
       </nav>
-      <div className="sm:hidden min-w-0">
+      <div className="sm:hidden min-w-0 flex-1">
         <Select value={atual?.id} onValueChange={(id) => {
           const f = ferramentas.find((x) => x.id === id);
           if (!f) return;
@@ -83,7 +83,7 @@ export function BarraFerramentas() {
           if (destino.startsWith("http")) window.location.assign(destino);
           else router.push(destino);
         }}>
-          <SelectTrigger aria-label="Trocar de ferramenta" className="h-9 w-36">
+          <SelectTrigger aria-label="Trocar de ferramenta" className="w-full max-w-40 min-w-0">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

@@ -46,7 +46,7 @@ const MARCA: Partial<Record<ResumoDia["situacao"], { texto: string; classe: stri
   falta: { texto: "Falta", classe: "bg-destructive/10 text-destructive" },
   aberto: {
     texto: "Não fechou",
-    classe: "bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200",
+    classe: "bg-st-aguardando-bg text-st-aguardando",
   },
   hoje: { texto: "Hoje", classe: "bg-primary/10 text-primary" },
 };
@@ -103,7 +103,7 @@ export function MesPonto({
             <dd
               className={cn(
                 "font-semibold tabular-nums",
-                saldo > 0 && "text-emerald-700 dark:text-emerald-400",
+                saldo > 0 && "text-st-livre",
                 saldo < 0 && "text-destructive",
               )}
             >
@@ -119,7 +119,7 @@ export function MesPonto({
           {naoFechados > 0 && (
             <div className="flex gap-1.5">
               <dt className="text-muted-foreground">Sem fechar</dt>
-              <dd className="font-semibold tabular-nums text-amber-700 dark:text-amber-300">
+              <dd className="font-semibold tabular-nums text-st-aguardando">
                 {naoFechados}
               </dd>
             </div>
@@ -197,7 +197,7 @@ export function MesPonto({
                       <td
                         className={cn(
                           "py-2 pl-2 text-right font-medium",
-                          d.saldo !== null && d.saldo > 0 && "text-emerald-700 dark:text-emerald-400",
+                          d.saldo !== null && d.saldo > 0 && "text-st-livre",
                           d.saldo !== null && d.saldo < 0 && "text-destructive",
                         )}
                       >
