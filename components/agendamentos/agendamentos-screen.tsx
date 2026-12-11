@@ -16,7 +16,6 @@ import { useAgendamentos } from "@/lib/store/agendamentos-context";
 import { useVeiculos } from "@/lib/store/veiculos-context";
 import { usePerfil } from "@/lib/perfil-context";
 import { useAcesso } from "@/lib/store/acesso-context";
-import { useReservasParaAprovar } from "@/lib/store/reservas-pendentes";
 import { formatHora } from "@/lib/formatters";
 import { StatusChip } from "@/components/status-chip";
 import { Placa } from "@/components/placa";
@@ -28,7 +27,6 @@ import type { Agendamento, Veiculo } from "@/lib/mock/types";
 
 const STATUS_FILTROS: { valor: string; label: string }[] = [
   { valor: "todos", label: "Todos os status" },
-  { valor: "pendente", label: "Pendentes" },
   { valor: "confirmado", label: "Confirmados" },
   { valor: "em_andamento", label: "Em andamento" },
   { valor: "concluido", label: "Concluídos" },
@@ -40,7 +38,6 @@ const ESCOPOS: { valor: string; label: string }[] = [
   { valor: "minhas", label: "Minhas reservas" },
   { valor: "como_motorista", label: "Onde sou motorista" },
 ];
-const ESCOPO_APROVAR = { valor: "aprovar", label: "Para eu confirmar" };
 
 interface Props {
   /** Dentro da tela de Reservas: sem o título próprio. */
@@ -54,11 +51,8 @@ export function AgendamentosScreen({ embutido, escopoInicial, abrirId }: Props =
   const { agendamentos } = useAgendamentos();
   const { veiculos } = useVeiculos();
   const { usuario } = usePerfil();
-  const { visiveis: visiveisPara, podeNoVeiculo } = useAcesso();
-  const paraAprovar = useReservasParaAprovar();
-  const escopos = paraAprovar.length > 0 || escopoInicial === "aprovar"
-    ? [...ESCOPOS, ESCOPO_APROVAR]
-    : ESCOPOS;
+  const { visiveis: visiveisPara } = useAcesso();
+  const escopos = ESCOPOS;
 
   const [criando, setCriando] = useState(false);
   const [editando, setEditando] = useState<Agendamento | null>(null);
@@ -102,11 +96,6 @@ export function AgendamentosScreen({ embutido, escopoInicial, abrirId }: Props =
       lista = lista.filter((a) => a.solicitanteId === usuario.id);
     } else if (filtroEscopo === "como_motorista") {
       lista = lista.filter((a) => a.motoristaId === usuario.id);
-    } else if (filtroEscopo === "aprovar") {
-      lista = lista.filter((a) => {
-        const v = veiculosVisiveis.find((x) => x.id === a.veiculoId);
-        return a.status === "pendente" && !!v && podeNoVeiculo("frota.reservas_aprovar", v);
-      });
     }
     // Busca também pelo carro: placa (com ou sem traço), marca e modelo.
     const termo = normalizar(busca.trim());
@@ -128,18 +117,21 @@ export function AgendamentosScreen({ embutido, escopoInicial, abrirId }: Props =
     filtroEscopo,
     busca,
     usuario.id,
-    podeNoVeiculo,
     veiculos,
   ]);
 
-  // Próximas (ainda não acabaram ou estão em viagem), da mais perto para a
+  // Próximas (ainda não acabaram ou estão em viagem; canceladas não), da mais perto para a
   // mais longe; depois as anteriores, da mais recente para a mais antiga.
   // Cada bloco é agrupado por dia.
   const [agora] = useState(() => new Date());
   const blocos = useMemo(() => {
     const t = agora.getTime();
+    // Cancelada e substituída já vão para Anteriores, mesmo antes da data.
     const ehProxima = (a: Agendamento) =>
-      a.status === "em_andamento" || new Date(a.fim).getTime() >= t;
+      a.status === "em_andamento" ||
+      (a.status !== "cancelado" &&
+        a.status !== "substituido" &&
+        new Date(a.fim).getTime() >= t);
     const proximas = filtrados
       .filter(ehProxima)
       .sort((a, b) => a.inicio.localeCompare(b.inicio));

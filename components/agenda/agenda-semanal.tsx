@@ -826,12 +826,10 @@ function FiltroVeiculo({
 
 export function LegendaStatus() {
   const itens: StatusAgendamento[] = [
-    "pendente",
     "confirmado",
     "em_andamento",
     "concluido",
     "cancelado",
-    "substituido",
   ];
   return (
     <div className="flex flex-wrap items-center gap-2 px-4 md:px-6 pb-4">

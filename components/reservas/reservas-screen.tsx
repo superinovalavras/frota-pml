@@ -2,8 +2,7 @@
 
 import { useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { CalendarDays, List, Hourglass, Plus } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { CalendarDays, List, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/page-header";
 import { Segmentado } from "@/components/segmentado";
@@ -14,9 +13,7 @@ import {
 } from "@/components/agenda/agenda-semanal";
 import { AgendamentosScreen } from "@/components/agendamentos/agendamentos-screen";
 import { AgendamentoForm } from "@/components/agendamentos/agendamento-form";
-import { useReservasParaAprovar } from "@/lib/store/reservas-pendentes";
 import { useAcesso } from "@/lib/store/acesso-context";
-import { CLASSE_TOM } from "@/lib/status-visual";
 
 type Modo = "calendario" | "lista";
 
@@ -32,7 +29,6 @@ export function ReservasScreen() {
   const modo: Modo = params.get("modo") === "lista" ? "lista" : "calendario";
   const filtro = params.get("filtro") ?? undefined;
   const abrir = params.get("abrir") ?? undefined;
-  const pendentes = useReservasParaAprovar().length;
   const { pronto, temAlguma, frotaGeral, ehMaster } = useAcesso();
   const [criando, setCriando] = useState(false);
 
@@ -62,19 +58,6 @@ export function ReservasScreen() {
         }
         acao={
           <>
-            {pendentes > 0 && (
-              <button
-                type="button"
-                onClick={() => ir("lista", "aprovar")}
-                className={cn(
-                  "inline-flex h-11 sm:h-10 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors outline-none hover:brightness-95 focus-visible:ring-3 focus-visible:ring-ring/50",
-                  CLASSE_TOM.aguardando.chip,
-                )}
-              >
-                <Hourglass className="size-4" aria-hidden />
-                {pendentes} {pendentes === 1 ? "reserva" : "reservas"} para confirmar
-              </button>
-            )}
             <Button
               size="lg"
               className="hidden md:inline-flex"

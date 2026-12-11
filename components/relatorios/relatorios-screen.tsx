@@ -88,7 +88,6 @@ const PERIODOS: { valor: Periodo; label: string }[] = [
 ];
 
 const STATUS_LIST: StatusAgendamento[] = [
-  "pendente",
   "confirmado",
   "em_andamento",
   "concluido",

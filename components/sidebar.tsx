@@ -7,7 +7,6 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { useBranding } from "@/lib/store/branding-context";
-import { useReservasParaAprovar } from "@/lib/store/reservas-pendentes";
 import {
   ROTULO_BLOCO,
   navItemsPara,
@@ -99,7 +98,6 @@ function ConteudoSidebar({ items }: { items: NavItem[] }) {
   const ferramenta = ferramentaDaRota(pathname);
   const marca = MARCAS[ferramenta.marca];
   const logoUrl = ferramenta.marca === "frota" ? logoFrota : null;
-  const pendentes = useReservasParaAprovar().length;
   // Só as telas do app aberto (a casa não mistura com a Frota nem o Ponto),
   // mais os atalhos de transição para telas da casa.
   const url = useUrlDoApp();
@@ -173,7 +171,6 @@ function ConteudoSidebar({ items }: { items: NavItem[] }) {
             {itens.map((item) => {
               const ativo = navItemDaRota(pathname)?.href === item.href;
               const Icon = item.icon;
-              const contador = item.href === "/reservas" ? pendentes : 0;
               // Atalho para uma tela da casa: avisa que o clique leva à CGA.
               const atalho = item.app !== ferramenta.app;
               return (
@@ -204,14 +201,6 @@ function ConteudoSidebar({ items }: { items: NavItem[] }) {
                       title={`Abre ${item.label} na CGA`}
                     >
                       na CGA
-                    </span>
-                  )}
-                  {contador > 0 && (
-                    <span
-                      className="min-w-5 h-5 px-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-semibold flex items-center justify-center"
-                      title={`${contador} reserva${contador === 1 ? "" : "s"} aguardando sua aprovação`}
-                    >
-                      {contador}
                     </span>
                   )}
                 </Link>

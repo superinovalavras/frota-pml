@@ -21,7 +21,6 @@ import {
   formatHora,
   formatDataExtenso,
   formatTelefone,
-  rotuloStatusAgendamento,
 } from "@/lib/formatters";
 import { useVeiculos } from "@/lib/store/veiculos-context";
 import { useUsuarios } from "@/lib/store/usuarios-context";
@@ -96,6 +95,11 @@ const ICONES_STATUS: Record<StatusAgendamento, LucideIcon> = {
   cancelado: XCircle,
   substituido: XCircle,
 };
+
+/** Data de hoje em Lavras, "AAAA-MM-DD". */
+function hojeLavras(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+}
 
 export function AgendamentoDetalhe({ agendamento, onClose, onEditar }: Props) {
   const { veiculos } = useVeiculos();
@@ -202,6 +206,9 @@ export function AgendamentoDetalhe({ agendamento, onClose, onEditar }: Props) {
     ? proximosStatus(agendamento.status).filter((s) => {
         // Cancelar tem botão próprio (com motivo), fora desta lista.
         if (s === "cancelado") return false;
+        // A viagem só começa no dia da reserva (hora de Lavras).
+        if (s === "em_andamento" && agendamento.inicio.slice(0, 10) > hojeLavras())
+          return false;
         return true;
       })
     : podeAprovar && agendamento.status === "pendente"
@@ -555,9 +562,10 @@ export function AgendamentoDetalhe({ agendamento, onClose, onEditar }: Props) {
 
               {!acaoStatus && !comprovantePrincipal && (
                 <p className="text-sm text-muted-foreground">
-                  Reserva{" "}
-                  {rotuloStatusAgendamento(agendamento.status).toLowerCase()}:
-                  não há o que fazer agora.
+                  {agendamento.status === "confirmado" &&
+                  agendamento.inicio.slice(0, 10) > hojeLavras()
+                    ? "A viagem pode ser iniciada no dia da reserva."
+                    : "Não há o que fazer agora nesta reserva."}
                 </p>
               )}
 
