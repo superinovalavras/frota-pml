@@ -1,11 +1,11 @@
 import { Suspense } from "react";
-import { ZoneamentoScreen } from "@/components/consultas/zoneamento-screen";
+import { ConsultasScreen } from "@/components/consultas/consultas-screen";
 
-export default function ZoneamentoPage() {
-  // useSearchParams (?cep=, vindo do Cadastro × CEP) pede um Suspense.
+export default function ConsultasPage() {
+  // useSearchParams (?aba=, ?cep=) pede um Suspense.
   return (
     <Suspense>
-      <ZoneamentoScreen />
+      <ConsultasScreen />
     </Suspense>
   );
 }

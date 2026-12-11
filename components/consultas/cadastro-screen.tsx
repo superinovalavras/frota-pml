@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Building2, CircleCheck, MapPin, X } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
-import { PageHeader } from "@/components/page-header";
+import type { ArquivoRelatorio } from "@/lib/relatorio-arquivo";
 import { cn } from "@/lib/utils";
 import { cadastrosDoCep, cepsDosCadastros } from "@/lib/data/consultas";
 import {
@@ -16,41 +16,38 @@ import {
   plural,
   soDigitos,
   temLetra,
+  zonaLonga,
   type Tabelas,
 } from "@/lib/consultas/regras";
 import {
   BotaoCopiar,
-  EstadoTabelas,
+  BotaoPdf,
   EtiquetaZona,
   Info,
+  TituloAba,
   classeCampo,
-  tabelasVazias,
-  useTabelas,
+  momentoDaConsulta,
 } from "@/components/consultas/comum";
 
 const MOSTRAR = 300;
 
-/** Cadastro imobiliário × CEP: pelo cadastro devolve o CEP; pelo CEP, os cadastros. */
-export function CadastroScreen() {
-  const { tabelas, erro } = useTabelas();
-  const meta = tabelas?.cadastros.total
-    ? `Cadastros de ${tabelas.cadastros.versao} · ${numero(tabelas.cadastros.total)} imóveis`
-    : undefined;
+/** Aba Cadastro × CEP: pelo cadastro devolve o CEP; pelo CEP, os cadastros. */
+export function AbaCadastro({ t, ativa }: { t: Tabelas; ativa: boolean }) {
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-6 p-4 md:p-6">
-      <PageHeader titulo="Ache o imóvel pelo cadastro ou pelo CEP" descricao={meta} />
-      {tabelasVazias(tabelas) || erro ? (
-        <EstadoTabelas tabelas={tabelas} erro={erro} />
-      ) : (
-        <Busca t={tabelas!} />
-      )}
+    <div className="space-y-6">
+      <TituloAba titulo="Ache o imóvel pelo cadastro ou pelo CEP">
+        {t.cadastros.total
+          ? `Cadastros de ${t.cadastros.versao} · ${numero(t.cadastros.total)} imóveis`
+          : null}
+      </TituloAba>
+      <Busca t={t} ativa={ativa} />
     </div>
   );
 }
 
 type PorCadastro = { n: string; cep: string | null }[];
 
-function Busca({ t }: { t: Tabelas }) {
+function Busca({ t, ativa }: { t: Tabelas; ativa: boolean }) {
   const [cadTexto, setCadTexto] = useState("");
   const [cepTexto, setCepTexto] = useState("");
   const [final, setFinal] = useState(false);
@@ -60,7 +57,11 @@ function Busca({ t }: { t: Tabelas }) {
   const cadRef = useRef<HTMLInputElement>(null);
   const cepRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => cadRef.current?.focus(), []);
+  // Foco só se a tela abriu nesta aba (escondida, não rouba o foco).
+  const ativaAoMontar = useRef(ativa);
+  useEffect(() => {
+    if (ativaAoMontar.current) cadRef.current?.focus();
+  }, []);
 
   const modo = cepTexto ? "cep" : "cad";
   const lidos = lerCadastros(cadTexto);
@@ -326,16 +327,19 @@ function ResultadoCadastros({ t, itens }: { t: Tabelas; itens: PorCadastro }) {
   return (
     <Card className="gap-0 p-0">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3.5">
-        <h2 className="font-bold">{plural(itens.length, "1 cadastro", `${numero(itens.length)} cadastros`)}</h2>
-        {itens.length > 1 && achados > 0 && (
-          <BotaoCopiar
-            variant="outline"
-            size="sm"
-            rotulo="Copiar lista"
-            copiado="Copiado"
-            texto={() => itens.map((i) => `${i.n}\t${i.cep ? fmtCep(i.cep) : "não encontrado"}`).join("\n")}
-          />
-        )}
+        <h3 className="font-bold">{plural(itens.length, "1 cadastro", `${numero(itens.length)} cadastros`)}</h3>
+        <div className="flex flex-wrap gap-2">
+          {itens.length > 1 && achados > 0 && (
+            <BotaoCopiar
+              variant="outline"
+              size="sm"
+              rotulo="Copiar lista"
+              copiado="Copiado"
+              texto={() => itens.map((i) => `${i.n}\t${i.cep ? fmtCep(i.cep) : "não encontrado"}`).join("\n")}
+            />
+          )}
+          <BotaoPdf size="sm" gerar={() => pdfDosCadastros(t, itens)} />
+        </div>
       </div>
       <ul className="divide-y">
         {mostrar.map((it) => (
@@ -388,6 +392,7 @@ function ResultadoCep({ t, cep, cads }: { t: Tabelas; cep: string; cads: number[
           {cads.length > 0 && (
             <BotaoCopiar size="sm" rotulo="Copiar cadastros" copiado="Copiado" texto={cads.join("\n")} />
           )}
+          <BotaoPdf size="sm" gerar={() => pdfDoCep(t, cep, cads)} />
           <VerZoneamento cep={cep} />
         </div>
       </div>
@@ -411,4 +416,63 @@ function ResultadoCep({ t, cep, cads }: { t: Tabelas; cep: string; cads: number[
       )}
     </Card>
   );
+}
+
+/* ===== PDF ===== */
+
+const fonteCadastros = (t: Tabelas) =>
+  `Fonte: lista de cadastros imobiliários de ${t.cadastros.versao} e tabela Zona × CEP (dados de ${t.versao}). ${momentoDaConsulta()}.`;
+
+/** Rua e zonas do CEP em texto, para o PDF. */
+function ondeEmTexto(t: Tabelas, cep: string): string {
+  const e = t.ceps.get(cep);
+  if (!e) return "CEP fora da tabela de zoneamento";
+  return [e.rua, e.zonas.length ? `${plural(e.zonas.length, "zona", "zonas")} ${e.zonas.map((z) => zonaLonga(t, z)).join("; ")}` : ""]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+function pdfDosCadastros(t: Tabelas, itens: PorCadastro): ArquivoRelatorio {
+  const achados = itens.filter((i) => i.cep).length;
+  return {
+    titulo: "Cadastro imobiliário × CEP · Lavras/MG",
+    emPe: true,
+    linhasInfo: [
+      `${plural(itens.length, "1 cadastro pesquisado", `${numero(itens.length)} cadastros pesquisados`)} · ${plural(achados, "1 encontrado", `${numero(achados)} encontrados`)}`,
+      fonteCadastros(t),
+    ],
+    secoes: [
+      {
+        cabecalho: ["Cadastro", "CEP", "Endereço e zona"],
+        linhas: itens.map((i) =>
+          i.cep
+            ? [i.n, fmtCep(i.cep), ondeEmTexto(t, i.cep)]
+            : [i.n, "—", "Não está na lista de cadastros"],
+        ),
+      },
+    ],
+    nomeArquivo: itens.length === 1 ? `cadastro-${itens[0].n}` : `cadastros-${itens.length}`,
+  };
+}
+
+function pdfDoCep(t: Tabelas, cep: string, cads: number[]): ArquivoRelatorio {
+  // Os números vão em grade (8 por linha), sem cabeçalho.
+  const POR_LINHA = 8;
+  const grade: string[][] = [];
+  for (let i = 0; i < cads.length; i += POR_LINHA) {
+    const linha = cads.slice(i, i + POR_LINHA).map(String);
+    while (linha.length < POR_LINHA) linha.push("");
+    grade.push(linha);
+  }
+  return {
+    titulo: `Cadastros imobiliários do CEP ${fmtCep(cep)}`,
+    emPe: true,
+    linhasInfo: [
+      ondeEmTexto(t, cep),
+      plural(cads.length, "1 cadastro com este CEP", `${numero(cads.length)} cadastros com este CEP`),
+      fonteCadastros(t),
+    ],
+    secoes: [{ cabecalho: [], linhas: grade }],
+    nomeArquivo: `cadastros-cep-${cep}`,
+  };
 }

@@ -1,5 +1,6 @@
-import { CadastroScreen } from "@/components/consultas/cadastro-screen";
+import { redirect } from "next/navigation";
 
+/** Endereço antigo: o Cadastro × CEP virou aba do Zoneamento. */
 export default function CadastroPage() {
-  return <CadastroScreen />;
+  redirect("/consultas?aba=cadastro");
 }

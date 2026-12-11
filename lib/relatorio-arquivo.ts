@@ -7,6 +7,7 @@
 export type SecaoRelatorio = {
   /** Título da seção (omitido quando o arquivo tem uma seção só). */
   titulo?: string;
+  /** Vazio = tabela sem linha de cabeçalho (ex.: grade de números). */
   cabecalho: string[];
   linhas: string[][];
 };
@@ -18,14 +19,16 @@ export type ArquivoRelatorio = {
   secoes: SecaoRelatorio[];
   /** Sem extensão. */
   nomeArquivo: string;
+  /** Página em pé (o padrão é deitada). */
+  emPe?: boolean;
 };
 
-/** Gera e baixa o PDF (A4 deitado), uma tabela por seção. */
+/** Gera e baixa o PDF (A4, deitado ou em pé), uma tabela por seção. */
 export async function baixarPdf(t: ArquivoRelatorio): Promise<void> {
   const { jsPDF } = await import("jspdf");
   const autoTable = (await import("jspdf-autotable")).default;
 
-  const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
+  const doc = new jsPDF({ orientation: t.emPe ? "portrait" : "landscape", unit: "pt", format: "a4" });
   const margem = 40;
   const largura = doc.internal.pageSize.getWidth();
   const altura = doc.internal.pageSize.getHeight();
@@ -63,7 +66,7 @@ export async function baixarPdf(t: ArquivoRelatorio): Promise<void> {
     }
     autoTable(doc, {
       startY: y,
-      head: [s.cabecalho],
+      head: s.cabecalho.length ? [s.cabecalho] : undefined,
       body: s.linhas,
       styles: { fontSize: 8, cellPadding: 3, overflow: "linebreak" },
       headStyles: { fillColor: [37, 47, 129], textColor: 255 },

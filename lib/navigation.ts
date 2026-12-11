@@ -14,7 +14,6 @@ import {
   Home,
   Clock,
   MapPin,
-  Building2,
   Upload,
   SquareKanban,
 } from "lucide-react";
@@ -86,6 +85,8 @@ export interface NavItem {
    */
   semModuloSe?: (a: AcessoNav) => boolean | null;
   pode: (a: AcessoNav) => boolean;
+  /** Só para a guarda de rota: não aparece no menu nem no Início. */
+  oculto?: boolean;
 }
 
 const naoPortaria = (a: AcessoNav) => a.perfil !== "portaria";
@@ -141,21 +142,15 @@ export const navItems: NavItem[] = [
     pode: naoPortaria,
   },
   {
-    href: "/consultas/cadastro",
-    label: "Cadastro × CEP",
-    icon: Building2,
-    bloco: "ferramentas",
-    app: "cga",
-    modulo: "consultas",
-    pode: naoPortaria,
-  },
-  {
     href: "/consultas/atualizar",
     label: "Atualizar dados",
     icon: Upload,
     bloco: "ferramentas",
     app: "cga",
     modulo: "consultas",
+    // Fora do menu: abre pelo botão no alto da tela do Zoneamento. Fica
+    // aqui para a guarda de rota conferir a permissão.
+    oculto: true,
     dependeDoAcesso: true,
     // Quem consulta e é responsável ou tem a permissão (o banco confere).
     pode: (a) => a.ehMaster || a.temAlguma("consultas.atualizar"),
@@ -285,7 +280,7 @@ export function itemPermitido(item: NavItem, a: AcessoNav): boolean {
 }
 
 export function navItemsPara(a: AcessoNav): NavItem[] {
-  return navItems.filter((item) => itemPermitido(item, a));
+  return navItems.filter((item) => !item.oculto && itemPermitido(item, a));
 }
 
 /** O item aparece no menu deste app (dele ou como atalho)? */

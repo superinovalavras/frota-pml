@@ -1,9 +1,10 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { CircleAlert, CircleCheck, CircleX, FileSpreadsheet, LoaderCircle, Upload } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeft, CircleAlert, CircleCheck, CircleX, FileSpreadsheet, LoaderCircle, Upload } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { PageHeader } from "@/components/page-header";
 import { cn } from "@/lib/utils";
 import { carregarTabelas, todosOsCadastros, trocarBase } from "@/lib/data/consultas";
@@ -35,6 +36,16 @@ type Fase =
   | { tipo: "trocando"; r: Relatorio; feitas: string[] }
   | { tipo: "pronto"; feitas: string[] }
   | { tipo: "erro"; r: Relatorio; feitas: string[]; msg: string };
+
+/** A tela saiu do menu: volta para o Zoneamento. */
+function Voltar() {
+  return (
+    <Link href="/consultas" className={buttonVariants({ variant: "outline" })}>
+      <ArrowLeft aria-hidden />
+      Voltar ao Zoneamento
+    </Link>
+  );
+}
 
 /** Atualizar dados: troca as planilhas de base (só quem tem consultas.atualizar). */
 export function AtualizarScreen() {
@@ -88,7 +99,7 @@ export function AtualizarScreen() {
   if (erro || !tabelas) {
     return (
       <div className="mx-auto w-full max-w-3xl space-y-6 p-4 md:p-6">
-        <PageHeader titulo="Atualizar dados" />
+        <PageHeader titulo="Atualizar dados" acao={<Voltar />} />
         <EstadoTabelas tabelas={tabelas} erro={erro} />
       </div>
     );
@@ -104,6 +115,7 @@ export function AtualizarScreen() {
       <PageHeader
         titulo="Atualizar dados"
         descricao="Troque as planilhas de base das consultas. Todos passam a ver os dados novos na hora."
+        acao={<Voltar />}
       />
 
       {fase.tipo === "pronto" ? (

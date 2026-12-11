@@ -1,20 +1,18 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
 import {
   CircleAlert,
   CircleCheck,
   CircleX,
   MapPin,
-  Printer,
   RotateCcw,
   Search,
   X,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { PageHeader } from "@/components/page-header";
+import type { ArquivoRelatorio } from "@/lib/relatorio-arquivo";
 import { cn } from "@/lib/utils";
 import {
   avaliar,
@@ -26,6 +24,7 @@ import {
   lerCep,
   mascararCep,
   numero,
+  plural,
   resumo,
   soDigitos,
   sugestoesCnae,
@@ -33,44 +32,46 @@ import {
   temLetra,
   textoVeredito,
   trechos,
+  zonaLonga,
   type Atividade,
+  type Avaliacao,
   type Endereco,
   type Sugestoes,
   type Tabelas,
 } from "@/lib/consultas/regras";
 import {
   BotaoCopiar,
-  EstadoTabelas,
+  BotaoPdf,
   EtiquetaZona,
   Info,
+  TituloAba,
   classeCampo,
-  tabelasVazias,
-  useTabelas,
+  momentoDaConsulta,
 } from "@/components/consultas/comum";
 
-/** Zoneamento: a atividade (CNAE) pode funcionar neste CEP? */
-export function ZoneamentoScreen() {
-  const { tabelas, erro } = useTabelas();
-  const params = useSearchParams();
-  const meta = tabelas
-    ? `Dados de ${tabelas.versao || "—"} · ${numero(tabelas.ceps.size)} CEPs · ${numero(
-        [...tabelas.cnaes.values()].filter((c) => c.zonas.length).length,
-      )} CNAEs`
-    : undefined;
-
+/** Aba Zoneamento: a atividade (CNAE) pode funcionar neste CEP? */
+export function AbaZoneamento({
+  t,
+  cepInicial,
+  ativa,
+}: {
+  t: Tabelas;
+  cepInicial: string;
+  ativa: boolean;
+}) {
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-6 p-4 md:p-6">
-      <PageHeader titulo="A atividade pode funcionar aqui?" descricao={meta} />
-      {tabelasVazias(tabelas) || erro ? (
-        <EstadoTabelas tabelas={tabelas} erro={erro} />
-      ) : (
-        <Consulta key={params.get("cep") ?? ""} t={tabelas!} cepInicial={params.get("cep") ?? ""} />
-      )}
+    <div className="space-y-6">
+      <TituloAba titulo="A atividade pode funcionar aqui?">
+        Dados de {t.versao || "—"} · {numero(t.ceps.size)} CEPs ·{" "}
+        {numero([...t.cnaes.values()].filter((c) => c.zonas.length).length)} CNAEs
+      </TituloAba>
+      {/* Vir de outro CEP (Cadastro × CEP) recomeça a consulta. */}
+      <Consulta key={cepInicial} t={t} cepInicial={cepInicial} ativa={ativa} />
     </div>
   );
 }
 
-function Consulta({ t, cepInicial }: { t: Tabelas; cepInicial: string }) {
+function Consulta({ t, cepInicial, ativa }: { t: Tabelas; cepInicial: string; ativa: boolean }) {
   const [cepTexto, setCepTexto] = useState(() => mascararCep(cepInicial));
   const [cep, setCep] = useState(() => lerCep(t, cepInicial, true));
   const [ativs, setAtivs] = useState<string[]>([]);
@@ -79,9 +80,12 @@ function Consulta({ t, cepInicial }: { t: Tabelas; cepInicial: string }) {
   const cepRef = useRef<HTMLInputElement>(null);
   const cnaeRef = useRef<HTMLInputElement>(null);
 
+  // Foco só ao abrir a tela nesta aba (as outras abas ficam montadas,
+  // escondidas, e não podem roubar o foco). Veio do Cadastro × CEP com o
+  // CEP pronto: segue para os CNAEs.
+  const ativaAoMontar = useRef(ativa);
   useEffect(() => {
-    // Veio do Cadastro × CEP com o CEP pronto: segue para os CNAEs.
-    (cepInicial ? cnaeRef : cepRef).current?.focus();
+    if (ativaAoMontar.current) (cepInicial ? cnaeRef : cepRef).current?.focus();
   }, [cepInicial]);
 
   function adicionar(cods: string[]) {
@@ -548,7 +552,7 @@ function Resultado({
         <Icone aria-hidden className={cn("mt-0.5 size-9 shrink-0", estilo.cor)} strokeWidth={2.25} />
         <div className="min-w-0 space-y-1.5">
           {cabCep}
-          <h2 className="text-2xl leading-tight font-extrabold tracking-tight md:text-[1.75rem]">{v.titulo}</h2>
+          <h3 className="text-2xl leading-tight font-extrabold tracking-tight md:text-[1.75rem]">{v.titulo}</h3>
           {v.linhas.map((l) => (
             <p key={l} className="max-w-[65ch] text-[0.9375rem] leading-relaxed">{l}</p>
           ))}
@@ -557,10 +561,7 @@ function Resultado({
 
       <div className="flex flex-wrap gap-2">
         <BotaoCopiar texto={texto} rotulo="Copiar resumo" copiado="Resumo copiado" aoFalhar={setCopiaManual} />
-        <Button type="button" variant="outline" onClick={() => imprimir(texto())}>
-          <Printer aria-hidden />
-          Imprimir
-        </Button>
+        <BotaoPdf gerar={() => pdfDaConsulta(t, end, r, v, sufixos)} />
         <Button type="button" variant="outline" onClick={aoLimpar}>
           <RotateCcw aria-hidden />
           Nova consulta
@@ -663,15 +664,38 @@ function Selo({ tipo, children }: { tipo: keyof typeof ESTILO_VEREDITO; children
   );
 }
 
-/** Abre o resumo numa janela própria, pronto para imprimir. */
-function imprimir(texto: string) {
-  const w = window.open("", "_blank", "width=760,height=900");
-  if (!w) return window.print();
-  const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]!);
-  w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Consulta de zoneamento</title>
-<style>body{font:15px/1.55 system-ui,sans-serif;margin:2.5rem;color:#111}pre{white-space:pre-wrap;font:inherit}</style>
-</head><body><pre>${esc(texto)}</pre></body></html>`);
-  w.document.close();
-  w.focus();
-  w.print();
+/** PDF da consulta: o resultado, cada atividade e a fonte dos dados. */
+function pdfDaConsulta(
+  t: Tabelas,
+  end: Endereco,
+  r: Avaliacao,
+  v: { titulo: string; linhas: string[] },
+  sufixos: Record<string, string>,
+): ArquivoRelatorio {
+  const situacao = (s: Avaliacao["status"][number]) =>
+    s.ok === null
+      ? "Fora da tabela de zoneamento"
+      : s.ok
+        ? `Permitida (${s.aqui.join(", ")})`
+        : `Não permitida neste CEP (só em ${s.a.zonas.join(", ")})`;
+  return {
+    titulo: "Consulta de zoneamento · Lavras/MG",
+    emPe: true,
+    linhasInfo: [
+      `CEP ${fmtCep(end.cep)}${end.rua ? ` · ${end.rua}` : ""}`,
+      `${plural(end.zonas.length, "Zona", "Zonas")}: ${end.zonas.map((z) => zonaLonga(t, z)).join("; ")}`,
+      "",
+      `Resultado: ${v.titulo}`,
+      ...v.linhas,
+      "",
+      `Fonte: planilhas Zona × CEP e Zona × CNAE do Redesim + Livre (dados de ${t.versao}). ${momentoDaConsulta()}.`,
+    ],
+    secoes: [
+      {
+        cabecalho: ["CNAE", "Atividade", "Situação"],
+        linhas: r.status.map((s) => [fmtCnae(s.a.cod, sufixos), descDe(s.a), situacao(s)]),
+      },
+    ],
+    nomeArquivo: `zoneamento-${end.cep}`,
+  };
 }
