@@ -38,6 +38,21 @@ export async function entrar(
   const { data: ate } = await admin.rpc("login_bloqueado_ate", { p_chave: chave });
   if (ate) return { erro: mensagemBloqueio(ate as string) };
 
+  // Conta criada pela própria pessoa e ainda não liberada (0047): a conta
+  // está bloqueada no Auth, então explica em vez de dizer "senha inválida".
+  if (email) {
+    const { data: pedido } = await admin
+      .from("pedidos_acesso")
+      .select("id")
+      .eq("email", email)
+      .maybeSingle();
+    if (pedido) {
+      return {
+        erro: "Sua conta ainda está esperando liberação. Quando alguém da sua secretaria liberar, você entra com este e-mail e a sua senha.",
+      };
+    }
+  }
+
   const supabase = await criarSupabaseServer();
   const { data, error } = email
     ? await supabase.auth.signInWithPassword({ email, password: senha })

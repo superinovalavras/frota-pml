@@ -37,6 +37,7 @@ import { useOrgaos } from "@/lib/store/orgaos-context";
 import { useSuperintendencias } from "@/lib/store/superintendencias-context";
 import { useAcesso } from "@/lib/store/acesso-context";
 import { UsuarioForm } from "@/components/admin/usuario-form";
+import { PedidosAcesso } from "@/components/equipe/pedidos-acesso";
 import {
   definirAtivoUsuario,
   resetarSenhaUsuario,
@@ -482,6 +483,7 @@ export function EquipeScreen() {
         )}
 
         <TabsContent value="pessoas" className="space-y-6 mt-0">
+          {podeCadastrar && <PedidosAcesso />}
           <div className="space-y-3 rounded-xl border bg-card p-3 shadow-xs">
             <div className="flex flex-wrap gap-2 items-center">
               <div className="relative flex-1 min-w-[220px] max-w-sm">

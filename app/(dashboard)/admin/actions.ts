@@ -368,7 +368,130 @@ export async function salvarUsuarioAdmin(
     return { ok: false, erro: `Falha ao salvar usuário: ${errUp.message}` };
   }
 
+  // Conta criada pela própria pessoa (0047): com o perfil salvo, a conta é
+  // desbloqueada e o pedido sai da fila. As permissões já foram conferidas
+  // acima para a unidade de destino.
+  if (authUserId) {
+    const { data: pedido } = await admin
+      .from("pedidos_acesso")
+      .select("id")
+      .eq("auth_user_id", authUserId)
+      .maybeSingle();
+    if (pedido) {
+      const { error: errLib } = await admin.auth.admin.updateUserById(authUserId, {
+        ban_duration: "none",
+      });
+      if (errLib) {
+        return {
+          ok: false,
+          erro: `Cadastro salvo, mas o login não foi liberado: ${errLib.message}. Tente salvar de novo.`,
+        };
+      }
+      await admin.from("pedidos_acesso").delete().eq("id", pedido.id);
+    }
+  }
+
   return { ok: true, senhaInicial };
+}
+
+/* ------------------------------------------------------------------ */
+/* Pedidos de acesso (0047): contas criadas pela própria pessoa        */
+/* ------------------------------------------------------------------ */
+
+export type PedidoAcesso = {
+  id: string;
+  nome: string;
+  email: string;
+  cpf: string;
+  masp: string;
+  cargo: string;
+  telefone: string | null;
+  secretariaId: string | null;
+  mensagem: string | null;
+  criadoEm: string;
+};
+
+/**
+ * O ator recebe pedidos desta secretaria? Master sempre; os demais se gerem
+ * ou podem cadastrar pessoas na secretaria ou em alguma subdivisão dela.
+ * Pedido sem secretaria (apagada depois): só o Master.
+ */
+async function recebePedidosDe(aut: Autorizado, sec: string | null): Promise<boolean> {
+  if (aut.master) return true;
+  if (!sec) return false;
+  if (await gereUnidade(aut, sec, null)) return true;
+  if (await temPermissaoNaUnidade(aut, "nucleo.pessoas_cadastrar", sec, null)) return true;
+  const { data: subs } = await aut.admin
+    .from("superintendencias")
+    .select("id")
+    .eq("secretaria_id", sec);
+  for (const s of subs ?? []) {
+    if (await gereUnidade(aut, sec, s.id)) return true;
+    if (await temPermissaoNaUnidade(aut, "nucleo.pessoas_cadastrar", sec, s.id)) return true;
+  }
+  return false;
+}
+
+/** Pedidos de acesso que o ator pode liberar ou recusar. */
+export async function listarPedidosAcesso(): Promise<PedidoAcesso[]> {
+  const aut = await obterAtor();
+  if (!aut.ok) return [];
+  const { data } = await aut.admin
+    .from("pedidos_acesso")
+    .select("id, nome, email, cpf, masp, cargo, telefone, secretaria_id, mensagem, criado_em")
+    .order("criado_em");
+  const cache = new Map<string | null, boolean>();
+  const visiveis: PedidoAcesso[] = [];
+  for (const p of data ?? []) {
+    if (!cache.has(p.secretaria_id)) {
+      cache.set(p.secretaria_id, await recebePedidosDe(aut, p.secretaria_id));
+    }
+    if (!cache.get(p.secretaria_id)) continue;
+    visiveis.push({
+      id: p.id,
+      nome: p.nome,
+      email: p.email,
+      cpf: p.cpf,
+      masp: p.masp,
+      cargo: p.cargo,
+      telefone: p.telefone,
+      secretariaId: p.secretaria_id,
+      mensagem: p.mensagem,
+      criadoEm: p.criado_em,
+    });
+  }
+  return visiveis;
+}
+
+/** Recusa o pedido: apaga a conta de login (o pedido vai junto). */
+export async function recusarPedidoAcesso(
+  pedidoId: string,
+): Promise<{ ok: true } | { ok: false; erro: string }> {
+  const aut = await obterAtor();
+  if (!aut.ok) return aut;
+  const { data: pedido } = await aut.admin
+    .from("pedidos_acesso")
+    .select("id, auth_user_id, secretaria_id")
+    .eq("id", pedidoId)
+    .maybeSingle();
+  if (!pedido) return { ok: false, erro: "Esse pedido não existe mais." };
+  if (!(await recebePedidosDe(aut, pedido.secretaria_id))) {
+    return { ok: false, erro: "Você não cuida dos acessos dessa secretaria." };
+  }
+  // Por garantia: nunca apaga uma conta que já tem perfil.
+  const { data: perfil } = await aut.admin
+    .from("profiles")
+    .select("id")
+    .eq("auth_user_id", pedido.auth_user_id)
+    .maybeSingle();
+  if (perfil) {
+    await aut.admin.from("pedidos_acesso").delete().eq("id", pedido.id);
+    return { ok: true };
+  }
+  const { error } = await aut.admin.auth.admin.deleteUser(pedido.auth_user_id);
+  if (error) return { ok: false, erro: `Não foi possível recusar: ${error.message}` };
+  await aut.admin.from("pedidos_acesso").delete().eq("id", pedido.id);
+  return { ok: true };
 }
 
 export type ResultadoReset =

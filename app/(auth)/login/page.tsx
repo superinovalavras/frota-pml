@@ -93,6 +93,15 @@ export default function LoginPage() {
             <LogIn />
             {enviando || sucesso ? "Entrando…" : "Entrar"}
           </Button>
+          <p className="text-center text-sm text-muted-foreground">
+            Ainda não tem conta?{" "}
+            <Link
+              href="/criar-conta"
+              className="font-semibold text-primary underline underline-offset-4 hover:text-primary/80"
+            >
+              Criar conta
+            </Link>
+          </p>
         </form>
       </Card>
     </MolduraEntrada>
