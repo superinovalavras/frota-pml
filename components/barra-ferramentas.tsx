@@ -65,7 +65,9 @@ export function BarraFerramentas() {
                   : "text-topo-foreground hover:bg-white/10",
               )}
             >
-              <IconeFerramenta f={f} />
+              {/* No azul do topo vai o símbolo branco; no selecionado (azul
+                  claro), o colorido. */}
+              <IconeFerramenta f={f} negativo={!ativa} />
               {/* Com 3+ ferramentas (ex.: Ponto ligado), telas até 1280px mostram
                   só os ícones para caber o chip do ponto. */}
               <span className={cn(compacta && "sr-only xl:not-sr-only")}>
@@ -105,14 +107,14 @@ export function BarraFerramentas() {
 }
 
 /** Símbolo do módulo (guia §03); a casa usa o ícone de Início. */
-function IconeFerramenta({ f }: { f: Ferramenta }) {
+function IconeFerramenta({ f, negativo = false }: { f: Ferramenta; negativo?: boolean }) {
   if (f.marca === "cga") {
     const Icone = f.icone;
     return <Icone className="size-5" aria-hidden />;
   }
   return (
     <Image
-      src={MARCAS[f.marca].simbolo}
+      src={negativo ? MARCAS[f.marca].simbolo.replace(".svg", "-branco.svg") : MARCAS[f.marca].simbolo}
       alt=""
       width={28}
       height={28}
