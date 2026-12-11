@@ -43,11 +43,8 @@ import type {
   Veiculo,
 } from "@/lib/mock/types";
 import { StatusChip } from "@/components/status-chip";
-import { Placa } from "@/components/placa";
 import { Segmentado } from "@/components/segmentado";
 import {
-  CLASSE_TOM,
-  VISUAL_AGENDAMENTO,
   VISUAL_VEICULO,
 } from "@/lib/status-visual";
 import { Indicador } from "@/components/indicador";
@@ -134,6 +131,10 @@ export function AgendaSemanal({
   const { buscarPorId: buscarUsuario } = useUsuarios();
 
   const [referencia, setReferencia] = useState<Date>(new Date());
+  // Celular: qual dia da semana (0 = segunda) aparece na visão de um dia.
+  const [diaIdx, setDiaIdx] = useState<number>(
+    () => (new Date().getDay() + 6) % 7,
+  );
   const [veiculoSelecionado, setVeiculoSelecionado] = useState<string>("todos");
   const [filtroEscopo, setFiltroEscopo] = useState<"todas" | "minhas">(escopoInicial);
   const [detalhe, setDetalhe] = useState<Agendamento | null>(null);
@@ -282,7 +283,10 @@ export function AgendaSemanal({
             </Button>
             <Button
               variant="outline"
-              onClick={() => setReferencia(new Date())}
+              onClick={() => {
+                setReferencia(new Date());
+                setDiaIdx((new Date().getDay() + 6) % 7);
+              }}
             >
               <CalendarDays className="size-4" />
               Hoje
@@ -330,13 +334,20 @@ export function AgendaSemanal({
           horário preenchido. Passe o mouse sobre uma reserva para ver detalhes.
         </div>
 
-        {/* Celular: lista por dia (a grade de 7 colunas não cabe). */}
-        <AgendaListaDias
+        {/* Celular: um dia por vez (a grade de 7 colunas não cabe). */}
+        <AgendaDiaCelular
           dias={dias}
+          diaIdx={diaIdx}
+          onDiaIdx={setDiaIdx}
           hoje={hoje}
           agendamentos={agendamentosNaSemana}
           veiculos={veiculos}
+          horas={horas}
+          mostrarLinhaAgora={mostrarLinhaAgora}
+          minutosAgora={minutosAgora}
           onSelect={setDetalhe}
+          onClickVazio={aoClicarSlotVazio}
+          buscarUsuario={buscarUsuario}
         />
 
         {/* Calendário — sem scroll interno; rola junto com a página */}
@@ -884,100 +895,149 @@ export function ResumoFrota() {
 }
 
 /**
- * Celular (abaixo de md): a semana vira uma lista por dia. Cada reserva é
- * um botão com 2 linhas (hora + destino; placa + situação).
+ * Celular (abaixo de md): como no calendário do iPhone, mostra só UM dia com a
+ * grade de horas. A faixa da semana no topo troca o dia com um toque; tocar
+ * num horário vazio abre a nova reserva já com o horário.
  */
-function AgendaListaDias({
+function AgendaDiaCelular({
   dias,
+  diaIdx,
+  onDiaIdx,
   hoje,
   agendamentos,
   veiculos,
+  horas,
+  mostrarLinhaAgora,
+  minutosAgora,
   onSelect,
+  onClickVazio,
+  buscarUsuario,
 }: {
   dias: Date[];
+  diaIdx: number;
+  onDiaIdx: (i: number) => void;
   hoje: Date;
   agendamentos: Agendamento[];
   veiculos: Veiculo[];
+  horas: number[];
+  mostrarLinhaAgora: boolean;
+  minutosAgora: number;
   onSelect: (a: Agendamento) => void;
+  onClickVazio: (dia: Date, e: React.MouseEvent) => void;
+  buscarUsuario: (id: string) => Usuario | undefined;
 }) {
+  const dia = dias[diaIdx];
+  const doDia = agendamentos.filter((a) => ocupaDia(a, dia));
+  const ehHoje = isSameDay(dia, hoje);
   return (
-    <div className="space-y-4 px-4 md:hidden">
-      {dias.map((dia, i) => {
-        const doDia = agendamentos
-          .filter((a) => ocupaDia(a, dia))
-          .sort((x, y) => x.inicio.localeCompare(y.inicio));
-        const ehHoje = isSameDay(dia, hoje);
-        return (
-          <section key={i}>
-            <h2 className="mb-2 flex items-center gap-2 text-base font-bold">
-              {DIAS_SEMANA[i]}
-              <span className="font-semibold text-muted-foreground">
-                {dia.toLocaleDateString("pt-BR", {
-                  day: "2-digit",
-                  month: "2-digit",
-                })}
-              </span>
-              {ehHoje && (
-                <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground">
-                  Hoje
-                </span>
+    <div className="space-y-3 md:hidden">
+      {/* Faixa da semana: um toque troca o dia mostrado. */}
+      <div
+        role="tablist"
+        aria-label="Dia da semana"
+        className="grid grid-cols-7 gap-1 px-4"
+      >
+        {dias.map((d, i) => {
+          const sel = i === diaIdx;
+          const hojeD = isSameDay(d, hoje);
+          const tem = agendamentos.some((a) => ocupaDia(a, d));
+          return (
+            <button
+              key={i}
+              type="button"
+              role="tab"
+              aria-selected={sel}
+              aria-label={d.toLocaleDateString("pt-BR", {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+              })}
+              onClick={() => onDiaIdx(i)}
+              className={cn(
+                "flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl text-center outline-none transition-colors",
+                "focus-visible:ring-3 focus-visible:ring-ring/50",
+                sel
+                  ? "bg-primary text-primary-foreground"
+                  : "hover:bg-muted/60",
               )}
-            </h2>
-            {doDia.length === 0 ? (
-              <p className="rounded-xl border border-dashed px-4 py-3 text-sm text-muted-foreground">
-                Nenhuma reserva neste dia.
-              </p>
-            ) : (
-              <ul className="space-y-2">
-                {doDia.map((a) => {
-                  const veiculo = veiculos.find((v) => v.id === a.veiculoId);
-                  const multiDia =
-                    a.inicio.slice(0, 10) !== a.fim.slice(0, 10);
-                  const hora = a.diaTodo
-                    ? "Dia todo"
-                    : multiDia
-                      ? "Vários dias"
-                      : `${formatHora(a.inicio)}–${formatHora(a.fim)}`;
-                  return (
-                    <li key={a.id}>
-                      <button
-                        type="button"
-                        onClick={() => onSelect(a)}
-                        className={cn(
-                          "flex w-full items-center gap-3 rounded-xl border border-l-4 bg-card p-3 text-left shadow-sm outline-none transition-colors",
-                          "hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50",
-                          CLASSE_TOM[VISUAL_AGENDAMENTO[a.status].tom].borda,
-                        )}
-                      >
-                        <div className="min-w-0 flex-1 space-y-1.5">
-                          <div className="flex items-baseline gap-2">
-                            <span className="shrink-0 text-sm font-bold tabular-nums">
-                              {hora}
-                            </span>
-                            <span className="truncate text-base font-semibold">
-                              {a.destino}
-                            </span>
-                          </div>
-                          <div className="flex flex-wrap items-center gap-2">
-                            {veiculo && (
-                              <Placa placa={veiculo.placa} tamanho="sm" />
-                            )}
-                            <StatusChip agendamento={a.status} tamanho="sm" />
-                          </div>
-                        </div>
-                        <ChevronRight
-                          className="size-5 shrink-0 text-muted-foreground"
-                          aria-hidden
-                        />
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
-        );
-      })}
+            >
+              <span
+                className={cn(
+                  "text-xs font-semibold",
+                  sel ? "text-primary-foreground/80" : "text-muted-foreground",
+                )}
+              >
+                {DIAS_SEMANA[i].slice(0, 3)}
+              </span>
+              <span
+                className={cn(
+                  "text-base font-bold tabular-nums",
+                  !sel && hojeD && "text-primary underline underline-offset-4",
+                )}
+              >
+                {d.getDate().toString().padStart(2, "0")}
+              </span>
+              <span
+                aria-hidden
+                className={cn(
+                  "size-1.5 rounded-full",
+                  tem
+                    ? sel
+                      ? "bg-primary-foreground"
+                      : "bg-primary"
+                    : "bg-transparent",
+                )}
+              />
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="flex items-baseline gap-2 px-4">
+        <h2 className="text-base font-bold first-letter:uppercase">
+          {dia.toLocaleDateString("pt-BR", {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+          })}
+        </h2>
+        <span className="text-sm text-muted-foreground">
+          {doDia.length === 0
+            ? "sem reservas"
+            : `${doDia.length} reserva${doDia.length === 1 ? "" : "s"}`}
+        </span>
+      </div>
+
+      <Card className="mx-4 p-0 overflow-hidden">
+        <div className="relative grid grid-cols-[52px_1fr]">
+          <div className="border-r">
+            {horas.map((h) => (
+              <div
+                key={h}
+                className="text-xs text-muted-foreground px-2 text-right relative -top-2"
+                style={{ height: ALTURA_HORA }}
+              >
+                {h.toString().padStart(2, "0")}:00
+              </div>
+            ))}
+          </div>
+          <DiaColuna
+            dia={dia}
+            agendamentos={doDia}
+            veiculos={veiculos}
+            horas={horas}
+            destacado={false}
+            mostrarLinhaAgora={ehHoje && mostrarLinhaAgora}
+            minutosAgora={minutosAgora}
+            onSelect={onSelect}
+            onClickVazio={onClickVazio}
+            buscarUsuario={buscarUsuario}
+          />
+        </div>
+      </Card>
+      <p className="px-4 text-sm text-muted-foreground">
+        Toque num horário vazio para reservar já com a hora preenchida.
+      </p>
     </div>
   );
 }
