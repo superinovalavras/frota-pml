@@ -112,7 +112,7 @@ function Participantes() {
       titulo: id === eu ? "Sair da sprint?" : `Tirar ${nome} da sprint?`,
       mensagem:
         (n ? `As ${n} tarefas com ${id === eu ? "você" : "essa pessoa"} ficam, com o nome no histórico. ` : "") +
-        (id === eu ? "Você deixa de ver esta sprint." : "Dá para pôr de novo depois."),
+        (id === eu ? "Você deixa de ver esta sprint." : "Dá para adicionar de novo depois."),
       destrutivo: true,
       rotuloOk: id === eu ? "Sair" : "Tirar",
     });
@@ -170,7 +170,7 @@ function Participantes() {
 
       {pondo ? (
         <div className="space-y-4 rounded-xl border border-dashed p-4">
-          <EscolherPessoas eu={eu} escolhidas={novas} setEscolhidas={setNovas} jaEstao={participantes.map((p) => p.id)} rotuloBusca="Pôr pessoas" />
+          <EscolherPessoas eu={eu} escolhidas={novas} setEscolhidas={setNovas} jaEstao={participantes.map((p) => p.id)} rotuloBusca="Adicionar pessoas" />
           <div className="flex gap-2">
             <Button
               disabled={!novas.length || salvando}
@@ -182,7 +182,7 @@ function Participantes() {
               }}
             >
               {salvando ? <Loader2 aria-hidden className="animate-spin" /> : <Check aria-hidden />}
-              Pôr na sprint
+              Adicionar na sprint
             </Button>
             <Button variant="outline" onClick={() => { setNovas([]); setPondo(false); }}>
               Cancelar
@@ -192,7 +192,7 @@ function Participantes() {
       ) : (
         <Button variant="outline" onClick={() => setPondo(true)}>
           <UserPlus aria-hidden />
-          Pôr pessoas
+          Adicionar pessoas
         </Button>
       )}
     </Secao>
@@ -286,7 +286,7 @@ function Colunas() {
           onClick={() => setCols((x) => [...x, { id: novoIdDe("Nova coluna", x.map((y) => y.id)), nome: "Nova coluna", cor: "cinza", papel: "normal" }])}
         >
           <Plus aria-hidden />
-          Pôr coluna
+          Adicionar coluna
         </Button>
         <span className="flex-1" />
         {erro && <span className="text-sm text-destructive">{erro}</span>}
@@ -355,7 +355,7 @@ function Tipos() {
           onClick={() => setTipos((x) => [...x, { id: novoIdDe("tipo", x.map((y) => y.id)), nome: "", cor: "azul", secao: "" }])}
         >
           <Plus aria-hidden />
-          Pôr tipo
+          Adicionar tipo
         </Button>
         <span className="flex-1" />
         {vazio && <span className="text-sm text-destructive">Todo tipo precisa de nome.</span>}
@@ -424,7 +424,7 @@ function Frentes() {
           onClick={() => setFrentes((x) => [...x, { id: novoIdDe("frente", x.map((y) => y.id)), nome: "", cor: "cinza" }])}
         >
           <Plus aria-hidden />
-          Pôr frente
+          Adicionar frente
         </Button>
         <span className="flex-1" />
         {vazio && <span className="text-sm text-destructive">Toda frente precisa de nome.</span>}

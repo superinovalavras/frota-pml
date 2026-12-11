@@ -255,7 +255,7 @@ export function EscolherPessoas({
   eu: string;
   escolhidas: PessoaBusca[];
   setEscolhidas: (f: (v: PessoaBusca[]) => PessoaBusca[]) => void;
-  /** Ids que já estão na sprint (não aparecem para pôr). */
+  /** Ids que já estão na sprint (não aparecem para adicionar). */
   jaEstao?: string[];
   rotuloBusca?: string;
 }) {
@@ -343,7 +343,7 @@ export function EscolherPessoas({
                 </div>
                 <Button variant={ja ? "ghost" : "outline"} size="sm" disabled={ja} onClick={() => por(p)}>
                   {ja ? <Check aria-hidden /> : <UserPlus aria-hidden />}
-                  {ja ? (p.id === eu ? "Você" : "Na lista") : "Pôr"}
+                  {ja ? (p.id === eu ? "Você" : "Na lista") : "Adicionar"}
                 </Button>
               </li>
             );
