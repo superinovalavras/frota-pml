@@ -20,31 +20,39 @@ export async function entrar(
     return { erro: "Informe o identificador e a senha." };
   }
 
-  let email: string;
+  let email: string | null;
   try {
     const r = await resolverEmailDoIdentificador(identificador);
-    if (!r.email) {
-      // Mesma mensagem de senha errada: não revela se o CPF/usuário existe.
-      return { erro: "Identificador ou senha inválidos." };
-    }
-    email = r.email;
+    email = r.email ?? null;
   } catch {
     return {
       erro: "Não foi possível validar o acesso. Tente pelo e-mail completo.",
     };
   }
 
+  // Trava por conta (0043): 5 senhas erradas seguidas → 15 minutos parada.
+  // Quem digita um identificador que não existe também conta (pelo que
+  // digitou), para a trava não revelar se a conta existe.
+  const chave = email ?? `id:${identificador.toLowerCase()}`;
+  const admin = criarSupabaseAdmin();
+  const { data: ate } = await admin.rpc("login_bloqueado_ate", { p_chave: chave });
+  if (ate) return { erro: mensagemBloqueio(ate as string) };
+
   const supabase = await criarSupabaseServer();
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email,
-    password: senha,
-  });
-  if (error) return { erro: "Identificador ou senha inválidos." };
+  const { data, error } = email
+    ? await supabase.auth.signInWithPassword({ email, password: senha })
+    : { data: null, error: true };
+  if (error || !data) {
+    const { data: bloqueou } = await admin.rpc("login_registrar_erro", { p_chave: chave });
+    if (bloqueou) return { erro: mensagemBloqueio(bloqueou as string) };
+    return { erro: "Identificador ou senha inválidos." };
+  }
+  await admin.rpc("login_zerar", { p_chave: chave });
 
   // Ainda com a senha antiga, igual para todos: marca a conta para criar a
   // própria senha (o proxy leva para /nova-senha).
   if (senha === SENHA_ANTIGA_PADRAO && data.user) {
-    await criarSupabaseAdmin().auth.admin.updateUserById(data.user.id, {
+    await admin.auth.admin.updateUserById(data.user.id, {
       app_metadata: { [MARCA_TROCAR_SENHA]: true },
     });
   }
@@ -55,4 +63,9 @@ export async function entrar(
   // os dados vazios até um F5. O client faz `window.location.assign`, que
   // recarrega a página inteira já com a sessão.
   return { ok: true };
+}
+
+function mensagemBloqueio(ate: string): string {
+  const min = Math.max(1, Math.ceil((new Date(ate).getTime() - Date.now()) / 60000));
+  return `Muitas senhas erradas. Por segurança, o acesso ficou parado. Tente de novo em ${min} ${min === 1 ? "minuto" : "minutos"} ou peça ajuda a quem cadastra as pessoas.`;
 }

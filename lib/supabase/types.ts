@@ -530,6 +530,9 @@ export type Database = {
           ativo: boolean;
         }[];
       };
+      login_bloqueado_ate: { Args: { p_chave: string }; Returns: string | null };
+      login_registrar_erro: { Args: { p_chave: string }; Returns: string | null };
+      login_zerar: { Args: { p_chave: string }; Returns: undefined };
       contatos_reservas: {
         Args: Record<string, never>;
         Returns: {
