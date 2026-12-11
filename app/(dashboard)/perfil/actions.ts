@@ -58,11 +58,14 @@ export async function atualizarMeuPerfil(
   const admin = criarSupabaseAdmin();
   const { data: perfil, error: errBusca } = await admin
     .from("profiles")
-    .select("id, email")
+    .select("id, email, ativo")
     .eq("auth_user_id", auth.user.id)
     .maybeSingle();
   if (errBusca || !perfil) {
     return { ok: false, erro: "Perfil não encontrado para esta conta." };
+  }
+  if (perfil.ativo === false) {
+    return { ok: false, erro: "Cadastro desativado." };
   }
 
   // Sanitização / validação leve. Strings vazias viram null para limpar campos.

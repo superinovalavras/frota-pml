@@ -20,10 +20,10 @@ async function exigirMaster(): Promise<
   const admin = criarSupabaseAdmin();
   const { data: ator } = await admin
     .from("profiles")
-    .select("perfil")
+    .select("perfil, ativo")
     .eq("auth_user_id", auth.user.id)
     .maybeSingle();
-  if (ator?.perfil !== "master") {
+  if (ator?.perfil !== "master" || ator.ativo === false) {
     return { ok: false, erro: "Apenas o Master pode fazer isso." };
   }
   return { ok: true, admin };
