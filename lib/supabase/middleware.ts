@@ -59,7 +59,8 @@ export async function atualizarSessao(request: NextRequest) {
   if (!user && !ehPublico) {
     const destino = request.nextUrl.clone();
     destino.pathname = "/login";
-    destino.search = "";
+    // A TV volta sozinha para o painel depois do login.
+    destino.search = path === "/tv" ? "?volta=tv" : "";
     return redirecionarComCookies(destino, response);
   }
 

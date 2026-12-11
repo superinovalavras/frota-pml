@@ -1,0 +1,216 @@
+/* Painel da TV — palco fixo de 1920×1080, escalado para a tela.
+   Cores do guia da CGA (marcas/CGA); legível a 5 m (docs/modulos/tv.md §5). */
+
+.fundo {
+  --azul: #003366;
+  --azul-claro: #cce0ff;
+  --nevoa: #f4f7fb;
+  --amarelo: #ffd700;
+  --texto: #0f2340;
+  --texto-2: #4a5d78;
+  --linha: #d9e2ee;
+  --entregue: #1e7a4c;
+  --prazo: #6e9bd6;
+  --atrasado: #b93a26;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #0a1a30;
+  color: var(--texto);
+  font-family: var(--font-atkinson), system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+.semCursor { cursor: none; }
+
+.palco {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1920px;
+  height: 1080px;
+  transform-origin: center center;
+  background: var(--nevoa);
+  display: grid;
+  grid-template-rows: 128px 1fr 104px;
+  overflow: hidden;
+}
+
+.titulo, .cab h1, .h2, .sprintNome, .grande, .hora, .agora, .volta, .placa, .horaItem .h, .numeroLivre, .legenda b {
+  font-family: var(--font-poppins), sans-serif;
+}
+
+/* Topo */
+.topo {
+  background: var(--azul);
+  color: #fff;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  padding: 0 64px;
+  gap: 48px;
+}
+.topo img { height: 64px; display: block; }
+.titulo {
+  font-weight: 600;
+  font-size: 40px;
+  letter-spacing: -0.01em;
+  border-left: 2px solid rgba(255, 255, 255, 0.28);
+  padding-left: 48px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.direita { display: flex; align-items: baseline; gap: 40px; }
+.data { font-size: 32px; color: #c9d8ee; }
+.hora { font-weight: 600; font-size: 64px; letter-spacing: -0.02em; }
+
+/* Telas */
+.telas { position: relative; }
+.tela {
+  position: absolute;
+  inset: 0;
+  padding: 56px 72px 48px;
+  animation: entrar 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes entrar {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tela { animation: none; }
+}
+
+.cab { display: flex; align-items: center; gap: 28px; margin-bottom: 44px; }
+.cab img { width: 76px; height: 76px; }
+.cab h1 { font-weight: 600; font-size: 64px; letter-spacing: -0.025em; line-height: 1; color: var(--azul); }
+.sub { font-size: 32px; color: var(--texto-2); margin-left: auto; }
+
+.h2 { font-weight: 600; font-size: 38px; letter-spacing: -0.015em; color: var(--azul); margin-bottom: 24px; }
+.col { min-width: 0; }
+.colunas { display: grid; gap: 72px; height: calc(100% - 120px); }
+.colunas > .col + .col { border-left: 2px solid var(--linha); padding-left: 72px; }
+
+.lista { list-style: none; }
+.lista li { padding: 18px 0; border-bottom: 2px solid var(--linha); }
+.lista li:last-child { border-bottom: 0; }
+.itemTitulo {
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.itemMeta { font-size: 28px; color: var(--texto-2); margin-top: 6px; }
+.etiqueta {
+  display: inline-block;
+  font-size: 24px;
+  font-weight: 700;
+  padding: 4px 14px;
+  border-radius: 8px;
+  background: var(--azul-claro);
+  color: var(--azul);
+  margin-right: 12px;
+  vertical-align: 3px;
+}
+.etiquetaHoje { background: #fbe3de; color: var(--atrasado); }
+.vazioTexto { font-size: 30px; color: var(--texto-2); }
+
+/* Sprint – semana */
+.sprintNome {
+  font-weight: 600;
+  font-size: 46px;
+  letter-spacing: -0.02em;
+  color: var(--azul);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sprintSemana { font-size: 30px; color: var(--texto-2); margin-top: 8px; }
+.grande { font-weight: 700; font-size: 132px; letter-spacing: -0.035em; line-height: 1; color: var(--azul); margin-top: 36px; }
+.grande small { font-size: 64px; font-weight: 600; color: var(--texto-2); letter-spacing: -0.02em; }
+.grandeRotulo { font-size: 32px; color: var(--texto-2); margin-top: 10px; }
+.barra { display: flex; height: 56px; border-radius: 12px; overflow: hidden; margin-top: 32px; background: var(--linha); }
+.barra span { display: block; height: 100%; }
+.legenda { display: flex; flex-wrap: wrap; gap: 12px 40px; margin-top: 20px; font-size: 30px; }
+.legenda b { font-weight: 600; }
+.ponto { display: inline-block; width: 22px; height: 22px; border-radius: 6px; margin-right: 12px; vertical-align: -2px; }
+.vencem { margin-top: 40px; }
+
+/* Entregues */
+.entregues { display: grid; grid-template-columns: 1fr 1fr; column-gap: 72px; list-style: none; }
+.entregues li { display: grid; grid-template-columns: 56px 1fr; gap: 20px; padding: 22px 0; border-bottom: 2px solid var(--linha); }
+.ok { width: 52px; height: 52px; border-radius: 50%; background: #ddf0e5; color: var(--entregue); display: grid; place-items: center; }
+
+/* Frota */
+.horaItem { display: grid !important; grid-template-columns: 120px 1fr; gap: 24px; align-items: baseline; }
+.horaItem .h { font-weight: 600; font-size: 34px; color: var(--azul); }
+.numeroLivre { font-weight: 700; font-size: 200px; letter-spacing: -0.04em; line-height: 0.9; color: var(--entregue); }
+.placa {
+  font-weight: 600;
+  font-size: 24px;
+  letter-spacing: 0.06em;
+  border: 2px solid var(--texto-2);
+  color: var(--texto-2);
+  border-radius: 6px;
+  padding: 1px 10px;
+  margin-left: 12px;
+  vertical-align: 4px;
+}
+.volta { font-weight: 600; color: var(--azul); }
+
+/* Nada para mostrar */
+.nada { display: grid; place-content: center; text-align: center; height: 100%; gap: 20px; }
+.nada strong { font-family: var(--font-poppins), sans-serif; font-size: 56px; color: var(--azul); }
+.nada span { font-size: 32px; color: var(--texto-2); }
+
+/* Rodapé */
+.rodape {
+  background: var(--azul);
+  color: #fff;
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 40px;
+  padding: 0 64px;
+}
+.agora { font-weight: 600; font-size: 34px; }
+.seguir { font-size: 28px; color: #c9d8ee; }
+.seguir b { color: #fff; font-weight: 600; }
+.pontos { display: flex; gap: 14px; }
+.pontos i { width: 16px; height: 16px; border-radius: 50%; background: rgba(255, 255, 255, 0.3); transition: background 0.4s, transform 0.4s; }
+.pontos i.on { background: var(--amarelo); transform: scale(1.25); }
+.status { font-size: 24px; color: #c9d8ee; text-align: right; line-height: 1.3; }
+.statusAlerta { color: var(--amarelo); font-weight: 700; }
+.progresso { position: absolute; left: 0; top: 0; height: 8px; background: var(--amarelo); width: 0; }
+
+/* Botões que aparecem quando alguém mexe o mouse ou toca a tela */
+.controles {
+  position: fixed;
+  /* Acima do rodapé, para não cobrir o relógio. */
+  right: 24px;
+  bottom: calc(10vh + 16px);
+  display: flex;
+  gap: 12px;
+  transition: opacity 0.3s;
+  z-index: 10;
+}
+.controlesOcultos { opacity: 0; pointer-events: none; }
+.controles button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 0;
+  background: #fff;
+  color: var(--azul);
+  font: 600 18px var(--font-poppins), sans-serif;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+}
+.controles button:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 2px; }

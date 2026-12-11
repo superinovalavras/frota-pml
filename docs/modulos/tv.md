@@ -61,3 +61,12 @@ saem; ficam as quatro acima.
 
 Painéis guardados no banco por unidade, montados pelo computador, e TVs pareadas por código
 com chave só de leitura. Aproveita as telas desta versão.
+
+## 8. Construído (11/12/2026)
+
+- `app/tv/page.tsx` → `components/tv/` (montar, painel, telas, CSS do palco) e `lib/tv/`
+  (config no `localStorage` `cga.tv.v1`; cálculos com as regras do cartão da sprint).
+- Frota lê só as reservas do dia (`listarAgendamentosDoDia`), não a lista inteira.
+- Quem abre `/tv` sem login cai em `/login?volta=tv` e volta para a TV depois de entrar.
+- Uma sprint só: números à esquerda e "Vencem hoje e amanhã" à direita. Botões
+  **Tela cheia** e **Configurar** aparecem ao mexer o mouse, acima do rodapé.
