@@ -3,7 +3,7 @@
 import { createContext, useContext, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import { SimboloMarca } from "@/components/simbolo-marca";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { useBranding } from "@/lib/store/branding-context";
@@ -142,11 +142,9 @@ function ConteudoSidebar({ items }: { items: NavItem[] }) {
                 className="w-full h-full object-cover"
               />
             ) : (
-              <Image
+              <SimboloMarca
                 src={marca.simbolo}
-                alt=""
-                width={48}
-                height={48}
+                tamanho={48}
                 className="w-full h-full object-contain"
                 priority
               />
