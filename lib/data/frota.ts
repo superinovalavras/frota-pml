@@ -352,6 +352,21 @@ export async function listarAgendamentos(): Promise<Agendamento[]> {
   );
   return check(data, error, "listarAgendamentos").map(agendamentoFromRow);
 }
+/**
+ * Só as reservas que tocam o dia (AAAA-MM-DD, em Lavras) e as viagens em
+ * andamento (mesmo atrasadas). Para a TV, que relê a cada minuto.
+ */
+export async function listarAgendamentosDoDia(dia: string): Promise<Agendamento[]> {
+  const de = `${dia}T00:00:00-03:00`;
+  const ate = `${dia}T23:59:59-03:00`;
+  const { data, error } = await supabaseBrowser()
+    .from("agendamentos")
+    .select("*")
+    .or(`status.eq.em_andamento,and(inicio.lte.${ate},fim.gte.${de})`)
+    .order("inicio")
+    .range(0, 999);
+  return check(data, error, "listarAgendamentosDoDia").map(agendamentoFromRow);
+}
 export async function upsertAgendamento(a: Agendamento): Promise<void> {
   const { error } = await supabaseBrowser()
     .from("agendamentos")

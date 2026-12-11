@@ -25,8 +25,11 @@ export default function LoginPage() {
   // (antes do login a RLS devolve tudo vazio — era a causa da "primeira
   // visão incompleta" que só se resolvia com F5).
   useEffect(() => {
-    // A raiz leva à ferramenta deste endereço (lib/enderecos.ts).
-    if (sucesso) window.location.assign("/");
+    // A raiz leva à ferramenta deste endereço (lib/enderecos.ts); quem
+    // veio da TV (?volta=tv) volta para o painel.
+    if (!sucesso) return;
+    const daTv = new URLSearchParams(window.location.search).get("volta") === "tv";
+    window.location.assign(daTv ? "/tv" : "/");
   }, [sucesso]);
 
   return (
