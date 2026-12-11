@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel da TV — protótipo</title>
+<meta name="claude:search" content="Protótipo de painel para TV de escritório, em 1920×1080, que passa sozinho por cinco telas: o que vence hoje, compromisso da semana de duas sprints, gráfico de entregas por semana, entregas recentes e carros da frota do dia. Topo e rodapé azul-escuros com relógio e barra amarela de tempo. Dados de exemplo.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --azul: #003366;
+    --azul-2: #1F4F86;
+    --azul-claro: #CCE0FF;
+    --nevoa: #F4F7FB;
+    --amarelo: #FFD700;
+    --texto: #0F2340;
+    --texto-2: #4A5D78;
+    --linha: #D9E2EE;
+    --entregue: #1E7A4C;
+    --prazo: #6E9BD6;
+    --atrasado: #B93A26;
+    --branco: #FFFFFF;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #0A1A30; overflow: hidden; }
+  body {
+    font-family: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+    color: var(--texto);
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: var(--azul-claro); color: var(--azul); }
+
+  /* Palco fixo em 1920×1080, escalado para caber em qualquer tela */
+  .palco {
+    position: absolute; left: 50%; top: 50%;
+    width: 1920px; height: 1080px;
+    transform-origin: center center;
+    background: var(--nevoa);
+    display: grid; grid-template-rows: 128px 1fr 104px;
+    overflow: hidden;
+  }
+
+  /* Topo */
+  .topo {
+    background: var(--azul); color: var(--branco);
+    display: grid; grid-template-columns: auto 1fr auto; align-items: center;
+    padding: 0 64px; gap: 48px;
+  }
+  .topo img { height: 64px; display: block; }
+  .topo .painel { font-family: Poppins, sans-serif; font-weight: 600; font-size: 40px; letter-spacing: -0.01em; border-left: 2px solid rgba(255,255,255,.28); padding-left: 48px; }
+  .topo .direita { display: flex; align-items: baseline; gap: 40px; }
+  .topo .data { font-size: 32px; color: #C9D8EE; }
+  .topo .hora { font-family: Poppins, sans-serif; font-weight: 600; font-size: 64px; letter-spacing: -0.02em; }
+
+  /* Área das telas */
+  .telas { position: relative; }
+  .tela {
+    position: absolute; inset: 0; padding: 56px 72px 48px;
+    opacity: 0; transform: translateY(24px);
+    transition: opacity .7s cubic-bezier(.16,1,.3,1), transform .9s cubic-bezier(.16,1,.3,1);
+    pointer-events: none;
+  }
+  .tela.ativa { opacity: 1; transform: none; }
+
+  .cab { display: flex; align-items: center; gap: 28px; margin-bottom: 44px; }
+  .cab img { width: 76px; height: 76px; }
+  .cab h1 { font-family: Poppins, sans-serif; font-weight: 600; font-size: 64px; letter-spacing: -0.025em; line-height: 1; color: var(--azul); }
+  .cab .sub { font-size: 32px; color: var(--texto-2); margin-left: auto; }
+
+  h2 { font-family: Poppins, sans-serif; font-weight: 600; font-size: 38px; letter-spacing: -0.015em; color: var(--azul); margin-bottom: 24px; }
+  .col { min-width: 0; }
+  .colunas { display: grid; gap: 72px; height: calc(100% - 120px); }
+  .colunas > .col + .col { border-left: 2px solid var(--linha); padding-left: 72px; }
+
+  /* Listas */
+  .lista { list-style: none; }
+  .lista li { padding: 18px 0; border-bottom: 2px solid var(--linha); }
+  .lista li:last-child { border-bottom: 0; }
+  .item-titulo { font-size: 34px; font-weight: 600; line-height: 1.2; }
+  .item-meta { font-size: 27px; color: var(--texto-2); margin-top: 6px; }
+  .etiqueta { display: inline-block; font-size: 24px; font-weight: 700; padding: 4px 14px; border-radius: 8px; background: var(--azul-claro); color: var(--azul); margin-right: 12px; vertical-align: 3px; }
+  .etiqueta.hoje { background: #FBE3DE; color: var(--atrasado); }
+
+  /* Aviso */
+  .aviso { background: var(--branco); border-radius: 16px; padding: 40px 44px; box-shadow: 0 8px 28px rgba(0,51,102,.08); }
+  .aviso .titulo { font-family: Poppins, sans-serif; font-weight: 600; font-size: 40px; line-height: 1.2; color: var(--azul); margin-bottom: 20px; }
+  .aviso p { font-size: 31px; line-height: 1.45; }
+  .aviso .de { font-size: 26px; color: var(--texto-2); margin-top: 24px; }
+
+  /* Linha do tempo da frota */
+  .hora-item { display: grid; grid-template-columns: 120px 1fr; gap: 24px; align-items: baseline; }
+  .hora-item .h { font-family: Poppins, sans-serif; font-weight: 600; font-size: 34px; color: var(--azul); }
+
+  /* Compromisso da semana */
+  .sprint-nome { font-family: Poppins, sans-serif; font-weight: 600; font-size: 46px; letter-spacing: -0.02em; color: var(--azul); }
+  .sprint-semana { font-size: 30px; color: var(--texto-2); margin-top: 8px; }
+  .grande { font-family: Poppins, sans-serif; font-weight: 700; font-size: 132px; letter-spacing: -0.035em; line-height: 1; color: var(--azul); margin-top: 40px; }
+  .grande small { font-size: 64px; font-weight: 600; color: var(--texto-2); letter-spacing: -0.02em; }
+  .grande-rotulo { font-size: 32px; color: var(--texto-2); margin-top: 10px; }
+  .barra { display: flex; height: 56px; border-radius: 12px; overflow: hidden; margin-top: 36px; background: var(--linha); }
+  .barra span { display: block; height: 100%; }
+  .legenda { display: flex; gap: 40px; margin-top: 20px; font-size: 30px; }
+  .legenda b { font-family: Poppins, sans-serif; font-weight: 600; }
+  .ponto { display: inline-block; width: 22px; height: 22px; border-radius: 6px; margin-right: 12px; vertical-align: -2px; }
+
+  /* Gráficos */
+  svg text { font-family: "Atkinson Hyperlegible Next", sans-serif; }
+
+  /* Entregues */
+  .entregues { display: grid; grid-template-columns: 1fr 1fr; column-gap: 72px; list-style: none; }
+  .entregues li { display: grid; grid-template-columns: 56px 1fr; gap: 20px; padding: 22px 0; border-bottom: 2px solid var(--linha); }
+  .entregues .ok { width: 52px; height: 52px; border-radius: 50%; background: #DDF0E5; color: var(--entregue); display: grid; place-items: center; }
+
+  /* Frota */
+  .numero-livre { font-family: Poppins, sans-serif; font-weight: 700; font-size: 200px; letter-spacing: -0.04em; line-height: .9; color: var(--entregue); }
+  .placa { font-family: Poppins, sans-serif; font-weight: 600; font-size: 24px; letter-spacing: .06em; border: 2px solid var(--texto-2); color: var(--texto-2); border-radius: 6px; padding: 1px 10px; margin-left: 12px; vertical-align: 4px; }
+  .volta { font-family: Poppins, sans-serif; font-weight: 600; color: var(--azul); }
+
+  /* Rodapé */
+  .rodape {
+    background: var(--azul); color: var(--branco); position: relative;
+    display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 40px; padding: 0 64px;
+  }
+  .rodape .agora { font-family: Poppins, sans-serif; font-weight: 600; font-size: 34px; }
+  .rodape .seguir { font-size: 28px; color: #C9D8EE; }
+  .rodape .seguir b { color: var(--branco); font-weight: 600; }
+  .rodape .pontos { display: flex; gap: 14px; }
+  .rodape .pontos i { width: 16px; height: 16px; border-radius: 50%; background: rgba(255,255,255,.3); transition: background .4s, transform .4s; }
+  .rodape .pontos i.on { background: var(--amarelo); transform: scale(1.25); }
+  .rodape .status { font-size: 24px; color: #C9D8EE; text-align: right; line-height: 1.3; }
+  .progresso { position: absolute; left: 0; top: 0; height: 8px; background: var(--amarelo); width: 0; }
+
+  .ajuda { position: fixed; right: 16px; bottom: 12px; font: 13px system-ui; color: #8FA6C4; }
+  @media (prefers-reduced-motion: reduce) { .tela { transition: opacity .2s linear; transform: none; } }
+</style>
+</head>
+<body>
+<div class="palco" id="palco">
+
+  <header class="topo">
+    <img src="cga-logo-horizontal-branco.svg" alt="CGA – Central de Gestão Ágil">
+    <div class="painel">Superintendência de Inovação · Recepção</div>
+    <div class="direita"><span class="data" id="data"></span><span class="hora" id="hora"></span></div>
+  </header>
+
+  <main class="telas">
+
+    <!-- 1. Hoje -->
+    <section class="tela" data-nome="Hoje" data-icone="cga-simbolo.svg">
+      <div class="cab"><img src="cga-simbolo.svg" alt=""><h1>Hoje na Superintendência</h1></div>
+      <div class="colunas" style="grid-template-columns: 1.15fr 1fr .95fr">
+        <div class="col">
+          <h2>Prazos</h2>
+          <ul class="lista">
+            <li><div class="item-titulo"><span class="etiqueta hoje">Hoje</span>Relatório quadrimestral do Lavras Lab</div><div class="item-meta">Sprint da Superintendência · LVRS+</div></li>
+            <li><div class="item-titulo"><span class="etiqueta hoje">Hoje</span>Enviar declarações do Prêmio</div><div class="item-meta">Prêmio 2026</div></li>
+            <li><div class="item-titulo"><span class="etiqueta">Amanhã</span>Revisar loteamentos no Aprova</div><div class="item-meta">Sprint da Superintendência · SUBPRU</div></li>
+            <li><div class="item-titulo"><span class="etiqueta">Amanhã</span>Pauta da reunião do Redesim</div><div class="item-meta">Sprint da Superintendência · Redesim+Livre</div></li>
+          </ul>
+        </div>
+        <div class="col">
+          <h2>Carros hoje</h2>
+          <ul class="lista">
+            <li class="hora-item"><span class="h">08:00</span><div><div class="item-titulo">Saveiro → Distrito Industrial</div><div class="item-meta">em viagem · volta 11:30</div></div></li>
+            <li class="hora-item"><span class="h">13:30</span><div><div class="item-titulo">Spin → Câmara Municipal</div><div class="item-meta">reservado</div></div></li>
+            <li class="hora-item"><span class="h">15:00</span><div><div class="item-titulo">Gol → UFLA, Pró-Reitoria</div><div class="item-meta">reservado</div></div></li>
+          </ul>
+        </div>
+        <div class="col">
+          <div class="aviso">
+            <div class="titulo">Recesso de fim de ano</div>
+            <p>De 24/12 a 02/01 o expediente será das 8h às 12h. Combine com a sua chefia as entregas que vencem no período.</p>
+            <div class="de">Aviso da Superintendência · 10/12</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Sprint – semana -->
+    <section class="tela" data-nome="Sprints – semana" data-icone="sprints-simbolo.svg">
+      <div class="cab"><img src="sprints-simbolo.svg" alt=""><h1>Compromisso da semana</h1><span class="sub">8 a 12 de dezembro · dia 4 de 5</span></div>
+      <div class="colunas" style="grid-template-columns: 1fr 1fr">
+        <div class="col">
+          <div class="sprint-nome">Sprint da Superintendência</div>
+          <div class="grande">18 <small>de 30</small></div>
+          <div class="grande-rotulo">compromissos entregues</div>
+          <div class="barra" role="img" aria-label="18 entregues, 9 no prazo, 3 atrasados">
+            <span style="width:60%;background:var(--entregue)"></span><span style="width:30%;background:var(--prazo)"></span><span style="width:10%;background:var(--atrasado)"></span>
+          </div>
+          <div class="legenda">
+            <span><i class="ponto" style="background:var(--entregue)"></i><b>18</b> entregues</span>
+            <span><i class="ponto" style="background:var(--prazo)"></i><b>9</b> no prazo</span>
+            <span><i class="ponto" style="background:var(--atrasado)"></i><b>3</b> atrasados</span>
+          </div>
+        </div>
+        <div class="col">
+          <div class="sprint-nome">Prêmio 2026</div>
+          <div class="grande">7 <small>de 12</small></div>
+          <div class="grande-rotulo">compromissos entregues</div>
+          <div class="barra" role="img" aria-label="7 entregues, 5 no prazo, nenhum atrasado">
+            <span style="width:58.3%;background:var(--entregue)"></span><span style="width:41.7%;background:var(--prazo)"></span>
+          </div>
+          <div class="legenda">
+            <span><i class="ponto" style="background:var(--entregue)"></i><b>7</b> entregues</span>
+            <span><i class="ponto" style="background:var(--prazo)"></i><b>5</b> no prazo</span>
+            <span><i class="ponto" style="background:var(--atrasado)"></i><b>0</b> atrasados</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Sprint – evolução -->
+    <section class="tela" data-nome="Sprints – evolução" data-icone="sprints-simbolo.svg">
+      <div class="cab"><img src="sprints-simbolo.svg" alt=""><h1>Como estamos indo</h1><span class="sub">Sprint da Superintendência</span></div>
+      <div class="colunas" style="grid-template-columns: 1.35fr 1fr">
+        <div class="col">
+          <h2>Entregas por semana</h2>
+          <svg id="grafico-semanas" width="960" height="540" role="img" aria-label="Entregas nas últimas 12 semanas"></svg>
+        </div>
+        <div class="col">
+          <h2>Entregas por frente · 90 dias</h2>
+          <svg id="grafico-frentes" width="620" height="500" role="img" aria-label="Entregas por frente nos últimos 90 dias"></svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Sprint – entregues -->
+    <section class="tela" data-nome="Sprints – entregues" data-icone="sprints-simbolo.svg">
+      <div class="cab"><img src="sprints-simbolo.svg" alt=""><h1>Entregue nesta semana</h1><span class="sub">23 entregas em 2 sprints</span></div>
+      <ul class="entregues" id="entregues"></ul>
+    </section>
+
+    <!-- 5. Frota – hoje -->
+    <section class="tela" data-nome="Frota – hoje" data-icone="frota-simbolo.svg">
+      <div class="cab"><img src="frota-simbolo.svg" alt=""><h1>Frota hoje</h1></div>
+      <div class="colunas" style="grid-template-columns: 1.3fr 1fr .7fr">
+        <div class="col">
+          <h2>Na rua agora</h2>
+          <ul class="lista">
+            <li><div class="item-titulo">Saveiro<span class="placa">PXJ-4E21</span></div><div class="item-meta">Distrito Industrial · com Marcos · volta <span class="volta">11:30</span></div></li>
+            <li><div class="item-titulo">Strada<span class="placa">QNA-7B03</span></div><div class="item-meta">Obra da Av. Dr. Sílvio Menicucci · com Paulo · volta <span class="volta">12:00</span></div></li>
+            <li><div class="item-titulo">Onix<span class="placa">RTC-2H88</span></div><div class="item-meta">Belo Horizonte · com Carla · volta <span class="volta">18:00</span></div></li>
+          </ul>
+        </div>
+        <div class="col">
+          <h2>Próximas saídas</h2>
+          <ul class="lista">
+            <li class="hora-item"><span class="h">13:30</span><div><div class="item-titulo">Spin</div><div class="item-meta">Câmara Municipal</div></div></li>
+            <li class="hora-item"><span class="h">15:00</span><div><div class="item-titulo">Gol</div><div class="item-meta">UFLA, Pró-Reitoria</div></div></li>
+            <li class="hora-item"><span class="h">16:15</span><div><div class="item-titulo">Saveiro</div><div class="item-meta">Horto Municipal</div></div></li>
+          </ul>
+        </div>
+        <div class="col">
+          <h2>Livres agora</h2>
+          <div class="numero-livre">4</div>
+          <div class="grande-rotulo">de 9 veículos</div>
+          <div class="item-meta" style="margin-top:32px">1 em manutenção</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="rodape">
+    <div class="progresso" id="progresso"></div>
+    <span class="agora" id="agora"></span>
+    <span class="seguir">a seguir: <b id="seguir"></b></span>
+    <span class="pontos" id="pontos"></span>
+    <span class="status">atualizado há 1 min<br>dados de exemplo</span>
+  </footer>
+</div>
+<div class="ajuda">← → troca de tela · espaço pausa · F11 tela cheia</div>
+
+<script>
+  // Escala o palco de 1920×1080 para a janela
+  const palco = document.getElementById('palco');
+  function escalar() {
+    const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+    palco.style.transform = `translate(-50%, -50%) scale(${s})`;
+  }
+  addEventListener('resize', escalar); escalar();
+
+  // Relógio
+  const fmtData = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+  function relogio() {
+    const d = new Date();
+    document.getElementById('hora').textContent = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    const t = fmtData.format(d);
+    document.getElementById('data').textContent = t.charAt(0).toUpperCase() + t.slice(1);
+  }
+  relogio(); setInterval(relogio, 1000);
+
+  // Gráfico: entregas por semana (12)
+  (function () {
+    const dados = [9, 12, 8, 14, 11, 15, 10, 13, 17, 12, 16, 18];
+    const rot = ['22/9','29/9','6/10','13/10','20/10','27/10','3/11','10/11','17/11','24/11','1/12','8/12'];
+    const svg = document.getElementById('grafico-semanas');
+    const W = 960, H = 540, base = 490, topo = 50, max = 20, passo = W / dados.length, larg = passo * 0.62;
+    let h = `<line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="#B7C6DA" stroke-width="2"/>`;
+    dados.forEach((v, i) => {
+      const alt = (v / max) * (base - topo), x = i * passo + (passo - larg) / 2, y = base - alt;
+      const atual = i === dados.length - 1;
+      h += `<rect x="${x}" y="${y}" width="${larg}" height="${alt}" rx="6" fill="${atual ? '#003366' : '#8FB3E0'}"/>`;
+      h += `<text x="${x + larg / 2}" y="${y - 14}" text-anchor="middle" font-size="${atual ? 34 : 26}" font-weight="700" fill="${atual ? '#003366' : '#4A5D78'}">${v}</text>`;
+      h += `<text x="${x + larg / 2}" y="${base + 40}" text-anchor="middle" font-size="24" fill="#4A5D78">${rot[i]}</text>`;
+    });
+    svg.innerHTML = h;
+  })();
+
+  // Gráfico: entregas por frente
+  (function () {
+    const dados = [['LVRS+', 48], ['SMDEUI', 37], ['SUBPRU', 29], ['Redesim+Livre', 21], ['Prêmio 2026', 16]];
+    const svg = document.getElementById('grafico-frentes');
+    const W = 620, max = 50, linha = 100;
+    let h = '';
+    dados.forEach(([nome, v], i) => {
+      const y = i * linha;
+      h += `<text x="0" y="${y + 30}" font-size="30" font-weight="600" fill="#0F2340">${nome}</text>`;
+      const w = (v / max) * (W - 90);
+      h += `<rect x="0" y="${y + 46}" width="${w}" height="34" rx="6" fill="${i === 0 ? '#003366' : '#8FB3E0'}"/>`;
+      h += `<text x="${w + 16}" y="${y + 74}" font-size="30" font-weight="700" fill="#003366">${v}</text>`;
+    });
+    svg.innerHTML = h;
+  })();
+
+  // Entregues
+  (function () {
+    const itens = [
+      ['Edital de fomento publicado', 'Ana · LVRS+ · hoje, 10:40'],
+      ['Vídeo do Abra sua empresa no ar', 'Bruno · Redesim+Livre · hoje, 09:15'],
+      ['Ata da reunião do Observatório', 'Clara · SMDEUI · ontem'],
+      ['Planilha de loteamentos atualizada', 'Diego · SUBPRU · ontem'],
+      ['Roteiro de teste do Prêmio', 'Ana · Prêmio 2026 · ontem'],
+      ['Aula 6 do Lavras Lab gravada', 'Eduardo · LVRS+ · terça'],
+      ['Mapa do circuito turístico revisado', 'Fernanda · SMDEUI · terça'],
+      ['Ofício para a Câmara enviado', 'Gabriel · SUBPRU · segunda'],
+    ];
+    const ok = '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+    document.getElementById('entregues').innerHTML = itens.map(([t, m]) =>
+      `<li><span class="ok">${ok}</span><div><div class="item-titulo">${t}</div><div class="item-meta">${m}</div></div></li>`).join('');
+  })();
+
+  // Rodízio
+  const telas = [...document.querySelectorAll('.tela')];
+  const SEG = 20;
+  const pontos = document.getElementById('pontos');
+  pontos.innerHTML = telas.map(() => '<i></i>').join('');
+  const progresso = document.getElementById('progresso');
+  let atual = 0, inicio = performance.now(), pausado = false, pausaEm = 0;
+
+  function mostrar(i) {
+    atual = (i + telas.length) % telas.length;
+    telas.forEach((t, k) => t.classList.toggle('ativa', k === atual));
+    [...pontos.children].forEach((p, k) => p.classList.toggle('on', k === atual));
+    document.getElementById('agora').textContent = telas[atual].dataset.nome;
+    document.getElementById('seguir').textContent = telas[(atual + 1) % telas.length].dataset.nome;
+    inicio = performance.now();
+  }
+  function quadro(t) {
+    if (!pausado) {
+      const f = (t - inicio) / (SEG * 1000);
+      if (f >= 1) mostrar(atual + 1);
+      progresso.style.width = Math.min(f, 1) * 100 + '%';
+    }
+    requestAnimationFrame(quadro);
+  }
+  addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') mostrar(atual + 1);
+    if (e.key === 'ArrowLeft') mostrar(atual - 1);
+    if (e.key === ' ') {
+      e.preventDefault();
+      pausado = !pausado;
+      if (pausado) pausaEm = performance.now(); else inicio += performance.now() - pausaEm;
+    }
+  });
+  mostrar(0); requestAnimationFrame(quadro);
+</script>
+</body>
+</html>
