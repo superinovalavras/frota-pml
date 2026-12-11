@@ -1,5 +1,6 @@
 "use client";
 
+import { MolduraEntrada } from "@/components/moldura-entrada";
 import { useState } from "react";
 import { AlertTriangle, CheckCircle2, KeyRound, Loader2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -44,21 +45,14 @@ export default function NovaSenhaPage() {
   }
 
   return (
-    <div className="relative min-h-screen overflow-hidden flex items-center justify-center p-4">
-      <div className="absolute inset-0 pml-gradient-soft" />
-      <div
-        aria-hidden
-        className="absolute -top-40 -left-32 size-96 rounded-full bg-pml-blue opacity-15 blur-3xl"
-      />
-
-      <div className="relative w-full max-w-md">
-        <Card className="overflow-hidden p-0 shadow-2xl ring-1 ring-foreground/5">
-          <div className="h-1.5 pml-faixa" />
+    <MolduraEntrada>
+      <div>
+        <Card className="overflow-hidden rounded-2xl p-0 shadow-2xl ring-0">
 
           {sucesso ? (
             <CardContent className="px-6 py-12 text-center space-y-3">
               <CheckCircle2 className="size-12 mx-auto text-primary" />
-              <h1 className="text-xl font-bold">Senha alterada!</h1>
+              <h1 className="text-xl">Senha alterada!</h1>
               <p className="text-sm text-muted-foreground">
                 Entrando no sistema…
               </p>
@@ -67,7 +61,7 @@ export default function NovaSenhaPage() {
             <>
               <CardContent className="px-6 pt-8 pb-2 text-center">
                 <KeyRound className="size-10 mx-auto text-primary mb-2" />
-                <h1 className="text-2xl font-black tracking-tight">
+                <h1 className="text-2xl">
                   Criar senha nova
                 </h1>
                 <p className="text-sm text-muted-foreground mt-1.5">
@@ -100,7 +94,7 @@ export default function NovaSenhaPage() {
                 </div>
 
                 {erro && (
-                  <div className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-2.5 text-sm text-destructive">
+                  <div className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
                     <AlertTriangle className="size-4 shrink-0 mt-0.5" />
                     <span>{erro}</span>
                   </div>
@@ -120,6 +114,6 @@ export default function NovaSenhaPage() {
           )}
         </Card>
       </div>
-    </div>
+    </MolduraEntrada>
   );
 }

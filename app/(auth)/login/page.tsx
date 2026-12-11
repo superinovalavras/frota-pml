@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useActionState, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -11,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { AlertTriangle, LogIn } from "lucide-react";
 import { RECUPERACAO_SENHA_EMAIL_ATIVA } from "@/lib/flags";
 import { entrar, type EstadoLogin } from "./actions";
-import { SISTEMA } from "@/lib/sistema";
+import { MolduraEntrada } from "@/components/moldura-entrada";
 
 export default function LoginPage() {
   const [estado, acao, enviando] = useActionState<EstadoLogin, FormData>(
@@ -31,97 +30,71 @@ export default function LoginPage() {
   }, [sucesso]);
 
   return (
-    <div className="relative min-h-screen overflow-hidden flex items-center justify-center p-4">
-      <div className="absolute inset-0 pml-gradient-soft" />
-      <div
-        aria-hidden
-        className="absolute -top-40 -left-32 size-96 rounded-full bg-pml-blue opacity-15 blur-3xl"
-      />
-      <div
-        aria-hidden
-        className="absolute -bottom-32 -right-20 size-80 rounded-full bg-pml-yellow opacity-25 blur-3xl"
-      />
+    <MolduraEntrada>
+      <Card className="rounded-2xl p-0 shadow-2xl ring-0">
+        <CardContent className="px-6 pt-7 pb-2 sm:px-8">
+          <h1 className="text-2xl">Entrar</h1>
+          <p className="mt-1 text-muted-foreground">
+            Use o mesmo login da Prefeitura.
+          </p>
+        </CardContent>
 
-      <div className="relative w-full max-w-md">
-        <Card className="overflow-hidden p-0 shadow-2xl ring-1 ring-foreground/5">
-          <div className="h-1.5 pml-faixa" />
-
-          <div className="bg-pml-blue text-white px-6 pt-8 pb-6 text-center relative">
-            <Image
-              src="/marca/escudo-branco.png"
-              alt={`Brasão da ${SISTEMA.instituicao}`}
-              width={808}
-              height={950}
-              className="mx-auto h-44 w-auto drop-shadow-lg"
-              priority
+        <form action={acao} className="px-6 pt-4 pb-8 space-y-5 sm:px-8">
+          <div className="space-y-1.5">
+            <Label htmlFor="identificador">Usuário, CPF, MASP ou e-mail</Label>
+            <Input
+              id="identificador"
+              name="identificador"
+              autoComplete="username"
+              required
+              placeholder="Ex.: joao.silva"
+            />
+            <p className="text-sm text-muted-foreground">
+              Você pode usar só o <strong>usuário</strong>, a parte do seu
+              e-mail antes do <strong>@</strong>.
+            </p>
+          </div>
+          <div className="space-y-1.5">
+            <div className="flex items-baseline justify-between gap-2">
+              <Label htmlFor="senha">Senha</Label>
+              {RECUPERACAO_SENHA_EMAIL_ATIVA && (
+                <Link
+                  href="/esqueci-senha"
+                  className="text-sm font-semibold text-primary underline underline-offset-4 hover:text-primary/80"
+                >
+                  Esqueci minha senha
+                </Link>
+              )}
+            </div>
+            <CampoSenha
+              id="senha"
+              name="senha"
+              autoComplete="current-password"
+              required
             />
           </div>
 
-          <CardContent className="px-6 pt-6 pb-2 text-center">
-            <h1 className="text-3xl font-black tracking-tight">{SISTEMA.sigla}</h1>
-            <p className="text-sm text-muted-foreground mt-1.5">
-              {SISTEMA.nome} · {SISTEMA.instituicao}
-            </p>
-          </CardContent>
-
-          <form action={acao} className="px-6 pt-4 pb-8 space-y-4">
-            <div className="space-y-1.5 text-left">
-              <Label htmlFor="identificador">Usuário, CPF, MASP ou e-mail</Label>
-              <Input
-                id="identificador"
-                name="identificador"
-                autoComplete="username"
-                required
-                placeholder="Ex.: joao.silva"
-              />
-              <p className="text-sm text-muted-foreground">
-                Você pode usar só o <strong>usuário</strong> — a parte do seu
-                e-mail antes do <strong>@</strong>.
-              </p>
-            </div>
-            <div className="space-y-1.5 text-left">
-              <div className="flex items-baseline justify-between gap-2">
-                <Label htmlFor="senha">Senha</Label>
-                {RECUPERACAO_SENHA_EMAIL_ATIVA && (
-                  <Link
-                    href="/esqueci-senha"
-                    className="text-sm font-medium text-primary underline underline-offset-4 hover:text-primary/80 dark:text-foreground"
-                  >
-                    Esqueci minha senha
-                  </Link>
-                )}
-              </div>
-              <CampoSenha
-                id="senha"
-                name="senha"
-                autoComplete="current-password"
-                required
-              />
-            </div>
-
-            {erro && (
-              <div className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-2.5 text-sm text-destructive">
-                <AlertTriangle className="size-4 shrink-0 mt-0.5" />
-                <span>{erro}</span>
-              </div>
-            )}
-
-            <Button
-              type="submit"
-              className="w-full"
-              size="lg"
-              disabled={enviando || sucesso}
+          {erro && (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
             >
-              <LogIn className="size-4" />
-              {enviando || sucesso ? "Entrando…" : "Entrar"}
-            </Button>
-          </form>
-        </Card>
+              <AlertTriangle className="size-4 shrink-0 mt-0.5" />
+              <span>{erro}</span>
+            </div>
+          )}
 
-        <p className="text-center text-xs text-muted-foreground mt-6">
-          v0.1.0 · Trabalho e amor por Lavras
-        </p>
-      </div>
-    </div>
+          <Button
+            type="submit"
+            className="w-full"
+            size="lg"
+            disabled={enviando || sucesso}
+          >
+            <LogIn />
+            {enviando || sucesso ? "Entrando…" : "Entrar"}
+          </Button>
+        </form>
+      </Card>
+    </MolduraEntrada>
   );
 }

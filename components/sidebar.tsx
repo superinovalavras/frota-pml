@@ -114,20 +114,24 @@ function ConteudoSidebar({ items }: { items: NavItem[] }) {
   })).filter((b) => b.itens.length > 0);
   return (
     <>
-      <div className="px-5 pt-5 pb-3">
+      {/* Módulo aberto: símbolo + nome (guia §03). Na casa o logo da CGA já
+          está no topo, então o cabeçalho só aparece no menu do celular. */}
+      <div
+        className={cn(
+          "px-4 pt-5 pb-2",
+          ferramenta.marca === "cga" && "md:hidden",
+        )}
+      >
         <Link
           href={ferramenta.href}
-          className="flex items-center gap-3 group"
+          className="flex items-center gap-3 rounded-lg group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           aria-label={`Ir para o início de ${marca.nome}`}
         >
           <div
             className={cn(
-              "size-12 flex items-center justify-center shadow-md ring-1 transition-transform group-hover:scale-105 shrink-0 overflow-hidden",
-              // Logo personalizada: círculo sem padding — a imagem preenche
-              // todo o espaço (a logo é recortada em moldura redonda).
-              logoUrl
-                ? "rounded-full bg-white ring-border"
-                : "rounded-2xl p-1 bg-white ring-border",
+              "size-12 flex items-center justify-center shrink-0 overflow-hidden",
+              // Logo personalizada (Configurações › Marca): círculo cheio.
+              logoUrl && "rounded-full bg-white ring-1 ring-border",
             )}
           >
             {logoUrl ? (
@@ -140,7 +144,7 @@ function ConteudoSidebar({ items }: { items: NavItem[] }) {
             ) : (
               <Image
                 src={marca.simbolo}
-                alt={marca.nome}
+                alt=""
                 width={48}
                 height={48}
                 className="w-full h-full object-contain"
@@ -149,22 +153,22 @@ function ConteudoSidebar({ items }: { items: NavItem[] }) {
             )}
           </div>
           <div className="flex flex-col leading-tight min-w-0">
-            <span className="font-black text-base tracking-tight uppercase">
+            <span className="font-heading text-lg font-semibold tracking-tight">
               {marca.nome}
             </span>
-            <span className="text-[11px] text-muted-foreground truncate">
+            <span className="text-sm text-muted-foreground truncate">
               {marca.subtitulo}
             </span>
           </div>
         </Link>
-        <div className="mt-3 h-1 rounded-full pml-faixa" />
+        <div aria-hidden className="mt-3 h-1 w-14 rounded-full bg-destaque" />
       </div>
 
-      <nav className="flex-1 px-3 py-3 space-y-4 overflow-y-auto">
+      <nav className="flex-1 px-3 py-3 space-y-5 overflow-y-auto">
         {blocos.map(({ bloco, itens }) => (
           <div key={bloco} className="space-y-1">
             {blocos.length > 1 && (
-              <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <p className="px-3 pb-1 text-sm font-semibold text-muted-foreground">
                 {ROTULO_BLOCO[bloco]}
               </p>
             )}
@@ -179,25 +183,18 @@ function ConteudoSidebar({ items }: { items: NavItem[] }) {
                   // Atalho da casa leva ao endereço da CGA (C4).
                   href={url(item.app, item.href)}
                   className={cn(
-                    "relative flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all",
+                    "flex min-h-11 items-center gap-3 px-3 py-2 rounded-xl font-heading text-[0.9375rem] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     ativo
-                      ? "bg-primary/10 text-primary"
-                      : "text-sidebar-foreground/75 hover:bg-foreground/[0.04] hover:text-sidebar-foreground",
+                      ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                      : "text-sidebar-foreground hover:bg-accent",
                   )}
+                  aria-current={ativo ? "page" : undefined}
                 >
-                  {ativo && (
-                    <span
-                      aria-hidden
-                      className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-full bg-primary"
-                    />
-                  )}
-                  <Icon
-                    className={cn("size-4 shrink-0", ativo && "text-primary")}
-                  />
+                  <Icon className="size-5 shrink-0" />
                   <span className="truncate flex-1">{item.label}</span>
                   {atalho && (
                     <span
-                      className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground"
+                      className="rounded-md bg-muted px-1.5 py-0.5 font-sans text-xs font-semibold text-muted-foreground"
                       title={`Abre ${item.label} na CGA`}
                     >
                       na CGA
@@ -210,7 +207,7 @@ function ConteudoSidebar({ items }: { items: NavItem[] }) {
         ))}
       </nav>
 
-      <div className="px-4 py-3 border-t flex items-center justify-between text-[11px] text-muted-foreground">
+      <div className="px-4 py-3 border-t flex items-center justify-between text-xs text-muted-foreground">
         <span>{marca.nome} · v1.0</span>
         <span className="inline-flex items-center gap-1.5">
           <span className="size-2 rounded-full bg-pml-blue" />

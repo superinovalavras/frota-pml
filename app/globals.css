@@ -53,6 +53,8 @@
   --color-topo: var(--topo);
   --color-topo-foreground: var(--topo-foreground);
   --color-topo-muted: var(--topo-muted);
+  --color-topo-ativo: var(--topo-ativo);
+  --color-topo-ativo-foreground: var(--topo-ativo-foreground);
   --color-pml-blue: var(--pml-blue);
   --color-pml-yellow: var(--pml-yellow);
 
@@ -142,6 +144,8 @@
   --topo: #003366;
   --topo-foreground: #FFFFFF;
   --topo-muted: #C8D6EA;
+  --topo-ativo: #CCE0FF;
+  --topo-ativo-foreground: #003366;
 
   /* Tokens institucionais (faixas, fios, destaques sobre azul) */
   --pml-blue: #003366;
@@ -222,6 +226,8 @@
   --topo: #0F1F35;
   --topo-foreground: #FFFFFF;
   --topo-muted: #A9B9CE;
+  --topo-ativo: #CCE0FF;
+  --topo-ativo-foreground: #003366;
 
   --pml-blue: #93B9EE;
   --pml-yellow: #FFD700;

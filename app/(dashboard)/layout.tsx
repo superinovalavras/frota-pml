@@ -22,14 +22,17 @@ export default function DashboardLayout({
           <SidebarMobileProvider>
            <ComunicadosProvider>
             <GateCarregando>
-              <div className="flex h-screen w-screen overflow-hidden">
-                <Sidebar />
-                <div className="flex-1 flex flex-col overflow-hidden">
-                  <Topbar />
-                  <AvisoPonto />
-                  <main className="flex-1 overflow-auto">
-                    <GuardaRota>{children}</GuardaRota>
-                  </main>
+              {/* Guia da CGA §07: topo azul na largura toda, menu à esquerda. */}
+              <div className="flex h-screen w-screen flex-col overflow-hidden">
+                <Topbar />
+                <div className="flex flex-1 overflow-hidden">
+                  <Sidebar />
+                  <div className="flex-1 flex flex-col overflow-hidden">
+                    <AvisoPonto />
+                    <main className="flex-1 overflow-auto">
+                      <GuardaRota>{children}</GuardaRota>
+                    </main>
+                  </div>
                 </div>
               </div>
               <Notificacoes />
