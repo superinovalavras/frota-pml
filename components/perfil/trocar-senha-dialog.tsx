@@ -12,7 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { CampoSenha } from "@/components/campo-senha";
 import { Label } from "@/components/ui/label";
 import { trocarMinhaSenha } from "@/app/(dashboard)/perfil/actions";
 
@@ -96,9 +96,8 @@ export function TrocarSenhaDialog({ aberto, onClose }: Props) {
           <div className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="ts-atual">Senha atual</Label>
-              <Input
+              <CampoSenha
                 id="ts-atual"
-                type="password"
                 autoComplete="current-password"
                 value={atual}
                 onChange={(e) => setAtual(e.target.value)}
@@ -106,9 +105,8 @@ export function TrocarSenhaDialog({ aberto, onClose }: Props) {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="ts-nova">Nova senha</Label>
-              <Input
+              <CampoSenha
                 id="ts-nova"
-                type="password"
                 autoComplete="new-password"
                 value={nova}
                 onChange={(e) => setNova(e.target.value)}
@@ -117,9 +115,8 @@ export function TrocarSenhaDialog({ aberto, onClose }: Props) {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="ts-conf">Confirmar nova senha</Label>
-              <Input
+              <CampoSenha
                 id="ts-conf"
-                type="password"
                 autoComplete="new-password"
                 value={confirmar}
                 onChange={(e) => setConfirmar(e.target.value)}

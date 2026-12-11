@@ -6,6 +6,7 @@ import { useActionState, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { CampoSenha } from "@/components/campo-senha";
 import { Label } from "@/components/ui/label";
 import { AlertTriangle, LogIn } from "lucide-react";
 import { RECUPERACAO_SENHA_EMAIL_ATIVA } from "@/lib/flags";
@@ -73,7 +74,7 @@ export default function LoginPage() {
                 required
                 placeholder="Ex.: joao.silva"
               />
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 Você pode usar só o <strong>usuário</strong> — a parte do seu
                 e-mail antes do <strong>@</strong>.
               </p>
@@ -84,16 +85,15 @@ export default function LoginPage() {
                 {RECUPERACAO_SENHA_EMAIL_ATIVA && (
                   <Link
                     href="/esqueci-senha"
-                    className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                    className="text-sm font-medium text-primary underline underline-offset-4 hover:text-primary/80 dark:text-foreground"
                   >
                     Esqueci minha senha
                   </Link>
                 )}
               </div>
-              <Input
+              <CampoSenha
                 id="senha"
                 name="senha"
-                type="password"
                 autoComplete="current-password"
                 required
               />
@@ -118,7 +118,7 @@ export default function LoginPage() {
           </form>
         </Card>
 
-        <p className="text-center text-[11px] text-muted-foreground/70 mt-6">
+        <p className="text-center text-xs text-muted-foreground mt-6">
           v0.1.0 · Trabalho e amor por Lavras
         </p>
       </div>

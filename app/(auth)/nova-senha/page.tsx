@@ -4,7 +4,7 @@ import { useState } from "react";
 import { AlertTriangle, CheckCircle2, KeyRound, Loader2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { CampoSenha } from "@/components/campo-senha";
 import { Label } from "@/components/ui/label";
 import { definirNovaSenha } from "./actions";
 
@@ -79,9 +79,8 @@ export default function NovaSenhaPage() {
               <div className="px-6 pt-4 pb-8 space-y-4">
                 <div className="space-y-1.5">
                   <Label htmlFor="ns-nova">Nova senha</Label>
-                  <Input
+                  <CampoSenha
                     id="ns-nova"
-                    type="password"
                     autoComplete="new-password"
                     autoFocus
                     value={nova}
@@ -91,9 +90,8 @@ export default function NovaSenhaPage() {
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="ns-conf">Confirmar nova senha</Label>
-                  <Input
+                  <CampoSenha
                     id="ns-conf"
-                    type="password"
                     autoComplete="new-password"
                     value={confirmar}
                     onChange={(e) => setConfirmar(e.target.value)}
