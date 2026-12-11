@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Building2, ListChecks, MapPin, TriangleAlert, Upload } from "lucide-react";
@@ -48,6 +49,15 @@ export function ConsultasScreen() {
     <div className="mx-auto w-full max-w-4xl space-y-6 p-4 md:p-6">
       <PageHeader
         titulo="Zoneamento"
+        icone={
+          <Image
+            src="/marca/zoneamento-simbolo.svg"
+            alt=""
+            width={36}
+            height={36}
+            className="size-9 shrink-0"
+          />
+        }
         descricao="Consultas da Sala Mineira"
         acao={
           podeAtualizar && (

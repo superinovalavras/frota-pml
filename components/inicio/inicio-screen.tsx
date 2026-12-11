@@ -209,6 +209,7 @@ export function InicioScreen() {
 /** Telas da casa que são módulos com símbolo próprio (guia da CGA §03). */
 const SIMBOLO_ITEM: Record<string, string> = {
   "/sprint": "/marca/sprints-simbolo.svg",
+  "/consultas": "/marca/zoneamento-simbolo.svg",
 };
 
 function SimboloModulo({ src }: { src: string }) {
