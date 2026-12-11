@@ -382,7 +382,7 @@ export function UsuarioForm({ aberto, usuario, onClose, funcaoInicialId }: Props
                   </Button>
                 )}
               </div>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Após escolher, você poderá enquadrar (posicionar e dar zoom).
               </p>
             </div>

@@ -342,7 +342,7 @@ function PorPermissao({
         <nav aria-label="Permissões" className="space-y-3">
           {grupos.map((g) => (
             <section key={g.id}>
-              <h3 className="mb-1 rounded-md bg-muted px-2.5 py-1.5 text-xs font-bold uppercase tracking-wide text-foreground">
+              <h3 className="mb-1 rounded-md bg-muted px-2.5 py-1.5 text-sm font-bold text-foreground">
                 {g.rotulo}
               </h3>
               <ul>
@@ -385,7 +385,7 @@ function PorPermissao({
 
       <Card className="gap-0 p-0 overflow-hidden">
         <div className="space-y-1 border-b bg-accent p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <p className="text-sm font-semibold text-muted-foreground">
             {grupo?.rotulo}
           </p>
           <h3 className="text-base font-semibold">{item.rotulo}</h3>

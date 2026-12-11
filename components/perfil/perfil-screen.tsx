@@ -259,7 +259,7 @@ export function PerfilScreen() {
                 return (
                   <li key={a.id} className="flex items-center gap-3 py-3">
                     <div className="flex flex-col items-center justify-center size-12 rounded-md bg-primary/5 text-primary shrink-0">
-                      <span className="text-[10px] uppercase font-semibold">
+                      <span className="text-xs font-semibold">
                         {new Date(a.inicio)
                           .toLocaleDateString("pt-BR", { month: "short" })
                           .replace(".", "")}

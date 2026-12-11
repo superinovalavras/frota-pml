@@ -14,9 +14,11 @@ const EVENTO = "frota-tema-mudou";
 export function lerTema(): Tema {
   try {
     const t = localStorage.getItem(CHAVE_TEMA);
-    return t === "claro" || t === "escuro" ? t : "sistema";
+    // Padrão claro (guia da CGA: fundo claro); o escuro e o "igual ao
+    // aparelho" ficam para quem escolher no menu do usuário › Aparência.
+    return t === "escuro" || t === "sistema" ? t : "claro";
   } catch {
-    return "sistema";
+    return "claro";
   }
 }
 
@@ -55,6 +57,6 @@ function assinar(aviso: () => void) {
 }
 
 export function useTema(): [Tema, (t: Tema) => void] {
-  const tema = useSyncExternalStore(assinar, lerTema, () => "sistema" as Tema);
+  const tema = useSyncExternalStore(assinar, lerTema, () => "claro" as Tema);
   return [tema, definirTema];
 }

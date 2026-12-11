@@ -9,7 +9,9 @@ import { SinoNotificacoes } from "@/components/sino-notificacoes";
 import { ChipPonto } from "@/components/ponto/chip-ponto";
 import { BarraFerramentas } from "@/components/barra-ferramentas";
 import { useEffect } from "react";
-import { MARCAS } from "@/lib/sistema";
+import Image from "next/image";
+import Link from "next/link";
+import { MARCAS, SISTEMA } from "@/lib/sistema";
 import { ferramentaDaRota } from "@/lib/ferramentas";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -58,25 +60,50 @@ export function Topbar() {
   const habilitado = !!usuario.cnhCategoria && temCnhValida(usuario);
 
   return (
-    <header className="h-16 border-b bg-background flex items-center justify-between gap-2 sm:gap-4 px-3 sm:px-4 md:px-6">
-      <div className="flex items-center gap-2 min-w-0 flex-1">
+    // Topo azul da CGA (guia §07). O anel de foco vira amarelo aqui dentro,
+    // senão o azul some no fundo azul.
+    <header className="h-16 shrink-0 border-b border-white/10 bg-topo text-topo-foreground flex items-center justify-between gap-2 sm:gap-4 px-3 sm:px-4 md:px-5 [--ring:var(--destaque)]">
+      <div className="flex items-center gap-2 sm:gap-4 min-w-0 flex-1">
         <Button
           variant="ghost"
           size="icon"
-          className="md:hidden shrink-0"
+          className="md:hidden shrink-0 hover:bg-white/10 hover:text-topo-foreground"
           onClick={abrirSidebar}
           aria-label="Abrir menu de navegação"
         >
-          <Menu className="size-5" />
+          <Menu className="size-6" />
         </Button>
+        <Link
+          href="/inicio"
+          className="shrink-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          aria-label={`${SISTEMA.sigla} — ${SISTEMA.nome}: ir para o Início`}
+        >
+          <Image
+            src="/marca/cga-logo-horizontal-branco.svg"
+            alt=""
+            width={98}
+            height={48}
+            className="hidden h-11 w-auto lg:block"
+            priority
+          />
+          <Image
+            src="/marca/cga-simbolo-branco.svg"
+            alt=""
+            width={36}
+            height={36}
+            className="size-9 lg:hidden"
+            priority
+          />
+        </Link>
+        <span aria-hidden className="hidden h-8 w-px bg-white/20 sm:block" />
         {/* Seletor de perfil é uma ferramenta do modo demonstração — some
             quando há sessão real (cada um vê o próprio perfil). */}
         {itemTitulo && IconeTitulo && (
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-white/15">
               <IconeTitulo className="size-5" />
             </span>
-            <span className="truncate text-xl font-bold tracking-tight">
+            <span className="truncate font-heading text-xl font-semibold tracking-tight">
               {itemTitulo.label}
             </span>
           </div>
@@ -99,17 +126,17 @@ export function Topbar() {
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            className="flex items-center gap-3 rounded-md px-2 py-1 -mx-2 hover:bg-muted/60 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className="flex items-center gap-3 rounded-md px-2 py-1 -mx-2 hover:bg-white/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             aria-label="Menu do usuário"
           >
             <div className="hidden sm:flex flex-col items-end gap-0.5">
               {secretaria.sigla && (
-                <Badge variant="secondary" className="text-[10px]">
+                <Badge variant="secondary" className="text-xs">
                   {secretaria.sigla}
                 </Badge>
               )}
               {superintendencia && (
-                <span className="text-[10px] text-muted-foreground">
+                <span className="text-xs text-topo-muted">
                   {superintendencia.sigla}
                 </span>
               )}
@@ -119,12 +146,12 @@ export function Topbar() {
                 <span className="truncate">{usuario.nome}</span>
                 {habilitado && (
                   <BadgeCheck
-                    className="size-4 text-primary shrink-0"
+                    className="size-4 text-destaque shrink-0"
                     aria-label={`Habilitado · CNH ${usuario.cnhCategoria}`}
                   />
                 )}
               </span>
-              <span className="text-xs text-muted-foreground truncate w-full text-right">
+              <span className="text-xs text-topo-muted truncate w-full text-right">
                 {funcao?.nome ?? "—"}
                 {usuario.cargo ? ` · ${usuario.cargo}` : ""}
               </span>
@@ -133,7 +160,7 @@ export function Topbar() {
               {usuario.fotoUrl && (
                 <AvatarImage src={usuario.fotoUrl} alt={usuario.nome} />
               )}
-              <AvatarFallback className="bg-primary text-primary-foreground">
+              <AvatarFallback className="bg-destaque font-heading font-semibold text-destaque-foreground">
                 {iniciais.toUpperCase()}
               </AvatarFallback>
             </Avatar>

@@ -7,9 +7,9 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-outfit);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-outfit);
+  --font-sans: var(--font-atkinson);
+  --font-mono: var(--font-atkinson-mono);
+  --font-heading: var(--font-poppins);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -47,6 +47,14 @@
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
 
+  --color-destaque: var(--destaque);
+  --color-destaque-hover: var(--destaque-hover);
+  --color-destaque-foreground: var(--destaque-foreground);
+  --color-topo: var(--topo);
+  --color-topo-foreground: var(--topo-foreground);
+  --color-topo-muted: var(--topo-muted);
+  --color-topo-ativo: var(--topo-ativo);
+  --color-topo-ativo-foreground: var(--topo-ativo-foreground);
   --color-pml-blue: var(--pml-blue);
   --color-pml-yellow: var(--pml-yellow);
 
@@ -71,148 +79,177 @@
   --color-st-encerrada-borda: var(--st-encerrada-borda);
 }
 
-/* ===== Tema FROTA PML — conforme manual de marca da Prefeitura =====
- * Cores oficiais:
- *   AZUL LAVRAS  #2039EF (primary, ações, destaques institucionais)
- *   AMARELO LAVRAS #FEEE00 (secundário, highlights)
- * Tipografia: Outfit (Black para títulos, Regular para parágrafos).
+/* ===== Identidade CGA — Guia de identidade v1 (dez/2026) =====
+ * Fonte oficial: marcas/CGA/CGA Guia de identidade v1.pdf
+ *   Azul Prefeitura #003366: topo, títulos, texto, navegação.
+ *   Amarelo #FFD700: ponto do logo e UMA ação principal por tela
+ *     (texto azul por cima). Nunca texto nem ícone sobre claro (1,4:1).
+ *   Azul claro #CCE0FF: item selecionado, "em andamento".
+ *   Névoa #F4F7FB: fundo das telas. Branco: cartões e formulários.
+ * Fontes: Poppins 600 (títulos e botões) + Atkinson Hyperlegible Next
+ * (todo o texto, tabelas, números).
  */
 :root {
-  /* Fundo da página (canvas) separado do card branco */
-  --background: #f2f4f8;
-  --foreground: oklch(0.18 0.04 264);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.18 0.04 264);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.18 0.04 264);
+  --background: #F4F7FB;
+  --foreground: #003366;
+  --card: #FFFFFF;
+  --card-foreground: #003366;
+  --popover: #FFFFFF;
+  --popover-foreground: #003366;
 
-  /* AZUL LAVRAS #2039EF */
-  --primary: #2039EF;
-  --primary-foreground: oklch(0.99 0 0);
+  /* Azul Prefeitura: texto em destaque, ícones, seleção, foco. */
+  --primary: #003366;
+  --primary-foreground: #FFFFFF;
 
-  /* Secundário NEUTRO. O amarelo Lavras fica só em --pml-yellow
-   * (faixa institucional, destaques sobre azul); nunca texto nem estado. */
-  --secondary: oklch(0.94 0.012 255);
-  --secondary-foreground: oklch(0.25 0.04 264);
+  /* Ação principal da tela (botão padrão): amarelo com texto azul, 9:1. */
+  --destaque: #FFD700;
+  --destaque-hover: #F2CC00;
+  --destaque-foreground: #003366;
 
-  --muted: oklch(0.955 0.01 250);
-  --muted-foreground: oklch(0.48 0.03 264);
+  --secondary: #E6EFFC;
+  --secondary-foreground: #003366;
 
-  --accent: oklch(0.95 0.04 264);
-  --accent-foreground: #2039EF;
+  --muted: #EBF0F6;
+  /* Cinza-azulado do guia: 7:1 no branco, 6,5:1 na névoa. */
+  --muted-foreground: #4A5B70;
 
-  --destructive: oklch(0.58 0.22 27);
+  --accent: #E6EFFC;
+  --accent-foreground: #003366;
 
-  --border: oklch(0.89 0.014 255);
-  --input: oklch(0.86 0.016 255);
-  --ring: #2039EF;
+  --destructive: #E30613;
 
-  --chart-1: #2039EF;
-  --chart-2: #FEEE00;
-  --chart-3: oklch(0.65 0.18 240);
-  --chart-4: oklch(0.65 0.18 30);
-  --chart-5: oklch(0.55 0.15 150);
+  --border: #D5DEE9;
+  /* Contorno de campo: 3,5:1 no branco (WCAG 1.4.11). */
+  --input: #7A8BA2;
+  --ring: #003366;
+
+  --chart-1: #003366;
+  --chart-2: #FFD700;
+  --chart-3: #4A86D4;
+  --chart-4: #A64B00;
+  --chart-5: #1F7A4D;
 
   --radius: 0.75rem;
 
-  --sidebar: oklch(1 0 0);
-  --sidebar-foreground: oklch(0.2 0.04 264);
-  --sidebar-primary: #2039EF;
-  --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(0.95 0.04 264);
-  --sidebar-accent-foreground: #2039EF;
-  --sidebar-border: oklch(0.89 0.014 255);
-  --sidebar-ring: #2039EF;
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #003366;
+  --sidebar-primary: #003366;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #CCE0FF;
+  --sidebar-accent-foreground: #003366;
+  --sidebar-border: #D5DEE9;
+  --sidebar-ring: #003366;
 
-  /* Tokens institucionais (uso em stripes / faixas / destaques) */
-  --pml-blue: #2039EF;
-  --pml-yellow: #FEEE00;
+  /* Topo do sistema: azul com texto branco (12,6:1). */
+  --topo: #003366;
+  --topo-foreground: #FFFFFF;
+  --topo-muted: #C8D6EA;
+  --topo-ativo: #CCE0FF;
+  --topo-ativo-foreground: #003366;
 
-  /* Estados (texto sobre o -bg ≥ 6,8:1; borda/ponto sobre branco ≥ 3:1) */
-  --st-livre: #065f46;
-  --st-livre-bg: #ecfdf5;
-  --st-livre-borda: #059669;
-  --st-aguardando: #78350f;
-  --st-aguardando-bg: #fffbeb;
-  --st-aguardando-borda: #d97706;
-  --st-emuso: #075985;
-  --st-emuso-bg: #f0f9ff;
-  --st-emuso-borda: #0284c7;
-  --st-manutencao: #9a3412;
-  --st-manutencao-bg: #fff7ed;
-  --st-manutencao-borda: #ea580c;
-  --st-indisponivel: #9f1239;
-  --st-indisponivel-bg: #fff1f2;
-  --st-indisponivel-borda: #e11d48;
-  --st-encerrada: #334155;
-  --st-encerrada-bg: #f1f5f9;
-  --st-encerrada-borda: #64748b;
+  /* Tokens institucionais (faixas, fios, destaques sobre azul) */
+  --pml-blue: #003366;
+  --pml-yellow: #FFD700;
 
-  --sombra-card: 0 1px 2px rgb(20 40 160 / 0.05), 0 2px 8px rgb(20 40 160 / 0.04);
+  /* Estados (guia §04). Sempre com ícone + palavra.
+   * livre = disponível/confirmada; emuso = em andamento;
+   * aguardando/manutencao = atenção; indisponivel = erro/atrasado;
+   * encerrada = concluído (amarelo claro, texto azul). */
+  --st-livre: #0B6B3A;
+  --st-livre-bg: #E7F6EC;
+  --st-livre-borda: #1F8A4C;
+  --st-aguardando: #A64B00;
+  --st-aguardando-bg: #FFF1E0;
+  --st-aguardando-borda: #D97706;
+  --st-emuso: #003366;
+  --st-emuso-bg: #CCE0FF;
+  --st-emuso-borda: #2F6DB5;
+  --st-manutencao: #A64B00;
+  --st-manutencao-bg: #FFF1E0;
+  --st-manutencao-borda: #C2410C;
+  --st-indisponivel: #B00510;
+  --st-indisponivel-bg: #FDE8EA;
+  --st-indisponivel-borda: #E30613;
+  --st-encerrada: #003366;
+  --st-encerrada-bg: #FFF6C2;
+  --st-encerrada-borda: #B39700;
+
+  --sombra-card: 0 1px 2px rgb(0 51 102 / 0.06), 0 2px 8px rgb(0 51 102 / 0.04);
 }
 
 .dark {
-  --background: oklch(0.15 0.03 264);
-  --foreground: oklch(0.97 0.005 250);
-  --card: oklch(0.22 0.03 264);
-  --card-foreground: oklch(0.98 0 0);
-  --popover: oklch(0.22 0.03 264);
-  --popover-foreground: oklch(0.98 0 0);
+  --background: #0A1626;
+  --foreground: #EAF1FB;
+  --card: #13253D;
+  --card-foreground: #EAF1FB;
+  --popover: #13253D;
+  --popover-foreground: #EAF1FB;
 
-  --primary: #4F62F4;
-  --primary-foreground: oklch(0.99 0 0);
+  /* No escuro o "azul" vira azul claro para ler (7,7:1 no cartão). */
+  --primary: #93B9EE;
+  --primary-foreground: #0A1626;
 
-  --secondary: oklch(0.3 0.035 264);
-  --secondary-foreground: oklch(0.95 0.01 250);
+  --destaque: #FFD700;
+  --destaque-hover: #FFE14D;
+  --destaque-foreground: #003366;
 
-  --muted: oklch(0.27 0.03 264);
-  --muted-foreground: oklch(0.76 0.02 250);
+  --secondary: #1C3352;
+  --secondary-foreground: #EAF1FB;
 
-  --accent: oklch(0.32 0.07 264);
-  --accent-foreground: oklch(0.92 0.05 264);
+  --muted: #172C47;
+  --muted-foreground: #A9B9CE;
 
-  --destructive: oklch(0.7 0.19 22);
+  --accent: #1C3352;
+  --accent-foreground: #EAF1FB;
 
-  --border: oklch(1 0 0 / 12%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: #4F62F4;
+  --destructive: #FF6B6B;
 
-  --chart-1: #4F62F4;
-  --chart-2: #FEEE00;
-  --chart-3: oklch(0.7 0.18 240);
-  --chart-4: oklch(0.72 0.18 30);
-  --chart-5: oklch(0.65 0.15 150);
+  --border: rgb(255 255 255 / 12%);
+  --input: #5E7390;
+  --ring: #93B9EE;
 
-  --sidebar: oklch(0.22 0.03 264);
-  --sidebar-foreground: oklch(0.98 0 0);
-  --sidebar-primary: #4F62F4;
-  --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(0.27 0.06 264);
-  --sidebar-accent-foreground: oklch(0.92 0.05 264);
-  --sidebar-border: oklch(1 0 0 / 12%);
-  --sidebar-ring: #4F62F4;
+  --chart-1: #93B9EE;
+  --chart-2: #FFD700;
+  --chart-3: #5B9BE6;
+  --chart-4: #F0A35E;
+  --chart-5: #5BC88A;
 
-  --pml-blue: #4F62F4;
-  --pml-yellow: #FEEE00;
+  --sidebar: #0F1F35;
+  --sidebar-foreground: #EAF1FB;
+  --sidebar-primary: #93B9EE;
+  --sidebar-primary-foreground: #0A1626;
+  --sidebar-accent: #1F3A5E;
+  --sidebar-accent-foreground: #FFFFFF;
+  --sidebar-border: rgb(255 255 255 / 12%);
+  --sidebar-ring: #93B9EE;
 
-  --st-livre: #6ee7b7;
-  --st-livre-bg: rgb(16 185 129 / 0.14);
-  --st-livre-borda: #34d399;
-  --st-aguardando: #fcd34d;
-  --st-aguardando-bg: rgb(245 158 11 / 0.14);
-  --st-aguardando-borda: #fbbf24;
-  --st-emuso: #7dd3fc;
-  --st-emuso-bg: rgb(14 165 233 / 0.14);
-  --st-emuso-borda: #38bdf8;
-  --st-manutencao: #fdba74;
-  --st-manutencao-bg: rgb(249 115 22 / 0.14);
-  --st-manutencao-borda: #fb923c;
-  --st-indisponivel: #fda4af;
-  --st-indisponivel-bg: rgb(244 63 94 / 0.14);
-  --st-indisponivel-borda: #fb7185;
-  --st-encerrada: #cbd5e1;
-  --st-encerrada-bg: rgb(148 163 184 / 0.14);
-  --st-encerrada-borda: #94a3b8;
+  --topo: #0F1F35;
+  --topo-foreground: #FFFFFF;
+  --topo-muted: #A9B9CE;
+  --topo-ativo: #CCE0FF;
+  --topo-ativo-foreground: #003366;
+
+  --pml-blue: #93B9EE;
+  --pml-yellow: #FFD700;
+
+  --st-livre: #7FDCA4;
+  --st-livre-bg: rgb(31 138 76 / 0.18);
+  --st-livre-borda: #4CC27E;
+  --st-aguardando: #FFC285;
+  --st-aguardando-bg: rgb(217 119 6 / 0.18);
+  --st-aguardando-borda: #F59E0B;
+  --st-emuso: #BFD7FF;
+  --st-emuso-bg: rgb(147 185 238 / 0.18);
+  --st-emuso-borda: #93B9EE;
+  --st-manutencao: #FFC285;
+  --st-manutencao-bg: rgb(194 65 12 / 0.2);
+  --st-manutencao-borda: #FB923C;
+  --st-indisponivel: #FFA3A8;
+  --st-indisponivel-bg: rgb(227 6 19 / 0.2);
+  --st-indisponivel-borda: #FF6B6B;
+  --st-encerrada: #FFE680;
+  --st-encerrada-bg: rgb(255 215 0 / 0.14);
+  --st-encerrada-borda: #FFD700;
 
   --sombra-card: 0 1px 2px rgb(0 0 0 / 0.3);
 }
@@ -227,14 +264,17 @@
   html {
     @apply font-sans;
   }
-  /* Outfit Black para títulos H1/H2 — segue manual da marca */
-  h1 {
-    font-weight: 800;
+  /* Títulos em Poppins 600 (guia §05); o texto corrido fica na Atkinson. */
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
+    font-weight: 600;
     letter-spacing: -0.01em;
   }
-  h2 {
-    font-weight: 700;
-    letter-spacing: -0.01em;
+  /* Números alinhados em tabelas de ponto, placas e horários. */
+  body {
+    font-variant-numeric: tabular-nums;
   }
   html {
     color-scheme: light;

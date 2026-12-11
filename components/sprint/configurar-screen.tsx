@@ -7,9 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { useConfirmacao } from "@/components/confirmacao-provider";
+import { useAcesso } from "@/lib/store/acesso-context";
 import { cn } from "@/lib/utils";
 import {
   adicionarParticipantes,
+  excluirSprint,
   mudarParticipante,
   salvarSprint,
   tirarParticipante,
@@ -30,7 +32,7 @@ import { useSprint } from "./casca";
 import { EscolherPessoas } from "./criar-sprint-screen";
 import { SoGestor } from "./acompanhar-screen";
 
-/** Configurar a sprint (gestor): nome, participantes, colunas, tipos, frentes, arquivar. */
+/** Configurar a sprint (gestor): nome, participantes, colunas, tipos, frentes, arquivar, excluir. */
 export function ConfigurarScreen() {
   const { papel } = useSprint();
   if (!papel.gestor) return <SoGestor />;
@@ -42,6 +44,7 @@ export function ConfigurarScreen() {
       <Tipos />
       <Frentes />
       <Arquivar />
+      <Excluir />
     </div>
   );
 }
@@ -483,6 +486,51 @@ function Arquivar() {
             Arquivar
           </Button>
         )}
+      </div>
+    </Secao>
+  );
+}
+
+/** Excluir de vez: só o Master ou quem criou a sprint (migration 0045). */
+function Excluir() {
+  const { sprint, eu, avisar } = useSprint();
+  const { ehMaster } = useAcesso();
+  const { confirmar } = useConfirmacao();
+  const router = useRouter();
+  const [excluindo, setExcluindo] = useState(false);
+  if (!ehMaster && sprint.criada_por !== eu) return null;
+  return (
+    <Secao
+      titulo="Excluir a sprint"
+      descricao="Apaga a sprint de vez, com todos os ciclos de trabalho e tarefas. Não dá para desfazer. Se o projeto só acabou, prefira arquivar."
+    >
+      <div>
+        <Button
+          variant="outline"
+          className="border-destructive text-destructive hover:bg-destructive/10 hover:text-destructive"
+          disabled={excluindo}
+          onClick={async () => {
+            const ok = await confirmar({
+              titulo: "Excluir a sprint de vez?",
+              mensagem: "Somem junto todos os ciclos de trabalho e tarefas dela. Não dá para desfazer.",
+              resumo: [{ rotulo: "Sprint", valor: sprint.nome }],
+              rotuloOk: "Excluir",
+              destrutivo: true,
+            });
+            if (!ok) return;
+            setExcluindo(true);
+            try {
+              await excluirSprint(sprint.id);
+              router.push("/sprint");
+            } catch (e) {
+              avisar((e as Error).message, true);
+              setExcluindo(false);
+            }
+          }}
+        >
+          {excluindo ? <Loader2 aria-hidden className="animate-spin" /> : <Trash2 aria-hidden />}
+          {excluindo ? "Excluindo…" : "Excluir sprint"}
+        </Button>
       </div>
     </Secao>
   );

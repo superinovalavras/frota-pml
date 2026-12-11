@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { Suspense, useActionState } from "react";
 import { useSearchParams } from "next/navigation";
 import { AlertTriangle, ArrowLeft, MailCheck, Send } from "lucide-react";
@@ -10,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { enviarLinkRecuperacao, type EstadoRecuperacao } from "./actions";
-import { SISTEMA } from "@/lib/sistema";
+import { MolduraEntrada } from "@/components/moldura-entrada";
 
 /** useSearchParams exige Suspense (Next 16) — daí o wrapper abaixo. */
 export default function EsqueciSenhaPage() {
@@ -37,36 +36,15 @@ function Conteudo() {
         : null;
 
   return (
-    <div className="relative min-h-screen overflow-hidden flex items-center justify-center p-4">
-      <div className="absolute inset-0 pml-gradient-soft" />
-      <div
-        aria-hidden
-        className="absolute -top-40 -left-32 size-96 rounded-full bg-pml-blue opacity-15 blur-3xl"
-      />
-      <div
-        aria-hidden
-        className="absolute -bottom-32 -right-20 size-80 rounded-full bg-pml-yellow opacity-25 blur-3xl"
-      />
+    <MolduraEntrada>
+      <div>
+        <Card className="overflow-hidden rounded-2xl p-0 shadow-2xl ring-0">
 
-      <div className="relative w-full max-w-md">
-        <Card className="overflow-hidden p-0 shadow-2xl ring-1 ring-foreground/5">
-          <div className="h-1.5 pml-faixa" />
-
-          <div className="bg-pml-blue text-white px-6 pt-8 pb-6 text-center">
-            <Image
-              src="/marca/escudo-branco.png"
-              alt={`Brasão da ${SISTEMA.instituicao}`}
-              width={808}
-              height={950}
-              className="mx-auto h-28 w-auto drop-shadow-lg"
-              priority
-            />
-          </div>
 
           {enviado ? (
             <CardContent className="px-6 py-8 text-center space-y-3">
               <MailCheck className="size-12 mx-auto text-primary" />
-              <h1 className="text-xl font-bold">Link enviado!</h1>
+              <h1 className="text-xl">Link enviado!</h1>
               <p className="text-sm text-muted-foreground">
                 Enviamos um link para{" "}
                 <strong className="text-foreground">
@@ -88,7 +66,7 @@ function Conteudo() {
           ) : (
             <>
               <CardContent className="px-6 pt-6 pb-2 text-center">
-                <h1 className="text-2xl font-black tracking-tight">
+                <h1 className="text-2xl">
                   Esqueci minha senha
                 </h1>
                 <p className="text-sm text-muted-foreground mt-1.5">
@@ -110,14 +88,14 @@ function Conteudo() {
                     autoFocus
                     placeholder="Ex.: joao.silva"
                   />
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     Serve só para acharmos seu cadastro — o link vai para o
                     e-mail registrado nele.
                   </p>
                 </div>
 
                 {erro && (
-                  <div className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-2.5 text-sm text-destructive">
+                  <div className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
                     <AlertTriangle className="size-4 shrink-0 mt-0.5" />
                     <span>{erro}</span>
                   </div>
@@ -144,10 +122,10 @@ function Conteudo() {
           )}
         </Card>
 
-        <p className="text-center text-[11px] text-muted-foreground/70 mt-6">
+        <p className="text-center text-sm text-topo-muted mt-6">
           Sem acesso ao seu e-mail? Peça a um Master para resetar sua senha.
         </p>
       </div>
-    </div>
+    </MolduraEntrada>
   );
 }

@@ -166,7 +166,7 @@ function Consulta({ t, cepInicial, ativa }: { t: Tabelas; cepInicial: string; at
             {cep.erro ||
               (cep.end && (
                 <>
-                  <CircleCheck aria-hidden className="size-4 shrink-0 text-emerald-600" />
+                  <CircleCheck aria-hidden className="size-4 shrink-0 text-st-livre" />
                   <span>{cep.end.rua || "CEP encontrado"}</span>
                   {cep.end.zonas.map((z) => (
                     <EtiquetaZona key={z} zona={z} nome={t.zonas[z] ?? ""} />
@@ -324,7 +324,7 @@ function CampoAtividades({
                   key={a.cod}
                   className={cn(
                     "inline-flex h-8 items-center gap-1 rounded-lg bg-muted pr-1 pl-2.5 text-sm font-semibold tabular-nums transition-colors",
-                    piscando === a.cod && "bg-amber-200 dark:bg-amber-500/40",
+                    piscando === a.cod && "bg-destaque/45",
                   )}
                   title={descDe(a)}
                 >
@@ -467,19 +467,19 @@ function CampoAtividades({
 
 const ESTILO_VEREDITO = {
   sim: {
-    caixa: "bg-emerald-50 text-emerald-950 ring-emerald-600/25 dark:bg-emerald-500/10 dark:text-emerald-50",
+    caixa: "bg-st-livre-bg text-foreground ring-st-livre-borda/40",
     icone: CircleCheck,
-    cor: "text-emerald-700 dark:text-emerald-400",
+    cor: "text-st-livre",
   },
   nao: {
-    caixa: "bg-red-50 text-red-950 ring-red-600/25 dark:bg-red-500/10 dark:text-red-50",
+    caixa: "bg-st-indisponivel-bg text-foreground ring-st-indisponivel-borda/40",
     icone: CircleX,
-    cor: "text-red-700 dark:text-red-400",
+    cor: "text-st-indisponivel",
   },
   manual: {
-    caixa: "bg-amber-50 text-amber-950 ring-amber-600/30 dark:bg-amber-500/10 dark:text-amber-50",
+    caixa: "bg-st-aguardando-bg text-foreground ring-st-aguardando-borda/40",
     icone: CircleAlert,
-    cor: "text-amber-700 dark:text-amber-400",
+    cor: "text-st-aguardando",
   },
 } as const;
 
@@ -507,9 +507,9 @@ function Resultado({
           Informe o CEP do imóvel e pelo menos um CNAE.
         </p>
         <p className="mt-4 flex flex-wrap justify-center gap-x-5 gap-y-1 text-sm text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5"><CircleCheck aria-hidden className="size-4 text-emerald-600" />Pode deferir</span>
-          <span className="inline-flex items-center gap-1.5"><CircleX aria-hidden className="size-4 text-red-600" />Não pode deferir</span>
-          <span className="inline-flex items-center gap-1.5"><CircleAlert aria-hidden className="size-4 text-amber-600" />Peça orientação</span>
+          <span className="inline-flex items-center gap-1.5"><CircleCheck aria-hidden className="size-4 text-st-livre" />Pode deferir</span>
+          <span className="inline-flex items-center gap-1.5"><CircleX aria-hidden className="size-4 text-st-indisponivel" />Não pode deferir</span>
+          <span className="inline-flex items-center gap-1.5"><CircleAlert aria-hidden className="size-4 text-st-aguardando" />Peça orientação</span>
         </p>
       </section>
     );
@@ -553,7 +553,7 @@ function Resultado({
         <Icone aria-hidden className={cn("mt-0.5 size-9 shrink-0", estilo.cor)} strokeWidth={2.25} />
         <div className="min-w-0 space-y-1.5">
           {cabCep}
-          <h3 className="text-2xl leading-tight font-extrabold tracking-tight md:text-[1.75rem]">{v.titulo}</h3>
+          <h3 className="text-2xl leading-tight font-semibold tracking-tight md:text-[1.75rem]">{v.titulo}</h3>
           {v.linhas.map((l) => (
             <p key={l} className="max-w-[65ch] text-[0.9375rem] leading-relaxed">{l}</p>
           ))}

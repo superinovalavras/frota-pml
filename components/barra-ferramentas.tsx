@@ -1,9 +1,11 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { FERRAMENTAS, ferramentaDaRota } from "@/lib/ferramentas";
+import { FERRAMENTAS, ferramentaDaRota, type Ferramenta } from "@/lib/ferramentas";
+import { MARCAS } from "@/lib/sistema";
 import { useUrlDoApp } from "@/lib/use-url-do-app";
 import { useAcesso } from "@/lib/store/acesso-context";
 import { usePerfil } from "@/lib/perfil-context";
@@ -50,7 +52,6 @@ export function BarraFerramentas() {
       <nav aria-label="Ferramentas" className="hidden sm:flex items-center gap-1">
         {ferramentas.map((f) => {
           const ativa = f.id === atual?.id;
-          const Icone = f.icone;
           return (
             <Link
               key={f.id}
@@ -58,13 +59,15 @@ export function BarraFerramentas() {
               aria-current={ativa ? "page" : undefined}
               title={f.rotulo}
               className={cn(
-                "inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
+                "inline-flex h-11 items-center gap-2 rounded-full px-3.5 font-heading text-[0.9375rem] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 ativa
-                  ? "bg-primary text-primary-foreground shadow-xs"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                  ? "bg-topo-ativo text-topo-ativo-foreground"
+                  : "text-topo-foreground hover:bg-white/10",
               )}
             >
-              <Icone className="size-4" />
+              {/* No azul do topo vai o símbolo branco; no selecionado (azul
+                  claro), o colorido. */}
+              <IconeFerramenta f={f} negativo={!ativa} />
               {/* Com 3+ ferramentas (ex.: Ponto ligado), telas até 1280px mostram
                   só os ícones para caber o chip do ponto. */}
               <span className={cn(compacta && "sr-only xl:not-sr-only")}>
@@ -83,12 +86,16 @@ export function BarraFerramentas() {
           if (destino.startsWith("http")) window.location.assign(destino);
           else router.push(destino);
         }}>
-          <SelectTrigger aria-label="Trocar de ferramenta" className="w-full max-w-40 min-w-0">
+          <SelectTrigger
+            aria-label="Trocar de ferramenta"
+            className="w-full max-w-44 min-w-0 border-transparent bg-white font-heading font-semibold text-[#003366] dark:bg-white dark:hover:bg-white"
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {ferramentas.map((f) => (
               <SelectItem key={f.id} value={f.id}>
+                <IconeFerramenta f={f} />
                 {f.rotulo}
               </SelectItem>
             ))}
@@ -96,5 +103,22 @@ export function BarraFerramentas() {
         </Select>
       </div>
     </>
+  );
+}
+
+/** Símbolo do módulo (guia §03); a casa usa o ícone de Início. */
+function IconeFerramenta({ f, negativo = false }: { f: Ferramenta; negativo?: boolean }) {
+  if (f.marca === "cga") {
+    const Icone = f.icone;
+    return <Icone className="size-5" aria-hidden />;
+  }
+  return (
+    <Image
+      src={negativo ? MARCAS[f.marca].simbolo.replace(".svg", "-branco.svg") : MARCAS[f.marca].simbolo}
+      alt=""
+      width={28}
+      height={28}
+      className="size-7 shrink-0"
+    />
   );
 }

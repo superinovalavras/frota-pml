@@ -359,7 +359,7 @@ export function AgendaSemanal({
                     ehHoje && "bg-primary/5",
                   )}
                 >
-                  <div className="text-xs font-semibold uppercase text-muted-foreground tracking-wide truncate">
+                  <div className="text-sm font-semibold text-muted-foreground truncate">
                     {DIAS_SEMANA[i]}
                   </div>
                   <div
@@ -683,7 +683,7 @@ function EventoCard({
               className={cn(
                 "leading-tight truncate flex items-center gap-1",
                 isDiaTodo
-                  ? "text-xs font-semibold uppercase tracking-wide"
+                  ? "text-sm font-semibold"
                   : "text-xs font-semibold",
               )}
             >

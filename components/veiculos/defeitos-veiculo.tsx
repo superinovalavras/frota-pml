@@ -213,7 +213,7 @@ export function DefeitosVeiculo({
                   )}
                 </div>
                 <div className="mt-1 flex items-center justify-between gap-2">
-                  <span className="text-[11px] text-muted-foreground">
+                  <span className="text-xs text-muted-foreground">
                     {autor?.nome ?? "—"} · {fmt(r.criadoEm)}
                     {r.resolvido && r.resolvidoEm
                       ? ` · resolvido ${fmt(r.resolvidoEm)}`

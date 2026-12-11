@@ -89,7 +89,7 @@ export function MarcaTab() {
         <CardContent className="p-6 space-y-5">
           {/* Preview */}
           <div>
-            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">
+            <p className="text-sm font-medium text-muted-foreground mb-2">
               Logo atual
             </p>
             <div className="flex items-center gap-4">

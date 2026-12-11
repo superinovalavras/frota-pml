@@ -400,7 +400,7 @@ function AbaGrupo({
       <span className="flex items-center justify-between gap-2">
         <span
           className={cn(
-            "text-3xl leading-none font-extrabold tabular-nums",
+            "text-3xl leading-none font-bold tabular-nums",
             CLASSE_TOM[tom].texto,
             !ativa && "opacity-70",
           )}
@@ -503,7 +503,7 @@ function ItemViagem({
           <span className="block text-xs font-semibold text-muted-foreground">
             {comDia ? rotuloDia(principal.hora, agora) : principal.rotulo}
           </span>
-          <span className="block text-2xl font-extrabold leading-tight tabular-nums">
+          <span className="block text-2xl font-bold leading-tight tabular-nums">
             {formatHora(principal.hora)}
           </span>
         </span>

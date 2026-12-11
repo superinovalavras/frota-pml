@@ -294,7 +294,7 @@ export function AgendamentoDetalhe({ agendamento, onClose, onEditar }: Props) {
         <DialogHeader>
           <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 pr-8">
             <div className="flex-1 min-w-0">
-              <DialogTitle className="text-xl font-extrabold leading-tight">
+              <DialogTitle className="text-xl font-semibold leading-tight">
                 {agendamento.destino}
               </DialogTitle>
               <DialogDescription className="mt-1 flex items-center gap-2 flex-wrap text-[0.9375rem]">

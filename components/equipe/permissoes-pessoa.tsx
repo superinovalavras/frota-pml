@@ -358,7 +358,7 @@ export function PermissoesPainel({ pessoa }: { pessoa: Usuario }) {
       })}
 
       <section className="space-y-2">
-        <h3 className="flex items-center gap-1.5 rounded-md bg-muted px-2.5 py-1.5 text-xs font-bold uppercase tracking-wide text-foreground">
+        <h3 className="flex items-center gap-1.5 rounded-md bg-muted px-2.5 py-1.5 text-sm font-bold text-foreground">
           <History className="size-3.5" /> Histórico
         </h3>
         {historico === null ? (

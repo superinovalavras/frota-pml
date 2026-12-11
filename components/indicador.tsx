@@ -48,7 +48,7 @@ export function Indicador({
         <Icone className="size-5" />
       </span>
       <div className="min-w-0">
-        <div className="text-[2rem] leading-none font-extrabold tabular-nums">
+        <div className="text-[2rem] leading-none font-bold tabular-nums">
           {valor}
         </div>
         <div className="mt-1 text-sm leading-tight font-semibold text-muted-foreground">

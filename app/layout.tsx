@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
-import { Outfit, Geist_Mono } from "next/font/google";
+import {
+  Atkinson_Hyperlegible_Mono,
+  Atkinson_Hyperlegible_Next,
+  Poppins,
+} from "next/font/google";
 import "./globals.css";
 import { SCRIPT_TEMA } from "@/lib/tema-script";
 import { FuncoesProvider } from "@/lib/store/funcoes-context";
@@ -12,20 +16,28 @@ import { NotificacoesProvider } from "@/lib/store/notificacoes-context";
 import { BrandingProvider } from "@/lib/store/branding-context";
 import { SISTEMA } from "@/lib/sistema";
 
-const outfit = Outfit({
-  variable: "--font-outfit",
+// Guia de identidade da CGA (§05): Poppins nos títulos e botões,
+// Atkinson Hyperlegible no texto (I, l e 1 e 0 e O não se confundem).
+const atkinson = Atkinson_Hyperlegible_Next({
+  variable: "--font-atkinson",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800", "900"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const atkinsonMono = Atkinson_Hyperlegible_Mono({
+  variable: "--font-atkinson-mono",
   subsets: ["latin"],
+});
+
+const poppins = Poppins({
+  variable: "--font-poppins",
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
 });
 
 export const metadata: Metadata = {
   title: `${SISTEMA.sigla} — ${SISTEMA.nome}`,
   description: `${SISTEMA.descricao} ${SISTEMA.instituicao}.`,
+  icons: { icon: "/marca/cga-simbolo.svg" },
 };
 
 export default function RootLayout({
@@ -36,7 +48,7 @@ export default function RootLayout({
   return (
     <html
       lang="pt-BR"
-      className={`${outfit.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${atkinson.variable} ${atkinsonMono.variable} ${poppins.variable} h-full antialiased`}
       // O script de tema põe/tira a classe "dark" antes da hidratação.
       suppressHydrationWarning
     >

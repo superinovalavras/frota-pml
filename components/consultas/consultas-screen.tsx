@@ -98,11 +98,11 @@ function AvisoResponsabilidade() {
   return (
     <div
       role="note"
-      className="flex gap-3.5 rounded-2xl border-2 border-red-600 bg-red-50 p-4 text-red-950 md:p-5 dark:border-red-500 dark:bg-red-500/15 dark:text-red-50"
+      className="flex gap-3.5 rounded-2xl border-2 border-st-indisponivel-borda bg-st-indisponivel-bg p-4 text-foreground md:p-5"
     >
-      <TriangleAlert aria-hidden className="mt-0.5 size-7 shrink-0 text-red-600 dark:text-red-400" strokeWidth={2.25} />
+      <TriangleAlert aria-hidden className="mt-0.5 size-7 shrink-0 text-st-indisponivel" strokeWidth={2.25} />
       <div className="space-y-1">
-        <p className="text-lg leading-snug font-extrabold text-red-700 dark:text-red-300">
+        <p className="text-lg leading-snug font-bold text-st-indisponivel">
           Cuidado ao sugerir CNAEs para o empresário
         </p>
         <p className="max-w-[65ch] text-[0.9375rem] leading-relaxed">

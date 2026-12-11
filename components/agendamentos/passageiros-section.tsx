@@ -137,7 +137,7 @@ export function PassageirosSection({
                   className="flex items-center gap-2 rounded-md bg-background px-2 py-1.5 border"
                 >
                   <Avatar className="size-7">
-                    <AvatarFallback className="bg-primary/10 text-primary text-[11px] font-semibold">
+                    <AvatarFallback className="bg-primary/10 text-primary text-xs font-semibold">
                       {iniciais}
                     </AvatarFallback>
                   </Avatar>

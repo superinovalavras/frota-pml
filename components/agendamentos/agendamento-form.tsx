@@ -584,7 +584,7 @@ export function AgendamentoForm({
                     setErro(null);
                   }}
                 />
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Igual à inicial = um dia só. Depois = reserva de vários dias.
                 </p>
               </div>
@@ -875,12 +875,12 @@ function VeiculoOption({ veiculo: v }: { veiculo: Veiculo }) {
       )}
       <span className="flex flex-col items-start leading-tight min-w-0">
         <span className="text-sm font-medium truncate">{nome}</span>
-        <span className="text-[11px] text-muted-foreground truncate">
+        <span className="text-xs text-muted-foreground truncate">
           {v.placa} · CNH {v.cnhExigida}
           {v.lugares ? ` · ${v.lugares} lugares` : ""}
         </span>
         {v.observacoes?.trim() && (
-          <span className="mt-1 flex items-start gap-1 rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium leading-snug text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
+          <span className="mt-1 flex items-start gap-1 rounded bg-amber-50 px-1.5 py-0.5 text-xs font-medium leading-snug text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
             <AlertTriangle className="size-3 shrink-0 mt-px" />
             <span className="whitespace-normal line-clamp-2">
               {v.observacoes}

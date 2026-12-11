@@ -135,7 +135,7 @@ export function AcompanharScreen() {
               </p>
             </div>
             <p className="text-[0.9375rem]">
-              <span className="text-3xl font-extrabold tabular-nums">{pct}%</span>
+              <span className="text-3xl font-bold tabular-nums">{pct}%</span>
               <span className="ml-2 text-muted-foreground">
                 do combinado entregue ({entreguesSemana.length} de {compromisso})
               </span>

@@ -242,7 +242,7 @@ export function CheckInOutDialog({
               <Camera className="size-4" />
               {fotoUrl ? "Trocar foto" : "Fotografar painel"}
             </Button>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Em Fase 2 o OCR extrairá a quilometragem automaticamente — por
               ora, digite manualmente abaixo.
             </p>
@@ -267,7 +267,7 @@ export function CheckInOutDialog({
               }}
               placeholder={`Maior ou igual a ${kmMinimo.toLocaleString("pt-BR")}`}
             />
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {tipo === "retorno"
                 ? `Km na saída: ${agendamento?.kmSaida ?? "—"}`
                 : `Último km registrado: ${veiculo?.kmAtual ?? 0}`}

@@ -85,7 +85,7 @@ export function ComprovanteViagem({
         {/* Selo de confirmação */}
         <div className="bg-st-livre text-card px-6 py-6 text-center">
           <BadgeCheck className="size-14 mx-auto" strokeWidth={1.5} />
-          <h2 className="text-2xl font-black tracking-tight mt-1">{titulo}</h2>
+          <h2 className="text-2xl font-bold tracking-tight mt-1">{titulo}</h2>
           <p className="text-base/relaxed font-medium mt-0.5">
             Apresente esta tela na portaria
           </p>

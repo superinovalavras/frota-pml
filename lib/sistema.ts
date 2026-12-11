@@ -22,25 +22,25 @@ export interface Marca {
   titulo: string;
 }
 
+// Guia de identidade da CGA (marcas/CGA): a casa usa a sigla no escudo;
+// cada ferramenta é um módulo com símbolo ilustrado e nome escrito.
 export const MARCAS = {
-  // Sem logo própria ainda: usa o escudo da Prefeitura.
   cga: {
     nome: SISTEMA.sigla,
-    subtitulo: SISTEMA.instituicao,
-    simbolo: "/marca/escudo-azul.png",
+    subtitulo: SISTEMA.nome,
+    simbolo: "/marca/cga-simbolo.svg",
     titulo: `${SISTEMA.sigla} — ${SISTEMA.nome}`,
   },
   frota: {
-    nome: "FROTA PML",
-    subtitulo: SISTEMA.instituicao,
-    simbolo: "/marca/frota-simbolo.png",
+    nome: "Frota PML",
+    subtitulo: "Agenda e uso dos veículos",
+    simbolo: "/marca/frota-simbolo.svg",
     titulo: `Frota PML · ${SISTEMA.sigla}`,
   },
-  // Sem logo própria ainda: usa o escudo da Prefeitura.
   ponto: {
-    nome: "PONTO PML",
-    subtitulo: "Controle de horário",
-    simbolo: "/marca/escudo-azul.png",
+    nome: "Ponto PML",
+    subtitulo: "Registro de entrada e saída",
+    simbolo: "/marca/ponto-simbolo.svg",
     titulo: `Ponto · ${SISTEMA.sigla}`,
   },
 } satisfies Record<string, Marca>;

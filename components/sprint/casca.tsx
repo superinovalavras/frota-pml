@@ -206,7 +206,7 @@ export function SprintCasca({ id, children }: { id: string; children: React.Reac
           </Link>
           <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
             <div className="min-w-0">
-              <h1 className="text-[1.75rem] leading-tight font-extrabold tracking-tight text-balance">
+              <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight text-balance">
                 {sprint.nome}
                 {sprint.arquivada_em && (
                   <span className="ml-2 align-middle text-sm font-semibold text-muted-foreground">(arquivada)</span>

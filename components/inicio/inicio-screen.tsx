@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ArrowRight, CalendarDays, Megaphone } from "lucide-react";
@@ -10,7 +11,7 @@ import { usePerfil } from "@/lib/perfil-context";
 import { useAgendamentos } from "@/lib/store/agendamentos-context";
 import { useVeiculos } from "@/lib/store/veiculos-context";
 import { formatHora, rotuloStatusAgendamento } from "@/lib/formatters";
-import { SISTEMA } from "@/lib/sistema";
+import { MARCAS, SISTEMA } from "@/lib/sistema";
 import { useUrlDoApp } from "@/lib/use-url-do-app";
 import { useAcessoNav } from "@/lib/use-acesso-nav";
 import { navItemsPara } from "@/lib/navigation";
@@ -138,11 +139,15 @@ export function InicioScreen() {
                   href={url(f.app, f.href)}
                   className="group flex h-full items-start gap-3 rounded-xl border bg-card p-4 transition-colors hover:border-primary/40 hover:bg-accent"
                 >
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                    <Icone className="size-5" />
-                  </span>
+                  {f.marca === "cga" ? (
+                    <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
+                      <Icone className="size-6" />
+                    </span>
+                  ) : (
+                    <SimboloModulo src={MARCAS[f.marca].simbolo} />
+                  )}
                   <span className="min-w-0 flex-1">
-                    <span className="block font-semibold">{f.rotulo}</span>
+                    <span className="block font-heading text-lg font-semibold">{f.rotulo}</span>
                     <span className="block text-sm text-muted-foreground">
                       {DESCRICAO[f.id] ?? ""}
                     </span>
@@ -160,11 +165,15 @@ export function InicioScreen() {
                   href={url(i.app, i.href)}
                   className="group flex h-full items-start gap-3 rounded-xl border bg-card p-4 transition-colors hover:border-primary/40 hover:bg-accent"
                 >
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                    <Icone className="size-5" />
-                  </span>
+                  {SIMBOLO_ITEM[i.href] ? (
+                    <SimboloModulo src={SIMBOLO_ITEM[i.href]} />
+                  ) : (
+                    <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
+                      <Icone className="size-6" />
+                    </span>
+                  )}
                   <span className="min-w-0 flex-1">
-                    <span className="block font-semibold">{i.label}</span>
+                    <span className="block font-heading text-lg font-semibold">{i.label}</span>
                     <span className="block text-sm text-muted-foreground">
                       {DESCRICAO[i.href] ?? ""}
                     </span>
@@ -194,5 +203,22 @@ export function InicioScreen() {
         </ul>
       </section>
     </div>
+  );
+}
+
+/** Telas da casa que são módulos com símbolo próprio (guia da CGA §03). */
+const SIMBOLO_ITEM: Record<string, string> = {
+  "/sprint": "/marca/sprints-simbolo.svg",
+};
+
+function SimboloModulo({ src }: { src: string }) {
+  return (
+    <Image
+      src={src}
+      alt=""
+      width={48}
+      height={48}
+      className="size-12 shrink-0"
+    />
   );
 }
