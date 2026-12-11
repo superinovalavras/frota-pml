@@ -290,7 +290,9 @@ export async function salvarUsuarioAdmin(
           erro: "Só o Master atribui as funções de Master e de Portaria.",
         };
       }
-      if (soPermissao && funcao.hierarquia < aut.hierarquia) {
+      // Vale para quem gere a unidade e para quem tem a permissão avulsa;
+      // só o Master fica de fora.
+      if (!aut.master && funcao.hierarquia < aut.hierarquia) {
         return {
           ok: false,
           erro: "Você não pode dar uma função mais alta que a sua.",
