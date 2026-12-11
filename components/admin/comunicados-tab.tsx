@@ -306,7 +306,6 @@ function ComunicadoForm({
   onClose: () => void;
   onSalvo: () => void;
 }) {
-  const { avisar } = useConfirmacao();
   const editando = comunicado !== null;
 
   const [titulo, setTitulo] = useState("");
