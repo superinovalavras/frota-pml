@@ -13,11 +13,13 @@
  *          1) marca `encerrado_em = now()` na manutenção ativa
  *          2) muda `veiculos.status = "disponivel"`
  *
- * Autorização: apenas master ou gestor da secretaria do veículo.
+ * Autorização: master, frota geral, responsável pela unidade do veículo ou
+ * quem tem a permissão "frota.veiculos_manutencao" (podeNoVeiculo). Pessoa
+ * desativada é barrada em obterAtor.
  */
 import { NextResponse } from "next/server";
-import { criarSupabaseAdmin, criarSupabaseServer } from "@/lib/supabase/server";
-import { podeNoVeiculo } from "@/lib/api/autenticar";
+import { criarSupabaseAdmin } from "@/lib/supabase/server";
+import { obterAtor, podeNoVeiculo } from "@/lib/api/autenticar";
 import { enfileirarEmailLote } from "@/lib/email/outbox";
 import { processarFila } from "@/lib/email/dispatcher";
 import { inserirNotificacoes, resumoReservaServer } from "@/lib/notificar-server";
@@ -32,42 +34,6 @@ type CorpoPost = {
 type CorpoDelete = {
   veiculoId?: unknown;
 };
-
-interface PerfilAtor {
-  profileId: string;
-  perfil: string;
-  secretariaId: string;
-  nome: string;
-}
-
-async function autorizar(): Promise<
-  | { ok: true; ator: PerfilAtor }
-  | { ok: false; status: number; mensagem: string }
-> {
-  const supa = await criarSupabaseServer();
-  const { data: auth } = await supa.auth.getUser();
-  if (!auth.user) {
-    return { ok: false, status: 401, mensagem: "Não autenticado." };
-  }
-  const admin = criarSupabaseAdmin();
-  const { data: perfil, error } = await admin
-    .from("profiles")
-    .select("id, nome, perfil, secretaria_id")
-    .eq("auth_user_id", auth.user.id)
-    .maybeSingle();
-  if (error || !perfil) {
-    return { ok: false, status: 403, mensagem: "Perfil não encontrado." };
-  }
-  return {
-    ok: true,
-    ator: {
-      profileId: perfil.id,
-      perfil: perfil.perfil,
-      secretariaId: perfil.secretaria_id,
-      nome: perfil.nome,
-    },
-  };
-}
 
 // ----------------------------------------------------------------------
 // POST — colocar em manutenção
@@ -104,7 +70,7 @@ export async function POST(req: Request) {
   }
   const motivoLimpo = motivo.trim();
 
-  const aut = await autorizar();
+  const aut = await obterAtor();
   if (!aut.ok) {
     return NextResponse.json({ erro: aut.mensagem }, { status: aut.status });
   }
@@ -371,7 +337,7 @@ export async function DELETE(req: Request) {
     return NextResponse.json({ erro: "veiculoId obrigatório." }, { status: 400 });
   }
 
-  const aut = await autorizar();
+  const aut = await obterAtor();
   if (!aut.ok) {
     return NextResponse.json({ erro: aut.mensagem }, { status: aut.status });
   }

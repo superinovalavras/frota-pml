@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { criarSupabaseAdmin, criarSupabaseServer } from "@/lib/supabase/server";
+import { criarSupabaseAdmin } from "@/lib/supabase/server";
+import { obterAtor } from "@/lib/api/autenticar";
 
 /**
  * Upload de imagem para o bucket `imagens` do Supabase Storage.
@@ -12,13 +13,11 @@ const BUCKET = "imagens";
 type Corpo = { dataUrl?: unknown; pasta?: unknown };
 
 export async function POST(req: Request) {
-  // Exige login — sem isso qualquer um poderia encher o bucket de imagens.
-  const supaSessao = await criarSupabaseServer();
-  const {
-    data: { user },
-  } = await supaSessao.auth.getUser();
-  if (!user) {
-    return NextResponse.json({ erro: "Não autenticado." }, { status: 401 });
+  // Exige login e cadastro ativo — sem isso qualquer um poderia encher o
+  // bucket de imagens.
+  const aut = await obterAtor();
+  if (!aut.ok) {
+    return NextResponse.json({ erro: aut.mensagem }, { status: aut.status });
   }
 
   let corpo: Corpo;
@@ -31,6 +30,10 @@ export async function POST(req: Request) {
   const { dataUrl, pasta } = corpo;
   if (typeof dataUrl !== "string" || typeof pasta !== "string" || !PASTAS.has(pasta)) {
     return NextResponse.json({ erro: "Parâmetros inválidos" }, { status: 400 });
+  }
+  // A marca só o Master grava (política wr_configuracoes, 0003).
+  if (pasta === "marca" && aut.ator.perfil !== "master") {
+    return NextResponse.json({ erro: "Só o Master troca a marca." }, { status: 403 });
   }
 
   const m = /^data:(image\/(jpeg|png|webp));base64,(.+)$/i.exec(dataUrl);
@@ -53,7 +56,8 @@ export async function POST(req: Request) {
     .from(BUCKET)
     .upload(nome, bytes, { contentType, upsert: false });
   if (error) {
-    return NextResponse.json({ erro: `Falha no upload: ${error.message}` }, { status: 500 });
+    console.error("[api/imagens] upload falhou:", error.message);
+    return NextResponse.json({ erro: "Não foi possível salvar a imagem." }, { status: 500 });
   }
 
   const { data } = supabase.storage.from(BUCKET).getPublicUrl(nome);
