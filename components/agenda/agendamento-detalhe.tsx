@@ -613,8 +613,8 @@ export function AgendamentoDetalhe({ agendamento, onClose, onEditar }: Props) {
           <DialogTitle>Cancelar esta reserva?</DialogTitle>
           <DialogDescription>
             {NOTIFICACOES_EMAIL_ATIVAS
-              ? "Solicitante, motorista e passageiros usuários serão notificados por email."
-              : "Avise os envolvidos pelo telefone exibido na reserva, se necessário."}{" "}
+              ? "Solicitante, motorista e passageiros servidores recebem um e-mail."
+              : "Solicitante, motorista e passageiros servidores recebem um aviso no sino do sistema. Se a viagem é hoje, avise também por telefone."}{" "}
             A reserva fica registrada como cancelada, com o motivo.
           </DialogDescription>
         </DialogHeader>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Plus, X, User, UserPlus, Mail, Search } from "lucide-react";
+import { Plus, X, User, UserPlus, Search, Bell } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -68,6 +68,7 @@ export function PassageirosSection({
 
   function adicionarUsuario(id: string) {
     setPassageiros([...passageiros, { tipo: "usuario", usuarioId: id }]);
+    setFiltro("");
   }
 
   function adicionarConvidado() {
@@ -105,14 +106,14 @@ export function PassageirosSection({
               ? "Ninguém adicionado ainda."
               : `${passageiros.length} passageiro${passageiros.length === 1 ? "" : "s"}` +
                 (totalConvidados > 0
-                  ? ` (${totalUsuarios} do sistema, ${totalConvidados} convidado${totalConvidados === 1 ? "" : "s"})`
+                  ? ` (${totalUsuarios} servidor${totalUsuarios === 1 ? "" : "es"}, ${totalConvidados} convidado${totalConvidados === 1 ? "" : "s"})`
                   : "")}
           </p>
         </div>
         {totalUsuarios > 0 && (
           <p className="text-xs text-muted-foreground flex items-center gap-1">
-            <Mail className="size-3" />
-            Notificação por email após integração
+            <Bell className="size-3.5" aria-hidden />
+            Quem é servidor recebe um aviso no sino do sistema
           </p>
         )}
       </div>
@@ -144,7 +145,7 @@ export function PassageirosSection({
                     <p className="text-sm font-medium truncate">
                       {u?.nome ?? "Usuário removido"}
                     </p>
-                    <p className="text-[11px] text-muted-foreground truncate">
+                    <p className="text-xs text-muted-foreground truncate">
                       {u?.cargo || u?.email || "—"}
                       {orgao ? ` · ${orgao.sigla}` : ""}
                     </p>
@@ -152,10 +153,9 @@ export function PassageirosSection({
                   <Button
                     type="button"
                     variant="ghost"
-                    size="icon"
-                    className="size-7"
+                    size="icon-sm"
                     onClick={() => remover(idx)}
-                    aria-label="Remover"
+                    aria-label={`Tirar ${u?.nome ?? "passageiro"} da viagem`}
                   >
                     <X className="size-4" />
                   </Button>
@@ -173,12 +173,12 @@ export function PassageirosSection({
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium truncate flex items-center gap-2">
                     {p.nome}
-                    <Badge variant="outline" className="text-[10px]">
+                    <Badge variant="outline" className="text-xs">
                       Convidado
                     </Badge>
                   </p>
                   {p.motivo && (
-                    <p className="text-[11px] text-muted-foreground truncate">
+                    <p className="text-xs text-muted-foreground truncate">
                       {p.motivo}
                     </p>
                   )}
@@ -186,10 +186,9 @@ export function PassageirosSection({
                 <Button
                   type="button"
                   variant="ghost"
-                  size="icon"
-                  className="size-7"
+                  size="icon-sm"
                   onClick={() => remover(idx)}
-                  aria-label="Remover"
+                  aria-label={`Tirar ${p.nome} da viagem`}
                 >
                   <X className="size-4" />
                 </Button>
@@ -202,12 +201,13 @@ export function PassageirosSection({
       <div className="space-y-2">
         <div className="flex flex-wrap gap-2 items-end">
           <div className="flex-1 min-w-[200px]">
-            <Label className="text-xs text-muted-foreground">
-              Adicionar do sistema
+            <Label htmlFor="af-passageiro-busca" className="text-sm text-muted-foreground">
+              Adicionar servidor
             </Label>
             <div className="relative">
               <Search className="size-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
               <Input
+                id="af-passageiro-busca"
                 value={filtro}
                 onChange={(e) => setFiltro(e.target.value)}
                 disabled={disponiveis.length === 0}
@@ -250,7 +250,7 @@ export function PassageirosSection({
                     <User className="size-3.5 text-muted-foreground shrink-0" />
                     <span className="flex flex-col items-start min-w-0 flex-1">
                       <span className="text-sm truncate">{u.nome}</span>
-                      <span className="text-[11px] text-muted-foreground truncate">
+                      <span className="text-xs text-muted-foreground truncate">
                         {u.cargo || "—"}
                         {orgao ? ` · ${orgao.sigla}` : ""}
                       </span>

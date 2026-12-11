@@ -329,14 +329,14 @@ export function AgendamentoForm({
       if (!solicitante.cnhCategoria) {
         return {
           ok: false,
-          erro: "Solicitante sem CNH cadastrada. Selecione um motorista do pool.",
+          erro: "O solicitante não tem CNH cadastrada. Escolha um motorista na lista.",
         };
       }
       motoristaResolvido = solicitante.id;
     } else if (motoristaId === SEM_VALOR) {
       return {
         ok: false,
-        erro: "Selecione um motorista (sem CNH própria, é necessário designar um motorista).",
+        erro: "Escolha quem vai dirigir. Sem CNH própria, é preciso um motorista.",
       };
     } else {
       motoristaResolvido = motoristaId;
@@ -549,7 +549,7 @@ export function AgendamentoForm({
       <DialogContent className="max-w-2xl max-h-[92vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
-            {editando ? "Editar agendamento" : "Novo agendamento"}
+            {editando ? "Editar reserva" : "Nova reserva"}
           </DialogTitle>
           <DialogDescription>
             {editando
@@ -561,9 +561,9 @@ export function AgendamentoForm({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
           {podeEscolherSolicitante && (
             <div className="space-y-2 md:col-span-2">
-              <Label>Solicitante</Label>
+              <Label htmlFor="af-solicitante">Solicitante</Label>
               <Select value={solicitanteId} onValueChange={setSolicitanteId}>
-                <SelectTrigger className="w-full h-auto">
+                <SelectTrigger id="af-solicitante" className="w-full h-auto">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -580,7 +580,7 @@ export function AgendamentoForm({
 
           {/* Veículo com foto */}
           <div className="space-y-2 md:col-span-2">
-            <Label>
+            <Label htmlFor="af-veiculo">
               Veículo <span className="text-destructive">*</span>
             </Label>
             <Select
@@ -590,8 +590,8 @@ export function AgendamentoForm({
                 setErro(null);
               }}
             >
-              <SelectTrigger className="w-full h-auto py-2">
-                <SelectValue placeholder="Selecionar veículo..." />
+              <SelectTrigger id="af-veiculo" className="w-full h-auto py-2">
+                <SelectValue placeholder="Escolha o veículo" />
               </SelectTrigger>
               <SelectContent>
                 {veiculosVisiveis.length === 0 ? (
@@ -638,7 +638,7 @@ export function AgendamentoForm({
           {diaTodo ? (
             <>
               <div className="space-y-2">
-                <Label htmlFor="af-data">Data inicial</Label>
+                <Label htmlFor="af-data">Data inicial <span className="text-destructive">*</span></Label>
                 <Input
                   id="af-data"
                   type="date"
@@ -654,7 +654,7 @@ export function AgendamentoForm({
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="af-data-fim">Data final</Label>
+                <Label htmlFor="af-data-fim">Data final <span className="text-destructive">*</span></Label>
                 <Input
                   id="af-data-fim"
                   type="date"
@@ -673,7 +673,7 @@ export function AgendamentoForm({
           ) : (
             <>
               <div className="space-y-2">
-                <Label htmlFor="af-inicio">Saída (retirada do veículo)</Label>
+                <Label htmlFor="af-inicio">Saída (retirada do veículo) <span className="text-destructive">*</span></Label>
                 <Input
                   id="af-inicio"
                   type="datetime-local"
@@ -686,7 +686,7 @@ export function AgendamentoForm({
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="af-fim">Devolução do veículo</Label>
+                <Label htmlFor="af-fim">Devolução do veículo <span className="text-destructive">*</span></Label>
                 <Input
                   id="af-fim"
                   type="datetime-local"
@@ -851,10 +851,10 @@ export function AgendamentoForm({
 
           {/* Motorista */}
           <div className="space-y-2 md:col-span-2">
-            <Label>Motorista</Label>
+            <Label htmlFor="af-motorista">Motorista</Label>
             <Select value={motoristaId} onValueChange={setMotoristaId}>
-              <SelectTrigger className="w-full h-auto">
-                <SelectValue placeholder="Selecionar..." />
+              <SelectTrigger id="af-motorista" className="w-full h-auto">
+                <SelectValue placeholder="Escolha quem vai dirigir" />
               </SelectTrigger>
               <SelectContent>
                 {solicitante.cnhCategoria ? (
