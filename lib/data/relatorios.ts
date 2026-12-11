@@ -1,5 +1,5 @@
 /**
- * Relatórios da frota por setores (migration 0045, decisão P1 de 12/12/2026).
+ * Relatórios da frota por setores (migration 0046, decisão P1 de 12/12/2026).
  *
  * O Master escolhe, pessoa a pessoa, de quais unidades ela puxa relatório
  * (tabela relatorios_setores). Quem recebeu setores lê os dados deles pela

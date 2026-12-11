@@ -42,7 +42,7 @@ export interface AcessoNav {
   participaDeSprint: boolean | null;
   /** Acompanha sprints de alguma unidade abaixo (responsável ou permissão). */
   acompanhaSprints: boolean;
-  /** Recebeu do Master setores para a página Relatórios (0045). */
+  /** Recebeu do Master setores para a página Relatórios (0046). */
   temRelatorios: boolean;
 }
 
@@ -157,7 +157,7 @@ export const navItems: NavItem[] = [
     oculto: true,
     dependeDoAcesso: true,
     // Quem consulta e é responsável ou tem a permissão (o banco confere).
-    // Só o Master ou quem recebeu dele (0045): ser responsável não basta.
+    // Só o Master ou quem recebeu dele (0046): ser responsável não basta.
     pode: (a) => a.ehMaster || a.temAvulsa("consultas.atualizar"),
   },
   {
@@ -238,7 +238,7 @@ export const navItems: NavItem[] = [
     app: "frota",
     dependeDoAcesso: true,
     // Master, Transporte (frota geral) e quem recebeu setores do Master
-    // (decisão P1 de 12/12/2026, migration 0045).
+    // (decisão P1 de 12/12/2026, migration 0046).
     pode: (a) => a.ehMaster || a.frotaGeral || a.temRelatorios,
   },
   {

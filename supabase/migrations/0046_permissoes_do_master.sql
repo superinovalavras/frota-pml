@@ -1,5 +1,5 @@
 -- =====================================================================
--- CGA — migration 0045: permissões que só o Master dá (lote 3 da revisão)
+-- CGA — migration 0046: permissões que só o Master dá (lote 3 da revisão)
 -- =====================================================================
 -- Decisões do Ramon de 12/12/2026 (RELATORIO.md da revisão, P1, P10, P12):
 --
@@ -19,7 +19,7 @@
 -- Master concede e revoga, e uma linha dessas só vale se quem deu era
 -- Master (permissao_valida).
 --
--- Idempotente. Pré-requisitos: 0001..0044 aplicadas.
+-- Idempotente. Pré-requisitos: 0001..0045 aplicadas.
 -- =====================================================================
 
 -- ---------------------------------------------------------------------

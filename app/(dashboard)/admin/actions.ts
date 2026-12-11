@@ -206,7 +206,7 @@ async function acessoAPessoa(
 }
 
 /**
- * Resetar senha (decisão P12 de 12/12/2026, migration 0045): só o Master ou
+ * Resetar senha (decisão P12 de 12/12/2026, migration 0046): só o Master ou
  * quem recebeu dele a permissão "Resetar senha", na unidade da pessoa e
  * abaixo. Nunca a si mesmo, a um Master, a um responsável, a quem tem a
  * frota geral nem a alguém de função mais alta. Ser responsável ou ter
